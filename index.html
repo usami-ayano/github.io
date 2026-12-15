@@ -146,19 +146,12 @@ html[data-skin=pop] .skin-cool,html[data-skin=cool] .skin-pop{display:none}
   padding:9px 18px 9px 20px;font-weight:800;font-size:16px;box-shadow:4px 4px 0 var(--ink);transition:transform .25s}
 .skin-pop .go svg{width:18px;height:18px;transition:transform .25s}
 .skin-pop .card:hover .go svg{transform:translateX(4px)}
+.skin-pop main.wrap{padding-bottom:110px}
 .skin-pop .next{margin-top:44px;display:flex;align-items:center;gap:20px;border:4px dashed rgba(29,26,23,.45);border-radius:26px;padding:26px 30px;background:rgba(255,255,255,.55)}
 .skin-pop .next b{font:400 22px var(--disp)}
 .skin-pop .next p{color:#6d655b;font-weight:700;font-size:14px;margin-top:4px}
 .skin-pop .next .dots{flex:none;display:flex;gap:7px}
 .skin-pop .next .dots i{width:14px;height:14px;border-radius:50%;border:3px solid var(--ink);background:var(--c);animation:hop 1.4s ease-in-out infinite;animation-delay:calc(var(--i)*.16s)}
-.skin-pop .points{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding:70px 0 110px}
-.skin-pop .pt{background:#fff;border:3px solid var(--ink);border-radius:22px;padding:22px 22px 24px;box-shadow:6px 6px 0 var(--ink);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
-.skin-pop .pt:hover{transform:translateY(-5px) rotate(-1deg)}
-.skin-pop .pt i{display:grid;place-items:center;width:52px;height:52px;border:3px solid var(--ink);border-radius:16px;background:var(--c);font-style:normal;margin-bottom:14px}
-.skin-pop .pt:hover i{animation:wig .5s ease-in-out}
-.skin-pop .pt i svg{width:28px;height:28px}
-.skin-pop .pt b{display:block;font:400 19px var(--disp)}
-.skin-pop .pt p{font-size:14px;line-height:1.75;color:#544d45;margin-top:6px;font-weight:700}
 .skin-pop footer{position:relative;background:var(--ink);color:var(--paper);padding:52px 0 44px}
 .skin-pop footer::before{content:"";position:absolute;left:0;right:0;top:-22px;height:23px;background:radial-gradient(circle at 22px 23px,var(--ink) 21.5px,transparent 22.5px) 0 0/44px 23px repeat-x}
 .skin-pop footer .wrap{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
@@ -169,7 +162,6 @@ html[data-skin=pop] .skin-cool,html[data-skin=cool] .skin-pop{display:none}
 .confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:85}
 @media (max-width:820px){
   .skin-pop .grid{grid-template-columns:1fr;gap:34px}
-  .skin-pop .points{grid-template-columns:1fr}
   .skin-pop .sticker{position:relative;top:auto;right:auto;margin:14px 10px -14px auto;width:118px;height:118px;font-size:15px}
   .skin-pop .sticker small{font-size:10px}
   .skin-pop .hero{padding-bottom:44px}
@@ -301,12 +293,6 @@ html[data-skin=pop] .skin-cool,html[data-skin=cool] .skin-pop{display:none}
 .skin-cool .mqi span.f{color:var(--fg);-webkit-text-stroke:0}
 .skin-cool .mqi i{flex:none;width:clamp(10px,1.3vw,20px);height:clamp(10px,1.3vw,20px);background:var(--fg);transform:rotate(45deg)}
 
-.skin-cool .about{display:grid;grid-template-columns:90px 1fr 1fr;gap:20px;padding:clamp(70px,12vh,130px) var(--pad)}
-.skin-cool .about h3{grid-column:2;font-weight:700;font-size:clamp(24px,2.8vw,38px);line-height:1.5;letter-spacing:-.01em}
-.skin-cool .about ul{list-style:none;grid-column:3;align-self:end}
-.skin-cool .about li{display:flex;justify-content:space-between;gap:20px;padding:16px 0;border-top:1px solid var(--line);font-size:14px;color:#b3b2ac}
-.skin-cool .about li:last-child{border-bottom:1px solid var(--line)}
-.skin-cool .about li span:first-child{font:500 12px var(--num);letter-spacing:.24em;color:var(--mu);padding-top:2px}
 .skin-cool footer{padding:0 var(--pad) 34px;border-top:1px solid var(--line)}
 .skin-cool .big{font:600 clamp(60px,15.2vw,250px)/.86 var(--num);letter-spacing:-.01em;color:transparent;-webkit-text-stroke:1px #3a3b3e;
   padding-top:40px;white-space:nowrap;background:linear-gradient(var(--fg),var(--fg)) 0 0/0% 100% no-repeat;-webkit-background-clip:text;background-clip:text;
@@ -346,8 +332,6 @@ html.fine[data-skin=cool] .skin-cool,html.fine[data-skin=cool] .skin-cool *,html
   .skin-cool .item:not(.soon) .g{grid-row:3}
   .skin-cool .item:not(.soon) .c{grid-row:4}
   .skin-cool .peek{display:none}
-  .skin-cool .about{grid-template-columns:1fr}
-  .skin-cool .about h3,.skin-cool .about ul{grid-column:1}
   .skin-cool .top .r .hide{display:none}
   .skin-cool .badge{display:none}
   .skin-cool .feat{aspect-ratio:4/3}
@@ -455,6 +439,7 @@ html[data-skin=cool] .switch .opt[data-v=cool]{color:#0e0f11}
       <div><b>つぎの1本、制作中。</b><p>できたら、ここに並びます。</p></div>
     </div>
   </section>
+
 </main>
 
 <footer>
@@ -475,7 +460,7 @@ html[data-skin=cool] .switch .opt[data-v=cool]{color:#0e0f11}
 <section class="hero">
   <canvas class="dots" id="c-dots" aria-hidden="true"></canvas>
   <div class="cap" id="c-eye" data-scr>Index</div>
-  <h1><span style="--i:0"><i>ひとくち</i></span><span style="--i:1"><i class="dim">ゲーム</i></span></h1>
+  <h1><span style="--i:0"><i>ひとくちゲームズ</i></span></h1>
   <div class="row">
     <p>リンクを開けば、その場で始まる小さなゲーム集。インストールも会員登録もいりません。スマホでも、パソコンでも。</p>
     <a class="scroll cap" href="#c-list"><i></i><span data-scr>Scroll</span></a>
@@ -490,18 +475,11 @@ html[data-skin=cool] .switch .opt[data-v=cool]{color:#0e0f11}
 <div class="list" id="c-games"></div>
 
 <div class="mq" aria-hidden="true"><div class="mqi" id="c-mqi"></div></div>
-<section class="about">
-  <div class="cap">About</div>
-  <h3 class="rv">ひとつ数分。<br>開いたら、すぐ始まる。</h3>
-  <ul>
-    <li class="rv"><span>Price</span><span>すべて無料</span></li>
-    <li class="rv" style="--d:.08s"><span>Install</span><span>いりません（ブラウザだけ）</span></li>
-    <li class="rv" style="--d:.16s"><span>Save</span><span>記録は遊んだ端末に残ります</span></li>
-    <li class="rv" style="--d:.24s"><span>Note</span><span>登場する場所・人物はすべて架空です</span></li>
-  </ul>
-</section>
+
+
 <footer>
   <div class="big" aria-hidden="true">HITOKUCHI</div>
+  <div class="foot cap"><a href="#" style="margin-left:auto"><span data-scr>Back to top</span> ↑</a></div>
 </footer>
 
 <div class="peek" id="c-peek" aria-hidden="true"><b>PLAY →</b></div>
@@ -534,7 +512,6 @@ const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0');
 const root=document.documentElement, skin=()=>root.dataset.skin;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine=root.classList.contains('fine');
-const year=new Date().getFullYear();
 const loops=[];
 const plain=e=>!(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button);
 
@@ -583,7 +560,7 @@ const watch=()=>document.querySelectorAll('.rv,.rv-x').forEach(el=>{if(reduce)el
     </a>
    </div>`).join('');
   P.querySelector('.next').style.display=NEXT?'':'none';
-  $('p-count').textContent=GAMES.length;$('p-count2').textContent=GAMES.length+'作';$('p-year').textContent=year;
+  $('p-count').textContent=GAMES.length;$('p-count2').textContent=GAMES.length+'作';
   const x4=a=>{const o=a.map(w=>`<b>${w}</b>`).join('');return o+o+o+o;};
   $('p-band').innerHTML=x4([...list.map(g=>g.title),'すぐ遊べる','登録なし',...(NEXT?['つぎの1本、制作中']:[])]);
   $('p-band2').innerHTML=x4(['ぜんぶ無料',...[...new Set(GAMES.map(g=>g.genre))],'スマホでも','PCでも','ひとくちサイズ']);
@@ -669,7 +646,6 @@ const scramble=(function(){
 
   $('c-cnt').textContent=pad(GAMES.length)+' Titles';
   $('c-eye').textContent='Index — '+pad(GAMES.length)+' Titles';
-  $('c-year').textContent=year;
   const tick=()=>{const d=new Date();$('c-clock').textContent=pad(d.getHours())+':'+pad(d.getMinutes());};tick();setInterval(tick,10000);
 
   // 流れる大きな文字
