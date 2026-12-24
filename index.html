@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ひまかじり ― ブラウザですぐ遊べるゲーム集</title>
-<meta name="description" content="ブラウザで開けば、すぐ遊べる。インストールも登録もいらない、ひまなときにかじるゲーム集。">
+<meta name="description" content="ひまな時に、ひとかじり。ぜんぶ無料のブラウザゲーム集。">
 <meta name="theme-color" content="#ffd23f" id="themeColor">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="favicon.png">
+<!-- Xなどの共有カード：このページのURL。リポジトリを変えたら、下の2か所も変える -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="ひまかじり">
-<meta property="og:description" content="ブラウザで開けば、すぐ遊べる。インストールも登録もいらない、ひまなときにかじるゲーム集。">
+<meta property="og:description" content="ひまな時に、ひとかじり。ぜんぶ無料のブラウザゲーム集。">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:url" content="https://usami-ayano.github.io/">
-<meta property="og:image" content="https://usami-ayano.github.io/ogp.png">
+<meta property="og:url" content="https://usami-ayano.github.io/github.io/">
+<meta property="og:image" content="https://usami-ayano.github.io/github.io/ogp.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -73,7 +74,7 @@ html[data-skin=pop] .skin-cool,html[data-skin=cool] .skin-pop{display:none}
 .skin-pop .top nav{display:flex;gap:26px;font-weight:800;font-size:15px}
 .skin-pop .top nav a{padding:8px 0;background:linear-gradient(var(--ink),var(--ink)) 0 calc(100% - 6px)/0 3px no-repeat;transition:background-size .3s}
 .skin-pop .top nav a:hover{background-size:100% 3px}
-.skin-pop .sign{display:flex;align-items:flex-end;justify-content:space-between;gap:22px 48px;padding:26px var(--g) 0}
+.skin-pop .sign{display:flex;align-items:flex-end;justify-content:space-between;gap:22px 48px;padding:34px var(--g) 62px}
 .skin-pop .logo{display:flex;gap:clamp(5px,.8vw,11px);font:400 clamp(44px,9.7vw,148px)/1 var(--disp)}
 .skin-pop .logo span{position:relative;isolation:isolate;display:inline-grid;place-items:center;width:1.12em;height:1.12em;border:clamp(3px,.42vw,6px) solid var(--ink);border-radius:.22em;
   background:var(--c);color:var(--t,var(--ink));box-shadow:.06em .07em 0 var(--ink);transform:rotate(var(--r));
@@ -83,19 +84,6 @@ html[data-skin=pop] .skin-cool,html[data-skin=cool] .skin-pop{display:none}
 .skin-pop .logo span:hover{transform:rotate(0) translateY(-.1em)}
 .skin-pop .lead{flex:0 1 auto;padding-bottom:8px;font-weight:800;font-size:clamp(16px,1.45vw,20px);line-height:1.65}
 .skin-pop .lead b{display:block;font:400 clamp(22px,2.15vw,31px)/1.32 var(--disp);margin-bottom:8px}
-.skin-pop .lead span{white-space:nowrap}
-
-/* 棚 */
-.skin-pop .shelf{display:flex;align-items:flex-end;gap:clamp(8px,.9vw,14px);padding:34px var(--g) 0;position:relative;z-index:2}
-.skin-pop .shelf li{flex:1 1 0;min-width:0;padding:0 .35vw}
-.skin-pop .shelf a{display:block;position:relative;container-type:inline-size;transform:rotate(var(--r));transform-origin:50% 100%;transition:transform .45s cubic-bezier(.3,1.6,.5,1);animation:put .7s cubic-bezier(.3,1.35,.5,1) both;animation-delay:calc(var(--i)*60ms + .25s)}
-.skin-pop .shelf a::after{content:"";position:absolute;z-index:-1;left:4%;right:-3%;bottom:-5px;height:22px;border-radius:50%;background:radial-gradient(closest-side,rgba(60,30,0,.5),transparent)}
-.skin-pop .rail{position:relative;z-index:1;margin-top:-9px;background:linear-gradient(#fff3cf 0 13px,#e8492a 13px 16px,var(--red) 16px);padding:27px var(--g) 15px}
-.skin-pop .rail ul{display:flex;gap:clamp(8px,.9vw,14px)}
-.skin-pop .rail li{flex:1 1 0;min-width:0}
-.skin-pop .tag{display:flex;align-items:baseline;justify-content:center;gap:7px;width:max-content;max-width:100%;margin:0 auto;background:#fff;border-radius:5px;padding:5px 13px 6px;font-weight:800;font-size:13px;line-height:1.2;box-shadow:0 2px 0 rgba(80,16,0,.45)}
-.skin-pop .tag b{font:400 21px/1 var(--disp);color:#d8301a}
-.skin-pop .tag b small{font-size:.62em}
 
 /* お菓子の袋：--bg 袋の色／--fg 字の色 */
 .bag{position:relative;aspect-ratio:1/1.5;--z:3.1cqw}
@@ -111,10 +99,8 @@ html[data-skin=pop] .skin-cool,html[data-skin=cool] .skin-pop{display:none}
 .bag .shine{position:absolute;z-index:3;inset:0;pointer-events:none;
   background:linear-gradient(90deg,rgba(0,0,0,.3),rgba(255,255,255,.1) 5%,rgba(255,255,255,.42) 9%,rgba(255,255,255,.06) 17%,transparent 30% 74%,rgba(0,0,0,.08) 84%,rgba(0,0,0,.34) 98%),
     linear-gradient(101deg,transparent 58%,rgba(255,255,255,.2) 60% 63%,transparent 66%)}
-.skin-pop .shelf a:hover,.skin-pop .shelf a:focus-visible{transform:translateY(-20px) rotate(0) scale(1.05);z-index:3}
-.skin-pop .shelf a:hover .bag img{transform:scale(1.07)}
 /* 新しい商品のシール */
-.skin-pop .new{position:absolute;z-index:4;right:-4px;bottom:13%;width:62px;height:62px;display:grid;place-items:center;color:#fff;font:400 14px/1 var(--disp);transform:rotate(12deg)}
+.skin-pop .new{position:absolute;z-index:4;left:-14px;top:12px;width:84px;height:84px;display:grid;place-items:center;color:#fff;font:400 18px/1 var(--disp);transform:rotate(-12deg)}
 .skin-pop .new svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:spin 16s linear infinite}
 .skin-pop .new span{position:relative}
 /* かじった跡：遊んだゲームは角が欠ける（.eaten）／押した所がかじられる（.chomp） */
@@ -165,7 +151,7 @@ html[data-skin=pop] .skin-cool,html[data-skin=cool] .skin-pop{display:none}
 .skin-pop .it.big .in::after{left:auto;right:0}
 .skin-pop .it.big .pic{flex:none;width:62%;min-height:clamp(380px,37vw,500px)}
 .skin-pop .it.big .txt{flex:1;min-width:0;grid-template-columns:minmax(0,1fr);align-content:center;gap:22px;padding:28px 30px 28px 36px}
-.skin-pop .it.big .new{right:auto;bottom:auto;left:44px;top:18px;width:84px;height:84px;font-size:18px;transform:rotate(-12deg)}
+.skin-pop .it.big .new{left:44px;top:18px}
 
 /* おまけ */
 .skin-pop .omake{background:var(--pink);padding:64px var(--g) 70px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:40px 64px;align-items:center}
@@ -218,11 +204,6 @@ html[data-skin=pop] .skin-cool,html[data-skin=cool] .skin-pop{display:none}
 @media (max-width:1000px){
   .skin-pop .sign{flex-direction:column;align-items:flex-start}
   .skin-pop .logo{font-size:min(14.6vw,148px)}
-  /* 棚は横に送れる */
-  .skin-pop .scr{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
-  .skin-pop .scr::-webkit-scrollbar{display:none}
-  .skin-pop .scr>div{width:max-content;min-width:100%}
-  .skin-pop .shelf li,.skin-pop .rail li{flex:0 0 clamp(156px,24vw,190px)}
   .skin-pop .it{grid-column:1/-1}
   .skin-pop .it .pic{flex:none;min-height:0;aspect-ratio:16/10}
   .skin-pop .it.s .txt{grid-template-columns:minmax(0,1fr) 232px}
@@ -235,15 +216,15 @@ html[data-skin=pop] .skin-cool,html[data-skin=cool] .skin-pop{display:none}
 @media (max-width:640px){
   .skin-pop{--g:18px}
   .skin-pop .top nav a:first-child{display:none}
-  .skin-pop .sign{padding-top:22px;gap:18px}
-  .skin-pop .shelf{padding-top:26px}
+  .skin-pop .sign{padding-block:24px 40px;gap:18px}
   .skin-pop .sec{padding-block:58px 70px}
   .skin-pop .items{gap:26px;margin-top:24px}
   .skin-pop .txt,.skin-pop .it.s .txt{grid-template-columns:minmax(0,1fr);padding:20px 20px 22px}
   .skin-pop .it.big .in{padding:0 20px}
   .skin-pop .it.big .in::before,.skin-pop .it.big .in::after{width:20px}
   .skin-pop .it.big .txt{padding:20px 18px 24px}
-  .skin-pop .it.big .new{left:30px;width:70px;height:70px;font-size:15px}
+  .skin-pop .new{left:-8px;width:70px;height:70px;font-size:15px}
+  .skin-pop .it.big .new{left:30px}
   .skin-pop .real{right:14px;bottom:12px;width:40%;font-size:12px;line-height:22px;padding:5px 5px 0}
   .skin-pop .omake{padding-block:48px 54px}
   .skin-pop .soon{gap:20px}.skin-pop .soon .pw{width:98px}
@@ -254,7 +235,6 @@ html[data-skin=pop] .skin-cool,html[data-skin=cool] .skin-pop{display:none}
   .skin-pop footer{grid-template-columns:minmax(0,1fr);padding-bottom:88px}
 }
 @keyframes drop{from{opacity:0;transform:translateY(-.6em) rotate(0)}}
-@keyframes put{from{opacity:0;transform:translateY(-46px) rotate(0)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* ════════ クール：ゲームの絵を、画面いっぱいに ════════ */
@@ -271,7 +251,6 @@ html[data-skin=pop] .skin-cool,html[data-skin=cool] .skin-pop{display:none}
 .skin-cool h1 a{display:flex;align-items:center;gap:13px;font-weight:900;font-size:clamp(25px,2.3vw,34px);line-height:1.1;letter-spacing:-.03em}
 .skin-cool h1 .mk{width:.82em;height:.82em;transition:transform .6s var(--ez)}
 .skin-cool h1 a:hover .mk{transform:rotate(90deg)}
-.skin-cool .top p{font-size:15px;line-height:1.7;text-align:right;color:#e7e6e1}
 .skin-cool .now{position:absolute;left:var(--pad);bottom:92px;right:calc(var(--pad) + 300px)}
 .skin-cool .now .face{font-size:190px;text-shadow:0 2px 40px rgba(0,0,0,.35)}
 .skin-cool .now p{margin-top:18px;font-weight:700;font-size:clamp(17px,1.5vw,22px)}
@@ -334,7 +313,6 @@ html[data-skin=pop] .skin-cool,html[data-skin=cool] .skin-pop{display:none}
 .leave b{font-weight:900;font-size:clamp(40px,9vw,140px);line-height:1.1;padding:0 5vw;text-align:center}
 
 @media (max-width:900px){
-  .skin-cool .top p{display:none}
   .skin-cool .now{right:var(--pad);bottom:112px}
   .skin-cool .idx{left:var(--pad);right:var(--pad);width:auto;bottom:70px;display:flex;gap:7px}
   .skin-cool .idx a{flex:1;height:30px;padding:0!important;font-size:0}
@@ -392,12 +370,8 @@ html[data-skin=cool] .switch .opt[data-v=cool]{color:#0c0d0f}
   </header>
   <div class="sign">
     <h1 class="logo" aria-label="ひまかじり"></h1>
-    <p class="lead"><b>ひまな時に、<br>ひとかじり。</b><span>ブラウザで開けば、すぐ遊べる。</span><br><span>インストールも登録もいりません。</span></p>
+    <p class="lead"><b>ひまな時に、<br>ひとかじり。</b></p>
   </div>
-  <div class="scr" id="p-scr"><div>
-    <ul class="shelf" id="p-shelf"></ul>
-    <div class="rail" aria-hidden="true"><ul id="p-rail"></ul></div>
-  </div></div>
 </div>
 
 <main>
@@ -409,7 +383,7 @@ html[data-skin=cool] .switch .opt[data-v=cool]{color:#0c0d0f}
   <section class="omake" id="p-omake">
     <div class="soon" id="p-soon">
       <div class="pw" aria-hidden="true"><div class="bag"><div class="in"><b>？</b><span class="shine"></span></div></div></div>
-      <div><h2>つぎの1本、<br>制作中。</h2><p>できたら、棚に並びます。</p></div>
+      <div><h2>つぎの1本、<br>制作中。</h2><p>できたら、このページに並びます。</p></div>
     </div>
     <div class="sheet">
       <h2>おまけシール 4まい入り</h2><p>はがして、ページの好きな所に置けます。</p>
@@ -454,7 +428,6 @@ html[data-skin=cool] .switch .opt[data-v=cool]{color:#0c0d0f}
   <div class="pics" id="c-pics" aria-hidden="true"></div>
   <header class="top">
     <h1><a href="./"><span class="mk" id="c-mk"></span>ひまかじり</a></h1>
-    <p>ブラウザで開けば、その場で始まるゲーム集。<br>インストールも会員登録もいりません。</p>
   </header>
   <div class="now" id="c-now"></div>
   <nav class="idx" id="c-idx" aria-label="ゲームの一覧"></nav>
@@ -515,9 +488,9 @@ const GAMES=[
    genre:'罠アクション',control:'キーボード・タッチ',note:'全22面',
    bg:'#17407f',fg:'#ffffff',tx:'#e3edff',accent:'#ff6a48',key:'kekkan',op:'66% 45%',play:'img/kekkan_play.jpg'},
 ];
-// url：'/リポジトリ名/'。頭の / があるので、このページをどのリポジトリに置いても アカウント名.github.io/リポジトリ名/ に飛ぶ
-// 絵：img/key/<key>_wide.jpg（1600×1000）と img/key/<key>_tall.jpg（720×900、袋の絵）。play は実際のプレイ画面（16:10、なければ省く）。op は絵のどこを中心に見せるか
-// 袋：bg=袋の色／fg=字の色／lines=袋の題字の改行／fs=袋の題字の大きさ／tx=説明の字の色（省くと fg）
+// url：'/リポジトリ名/'（大文字・小文字も GitHub のとおりに）。頭の / があるので、このページをどのリポジトリに置いても usami-ayano.github.io/リポジトリ名/ に飛ぶ
+// 絵：img/key/<key>_wide.jpg（1600×1000）。play は実際のプレイ画面（16:10、なければ省く）。op は絵のどこを中心に見せるか
+// カード：bg=カードの色／fg=字の色／tx=説明の字の色（省くと fg）。lines と fs は、共有カードの画像（ogp.png）の袋だけで使う題字の改行と大きさ
 // face：題字の書体（下の FACES の名前。省くと Dela Gothic One）。accent：クール版の線と幕の色
 const FACES={oshi:'Zen+Kaku+Gothic+New:wght@900',shotgun:'Anton',shateki:'Yuji+Boku',ao:'M+PLUS+1p:wght@900',xray:'Shippori+Mincho+B1:wght@800',haten:'Reggae+One',glass:'Chakra+Petch:ital,wght@1,700',kekkan:'Klee+One:wght@600'};
 // ショートゲーム（short/ の中）への入口。ゲームを足すのは short/index.html のほう。c=飴の色、op・zm=丸の中に見せる所と大きさ
@@ -536,7 +509,7 @@ const $=id=>document.getElementById(id);
 const root=document.documentElement, skin=()=>root.dataset.skin;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const plain=e=>!(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button);
-const wide=g=>`img/key/${g.key}_wide.jpg`, tall=g=>`img/key/${g.key}_tall.jpg`;
+const wide=g=>`img/key/${g.key}_wide.jpg`;
 const face=(g,one)=>`<span class="face f-${FACES[g.face]?g.face:'base'}">${(one?[g.title]:g.lines||[g.title]).map(t=>`<i>${t}</i>`).join('')}</span>`;
 const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 // 題字の書体は、使う字だけを読む
@@ -587,11 +560,6 @@ document.querySelectorAll('[data-short-n]').forEach(e=>{e.textContent=SHORTS.len
   P.querySelector('.logo').innerHTML=tiles.map(([ch,c,t],i)=>{const last=i===tiles.length-1;
     return `<span aria-hidden="true" class="${last?'bite':''}" style="--c:${c};${t?`--t:${t};`:''}--r:${rot[i]}deg;--i:${i}">${last?bite({fill:c,stroke:4.4,shadow:6.2}):''}${ch}</span>`;}).join('');
 
-  // 棚の袋
-  $('p-shelf').innerHTML=list.map((g,i)=>`<li><a href="${g.url}" data-key="${g.key}" aria-label="${g.title}　${g.sub}" style="--bg:${g.bg};--fg:${g.fg};--fs:${g.fs||18};--r:${[-1.6,1.2,-.6,1.8,-1.2,.8,-1.8][i%7]}deg;--i:${i}">
-    <div class="bite-me"><div class="bag"><div class="in">${face(g)}<img src="${tall(g)}" alt="" width="720" height="900"><span class="shine"></span></div></div></div>${g.isNew?`<span class="new">${burst('#ff5b3a')}<span>NEW</span></span>`:''}</a></li>`).join('');
-  $('p-rail').innerHTML=list.map(g=>`<li><span class="tag">${g.note} <b>0<small>円</small></b></span></li>`).join('');
-
   // 商品の中身。奇数なら、いちばん新しい1本を横長の袋にする。残りは 大・小／小・大 と交互に並べる
   const big=list.length%2===1;
   $('p-items').innerHTML=list.map((g,i)=>{const k=big?i-1:i,sp=big&&i===0?12:[7,5,5,7][k%4];
@@ -600,7 +568,7 @@ document.querySelectorAll('[data-short-n]').forEach(e=>{e.textContent=SHORTS.len
       <div class="pic"><img src="${wide(g)}" alt="" width="1600" height="1000" loading="lazy">${g.play?`<div class="real"><img src="${g.play}" alt="${g.title}のプレイ画面" width="1152" height="720" loading="lazy">プレイ画面</div>`:''}</div>
       <div class="txt"><div><h3>${face(g,1)}</h3><p class="catch">${g.catch}</p><p class="say">${g.text}</p></div>
        <div><dl class="food"><div><dt>名称</dt><dd>${g.genre}</dd></div><div><dt>内容量</dt><dd>${g.note}</dd></div><div><dt>遊び方</dt><dd>${g.control}</dd></div><div><dt>価格</dt><dd>0円</dd></div></dl><span class="go">あそぶ${arrow}</span></div></div>
-     </div></div>${g.isNew&&sp===12?`<span class="new">${burst('#ff5b3a')}<span>NEW</span></span>`:''}</a>`;}).join('');
+     </div></div>${g.isNew?`<span class="new">${burst('#ff5b3a')}<span>NEW</span></span>`:''}</a>`;}).join('');
   $('p-count').textContent=GAMES.length;
   if(!NEXT){$('p-soon').remove();P.querySelector('.omake').style.gridTemplateColumns='minmax(0,1fr)';}
   $('p-candy').style.setProperty('--n',SHORTS.length);
