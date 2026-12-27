@@ -1,0 +1,3413 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RAIL SKETCH EXPRESS // 爆走手書き特急</title>
+<meta name="description" content="止まらない特急の前に、線を描いて線路をつなぐアクション。輪を描けば一回転して加速し、壁も突き破って16,000m先の終着駅へ。ブラウザですぐ遊べます（PC・スマホ）。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RAIL SKETCH EXPRESS">
+<meta property="og:description" content="止まらない特急の前に、線を描いて線路をつなぐアクション。輪を描けば一回転して加速し、壁も突き破って16,000m先の終着駅へ。ブラウザですぐ遊べます（PC・スマホ）。">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://usami-ayano.github.io/github.io/short/rail-sketch-express/">
+<link rel="canonical" href="https://usami-ayano.github.io/github.io/short/rail-sketch-express/">
+<meta property="og:image" content="https://usami-ayano.github.io/github.io/short/rail-sketch-express/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="RAIL SKETCH EXPRESSの画面">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="favicon.png">
+<script>
+// 投稿文に付けるURL。公開先が決まっていなければ、いま開いているページのURLを使う
+function shareTail() {
+  const h = location.hostname, open = /^https?:$/.test(location.protocol) && h.includes('.') && !/^[\d.]+$/.test(h) && !h.startsWith('[') && !/\.(local|localhost|test|internal|lan)$/.test(h);
+  const url = "https://usami-ayano.github.io/github.io/short/rail-sketch-express/" || (open ? location.origin + location.pathname.replace(/index\.html$/, '') : '');
+  return url ? '\n' + url : '';
+}
+</script>
+<style>
+  :root {
+    --bg: #050812;
+    --panel: rgba(8, 13, 26, 0.92);
+    --border: rgba(56, 189, 248, 0.34);
+    --cyan: #00f0ff;
+    --gold: #ffd60a;
+    --magenta: #ff2a85;
+    --red: #ff3b5c;
+    --emerald: #10f5a0;
+    --purple: #b565ff;
+    --text: #eef4ff;
+    --muted: #8fa5c9;
+  }
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', system-ui, -apple-system, sans-serif;
+    touch-action: none;
+  }
+  canvas#game {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    touch-action: none;
+    z-index: 1;
+  }
+
+  /* Compact Cyber HUD */
+  #hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    display: none;
+    z-index: 20;
+  }
+  .hud-top {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .hud-box {
+    background: rgba(5, 9, 20, 0.74);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 7px 11px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+  .label-sm {
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    color: var(--muted);
+    font-weight: 800;
+  }
+  .score-val {
+    font-size: 22px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.05;
+    color: #fff;
+  }
+  .combo-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .combo-val { color: var(--gold); font-variant-numeric: tabular-nums; }
+  .mult-val {
+    background: rgba(0, 240, 255, 0.16);
+    border: 1px solid rgba(0, 240, 255, 0.45);
+    color: var(--cyan);
+    padding: 1px 6px;
+    border-radius: 99px;
+    font-size: 10px;
+  }
+  .life-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  .life-pip {
+    width: 11px;
+    height: 11px;
+    transform: rotate(45deg);
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.06);
+    transition: all 0.2s;
+  }
+  .life-pip.on {
+    background: var(--cyan);
+    border-color: #fff;
+    box-shadow: 0 0 8px rgba(0, 240, 255, 0.8);
+  }
+  .life-pip.low {
+    background: var(--red);
+    border-color: #fff;
+    box-shadow: 0 0 8px rgba(255, 59, 92, 0.85);
+  }
+
+  /* Center 8-Stage Progress */
+  .hud-center {
+    flex: 1;
+    max-width: 450px;
+    text-align: center;
+  }
+  .stage-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 10.5px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+    gap: 8px;
+  }
+  #stage-name { color: var(--cyan); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #dist-display { font-size: 11.5px; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 99px;
+    overflow: hidden;
+    position: relative;
+  }
+  #dist-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--emerald), var(--gold), var(--magenta));
+    border-radius: 99px;
+  }
+  .stage-ticks {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: space-evenly;
+    pointer-events: none;
+  }
+  .stage-ticks span {
+    width: 1.5px;
+    height: 100%;
+    background: rgba(5, 8, 18, 0.85);
+  }
+
+  /* Boss Bar */
+  #boss-bar-wrap {
+    margin-top: 6px;
+    display: none;
+  }
+  .boss-title-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    color: var(--magenta);
+    margin-bottom: 2px;
+  }
+  .boss-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(255, 42, 133, 0.18);
+    border: 1px solid rgba(255, 42, 133, 0.55);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  #boss-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #ff2a85, #ff9900);
+    transition: width 0.08s linear;
+  }
+
+  /* Right Speedometer & Sound */
+  .hud-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+  }
+  .speed-box {
+    text-align: right;
+    min-width: 128px;
+  }
+  .speed-val {
+    font-size: 22px;
+    font-weight: 950;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.05;
+  }
+  .speed-unit {
+    font-size: 10px;
+    font-weight: 800;
+    margin-left: 2px;
+    opacity: 0.85;
+  }
+  .speed-bar-mini {
+    width: 100%;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 99px;
+    margin-top: 4px;
+    overflow: hidden;
+  }
+  #speed-fill {
+    height: 100%;
+    width: 40%;
+    background: linear-gradient(90deg, #00f0ff, #ffd60a, #ff2a85);
+    border-radius: 99px;
+  }
+  .smash-tag {
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    margin-top: 3px;
+    color: var(--muted);
+  }
+  .smash-tag.active {
+    color: var(--gold);
+    text-shadow: 0 0 8px rgba(255, 214, 10, 0.85);
+  }
+  #mute-btn {
+    pointer-events: auto;
+    background: rgba(5, 9, 20, 0.82);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 5px 10px;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  #mute-btn:hover { border-color: var(--cyan); }
+
+  /* Bottom INK & HYPER OVERDRIVE */
+  .hud-bottom {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .bar-panel {
+    background: rgba(5, 9, 20, 0.78);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 11px;
+    backdrop-filter: blur(8px);
+  }
+  .ink-panel { flex: 1; max-width: 300px; }
+  .od-panel {
+    flex: 1;
+    max-width: 250px;
+    pointer-events: auto;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .od-panel.ready {
+    border-color: var(--gold);
+    box-shadow: 0 0 18px rgba(255, 214, 10, 0.45);
+  }
+  .bar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    margin-bottom: 3px;
+  }
+  #ink-status { color: var(--cyan); }
+  #ink-status.overheat { color: var(--red); }
+  #od-status { color: var(--muted); }
+  #od-status.ready { color: var(--gold); }
+  .bar-track {
+    width: 100%;
+    height: 9px;
+    background: rgba(255, 255, 255, 0.10);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  #ink-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #00f0ff, #38bdf8);
+    border-radius: 99px;
+  }
+  #od-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ffd60a, #ff2a85);
+    border-radius: 99px;
+  }
+  .bar-sub {
+    margin-top: 3px;
+    font-size: 9px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* Stage / Boss Title-Only Banner */
+  #banner {
+    position: fixed;
+    top: 22%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.92);
+    font-size: clamp(22px, 4.6vw, 40px);
+    font-weight: 950;
+    letter-spacing: 0.14em;
+    color: #fff;
+    text-shadow: 0 4px 22px rgba(0, 0, 0, 0.92), 0 0 28px rgba(0, 240, 255, 0.35);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 25;
+    text-align: center;
+    white-space: nowrap;
+    transition: opacity 0.22s, transform 0.22s;
+  }
+  #banner.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  /* Overlays */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 60;
+    pointer-events: auto;
+    background: radial-gradient(circle at center, rgba(5, 9, 20, 0.52), rgba(3, 5, 12, 0.90));
+  }
+  .card {
+    width: 100%;
+    max-width: 620px;
+    background: var(--panel);
+    border: 1px solid rgba(0, 240, 255, 0.38);
+    border-radius: 18px;
+    padding: 22px 20px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.84);
+    backdrop-filter: blur(12px);
+    max-height: 94vh;
+    overflow-y: auto;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    color: var(--cyan);
+    background: rgba(0, 240, 255, 0.12);
+    border: 1px solid rgba(0, 240, 255, 0.38);
+    padding: 4px 10px;
+    border-radius: 99px;
+    margin-bottom: 8px;
+  }
+  h1.title {
+    margin: 0;
+    font-size: clamp(26px, 5.8vw, 42px);
+    font-weight: 950;
+    letter-spacing: 0.05em;
+    line-height: 1.06;
+    background: linear-gradient(120deg, #fff 15%, var(--cyan) 56%, var(--gold) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle {
+    margin: 6px 0 14px;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .rules-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    margin-bottom: 14px;
+  }
+  .rule-item {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 12px;
+    padding: 10px 9px;
+  }
+  .rule-step {
+    font-size: 10.5px;
+    font-weight: 900;
+    color: var(--cyan);
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+  .rule-item:nth-child(2) .rule-step { color: var(--gold); }
+  .rule-item:nth-child(3) .rule-step { color: var(--magenta); }
+  .rule-text {
+    font-size: 11.5px;
+    color: #dbe7ff;
+    line-height: 1.45;
+  }
+  .ctrl-note {
+    font-size: 11.5px;
+    color: var(--muted);
+    background: rgba(0, 0, 0, 0.36);
+    border-radius: 10px;
+    padding: 8px 11px;
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+  .ctrl-note b { color: #fff; }
+  .primary-btn {
+    width: 100%;
+    padding: 15px 18px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--cyan), #2b8cff);
+    color: #04101c;
+    font-size: 17px;
+    font-weight: 950;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    box-shadow: 0 8px 26px rgba(0, 240, 255, 0.36);
+    transition: transform 0.12s, filter 0.12s;
+  }
+  .primary-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+  .primary-btn:active { transform: translateY(1px); }
+  .best-line {
+    text-align: center;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .best-line b { color: var(--gold); }
+
+  /* Result Screen */
+  #result-screen { display: none; }
+  .res-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .rank-badge {
+    width: 82px;
+    height: 82px;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 950;
+    border: 2px solid var(--cyan);
+    background: rgba(0, 240, 255, 0.12);
+    flex-shrink: 0;
+  }
+  .rank-badge .rk-lbl { font-size: 10px; letter-spacing: 0.18em; opacity: 0.8; }
+  .rank-badge .rk-val { font-size: 36px; line-height: 1; }
+  .res-head-info { flex: 1; min-width: 0; }
+  .res-outcome { font-size: 11.5px; font-weight: 900; letter-spacing: 0.14em; color: var(--cyan); }
+  .res-score { font-size: clamp(26px, 5.5vw, 38px); font-weight: 950; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .res-epithet { font-size: 12.5px; font-weight: 800; color: var(--gold); margin-top: 2px; }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin-bottom: 12px;
+  }
+  .stat-cell {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .stat-k { font-size: 9.5px; color: var(--muted); letter-spacing: 0.08em; }
+  .stat-v { font-size: 15px; font-weight: 900; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .card-preview-wrap {
+    margin-bottom: 12px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: #05070d;
+  }
+  #share-canvas { display: block; width: 100%; height: auto; }
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .sec-btn {
+    padding: 11px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .sec-btn:hover { background: rgba(255, 255, 255, 0.14); border-color: var(--cyan); }
+  .x-btn { background: #000; border-color: rgba(255, 255, 255, 0.36); }
+  .x-btn:hover { background: #141922; border-color: #fff; }
+
+  @media (max-width: 640px) {
+    .rules-grid { grid-template-columns: 1fr; gap: 6px; }
+    .hud-top { top: 6px; left: 6px; right: 6px; gap: 5px; }
+    .hud-box { padding: 5px 7px; }
+    .score-val { font-size: 17px; }
+    .speed-box { min-width: 92px; }
+    .speed-val { font-size: 17px; }
+    .hud-bottom { bottom: 8px; left: 8px; right: 8px; gap: 6px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .btn-row { grid-template-columns: 1fr; }
+  }
+
+  :root { --k-bg: #0b1224; --k-fg: #eef4ff; --k-ac: #00d5f5; --k-on: #04101c; --k-line: rgba(120,190,255,.34); }
+  .touch .k-only { display: none !important; }
+  html:not(.touch) .t-only { display: none !important; }
+  #k-pause { position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center; background: rgba(2, 6, 16, 0.66); }
+  #k-pause.on { display: flex; }
+  #k-pause > div { width: min(320px, 86vw); padding: 24px 22px; text-align: center; border-radius: 16px; background: var(--k-bg); color: var(--k-fg); border: 1px solid var(--k-line); }
+  #k-pause b { display: block; font-size: 24px; margin-bottom: 14px; letter-spacing: 0.06em; }
+  #k-pause button { display: block; width: 100%; min-height: 46px; margin-top: 10px; border-radius: 10px; border: 1px solid var(--k-line); background: transparent; color: var(--k-fg); font-family: inherit; font-size: 15px; font-weight: 800; line-height: 1.2; cursor: pointer; }
+  #k-pause #k-resume { background: var(--k-ac); color: var(--k-on); border-color: transparent; }
+  #k-pause-btn { pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  #k-pause-btn i { width: 4px; height: 14px; background: currentColor; }
+  .k-act { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }
+  .k-act button { min-height: 44px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--k-line); background: transparent; color: var(--k-fg); font-family: inherit; font-size: 14px; font-weight: 800; line-height: 1.2; cursor: pointer; }
+  .k-act .k-x { background: var(--k-fg); color: var(--k-bg); border-color: transparent; }
+  .k-act .k-go { background: var(--k-ac); color: var(--k-on); border-color: transparent; }
+  .k-act button:active { transform: translateY(1px); }
+  #k-note { min-height: 17px; margin: 8px 0; font-size: 12px; line-height: 1.45; color: var(--k-fg); opacity: 0.8; text-align: center; }
+  #k-line { margin: 4px 0 8px; font-size: 16px; font-weight: 800; line-height: 1.5; color: var(--k-fg); text-align: center; }
+  #k-img { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; border: 1px solid var(--k-line); }
+
+  .overlay .card { max-height: 96dvh; }
+  .hud-btns { display: flex; gap: 6px; }
+  #k-pause-btn, #mute-btn { width: 40px; height: 34px; padding: 0; border-radius: 9px; border: 1px solid var(--border); background: rgba(5, 9, 20, 0.82); color: var(--text); font-size: 15px; }
+  #k-line { text-align: left; }
+  @media (max-width: 640px) {
+    .hud-top { flex-wrap: wrap; justify-content: space-between; }
+    .hud-center { order: 3; flex: 1 0 100%; min-width: 0; max-width: none; padding: 5px 9px; }
+    .hud-right { flex-direction: row; align-items: flex-start; }
+    .hud-btns { flex-direction: column; gap: 4px; } .hud-btns button { height: 30px !important; }
+    .stats-grid { grid-template-columns: repeat(3, 1fr); } .stat-v { font-size: 13px; }
+    .card { padding: 16px 14px; } .rule-item { padding: 7px 9px; } .rule-step { margin-bottom: 2px; }
+    .subtitle { margin: 4px 0 9px; } .rules-grid, .ctrl-note { margin-bottom: 9px; }
+    #banner { top: 34%; font-size: 19px; letter-spacing: .06em; }
+  }
+  @media (max-height: 520px) {
+    .overlay { padding: 6px; } .card { max-width: 720px; padding: 10px 14px; }
+    .badge, #title-screen .subtitle { display: none; } h1.title { font-size: 26px; margin-bottom: 7px; }
+    .rules-grid { gap: 6px; margin-bottom: 7px; } .rule-item { padding: 6px 8px; } .rule-text { font-size: 11px; line-height: 1.35; }
+    .ctrl-note { padding: 5px 9px; margin-bottom: 7px; } #start-btn { padding: 10px; } .best-line { margin-top: 5px; }
+    .hud-top { top: 5px; } .hud-box { padding: 4px 9px; } .label-sm, .bar-sub, .speed-bar-mini { display: none; } .life-row { margin-top: 3px; }
+    .score-val, .speed-val { font-size: 18px; } .hud-bottom { bottom: 5px; } .bar-panel { padding: 4px 10px; }
+    .res-top { margin-bottom: 7px; padding-bottom: 7px; } .rank-badge { width: 60px; height: 60px; } .rank-badge .rk-val { font-size: 28px; } .res-score { font-size: 26px; }
+    .stats-grid { grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 7px; } .stat-cell { padding: 4px 2px; } .stat-v { font-size: 12px; } .k-act { margin-top: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-top">
+    <div class="hud-box">
+      <div class="label-sm">SCORE</div>
+      <div class="score-val" id="score-display">0</div>
+      <div class="combo-row">
+        <span class="combo-val" id="combo-display">0 COMBO</span>
+        <span class="mult-val" id="mult-display">x1.0</span>
+      </div>
+      <div class="life-row" id="life-row">
+        <div class="life-pip on"></div>
+        <div class="life-pip on"></div>
+        <div class="life-pip on"></div>
+        <div class="life-pip on"></div>
+        <div class="life-pip on"></div>
+      </div>
+    </div>
+
+    <div class="hud-box hud-center">
+      <div class="stage-header">
+        <span id="stage-name">STAGE 1 // NEON METRO</span>
+        <span id="dist-display">0m / 16,000m (00:00)</span>
+      </div>
+      <div class="progress-track">
+        <div id="dist-fill"></div>
+        <div class="stage-ticks"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      </div>
+      <div id="boss-bar-wrap">
+        <div class="boss-title-row">
+          <span id="boss-name">IRON HAWK</span>
+          <span id="boss-phase-tag">MID-BOSS</span>
+        </div>
+        <div class="boss-track"><div id="boss-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div class="hud-box speed-box">
+        <div class="label-sm">VELOCITY</div>
+        <div class="speed-val" id="speed-display">310<span class="speed-unit">km/h</span></div>
+        <div class="speed-bar-mini"><div id="speed-fill"></div></div>
+        <div class="smash-tag" id="smash-tag">380km/hで突き破れる</div>
+      </div>
+      <div class="hud-btns"><button id="k-pause-btn" class="" type="button" title="一時停止 (P)" aria-label="一時停止"><i></i><i></i></button><button id="mute-btn" type="button" title="消音">🔊</button></div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="bar-panel ink-panel">
+      <div class="bar-header">
+        <span id="ink-status">PLASMA RAIL INK</span>
+        <span id="ink-pct">100%</span>
+      </div>
+      <div class="bar-track"><div id="ink-fill"></div></div>
+      <div class="bar-sub">空中にいる間と、輪や光を通ると回復</div>
+    </div>
+
+    <div class="bar-panel od-panel" id="od-panel">
+      <div class="bar-header">
+        <span id="od-status">HYPER OVERDRIVE</span>
+        <span id="od-pct">0%</span>
+      </div>
+      <div class="bar-track"><div id="od-fill"></div></div>
+      <div class="bar-sub"><span class="k-only">右クリック / Shift / E で発動</span><span class="t-only">100%でここを押す</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Title-only Banner (No gimmick explanation text) -->
+<div id="banner"><span id="banner-main">STAGE 1 // NEON METRO</span></div>
+
+<!-- Title Overlay -->
+<div class="overlay" id="title-screen">
+  <div class="card">
+    <div class="badge">線路は、手で描く</div>
+    <h1 class="title">RAIL SKETCH EXPRESS</h1>
+    <div class="subtitle">特急は止まれない。線路の切れ目に線を描いてつなぎ、16,000m先の終着駅まで走らせる。落ちるか、ぶつかると1つ減り、5つで終わり。</div>
+
+    <div class="rules-grid">
+      <div class="rule-item">
+        <div class="rule-step">1　線路を描く</div>
+        <div class="rule-text">電車の<b>行く先</b>をなぞると線路になる。長すぎると過熱して一瞬描けない。落ちる寸前に描くと<b>JUST CATCH</b>で加速。</div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-step">2　380km/hで砕く</div>
+        <div class="rule-text">下り坂や輪で<b>380km/h以上</b>になると、壁も機雷もボスも突き破れる。遅いとぶつかる。</div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-step">3　輪を描く</div>
+        <div class="rule-text"><b>丸</b>を描くと一回転して加速。右下のゲージが100%で<b>OVERDRIVE</b>（7秒無敵・インク無限・点2倍）。</div>
+      </div>
+    </div>
+
+    <div class="ctrl-note">
+      <span class="k-only"><b>左ドラッグ</b> 線路を描く ／ <b>右クリック・Shift・E</b> OVERDRIVE ／ <b>P</b> 一時停止</span><span class="t-only"><b>指でなぞる</b> 線路を描く ／ <b>右下のゲージ</b> OVERDRIVE</span>
+    </div>
+
+    <button class="primary-btn" id="start-btn" type="button">発車する</button>
+    <div class="best-line" id="best-line">BEST RECORD: <b>NO RECORD YET</b></div>
+  </div>
+</div>
+
+<!-- Result Overlay -->
+<div class="overlay" id="result-screen">
+  <div class="card">
+    <div class="res-top">
+      <div class="rank-badge" id="res-rank-box">
+        <span class="rk-lbl">RANK</span>
+        <span class="rk-val" id="res-rank">S</span>
+      </div>
+      <div class="res-head-info">
+        <div class="res-outcome" id="res-outcome">FINAL STATION REACHED</div>
+        <div class="res-score" id="res-score">0</div>
+        <div class="res-epithet" id="res-epithet">極光軌道の設計者</div>
+      </div>
+    </div>
+
+    <div id="k-line"></div>
+    <div class="stats-grid">
+      <div class="stat-cell"><div class="stat-k">DIST / STAGE</div><div class="stat-v" id="st-dist">0m</div></div>
+      <div class="stat-cell"><div class="stat-k">MAX SPEED</div><div class="stat-v" id="st-spd">0 km/h</div></div>
+      <div class="stat-cell"><div class="stat-k">MAX COMBO</div><div class="stat-v" id="st-combo">0</div></div>
+      <div class="stat-cell"><div class="stat-k">JUST CATCH</div><div class="stat-v" id="st-catch">0</div></div>
+      <div class="stat-cell"><div class="stat-k">SUPER LOOPS</div><div class="stat-v" id="st-loops">0</div></div>
+      <div class="stat-cell"><div class="stat-k">GIMMICKS / BOSS</div><div class="stat-v" id="st-gim">0 / 0</div></div>
+    </div>
+
+    <div class="k-act">
+        <button id="k-x" class="k-x" type="button">𝕏 に投稿</button>
+        <button id="retry-btn" class="k-go" type="button">もう一度<span class="k-only"> (R)</span></button>
+        <button id="k-copy" type="button">結果をコピー</button>
+        <button id="k-save" type="button">画像を保存</button>
+      </div>
+      <div id="k-note"></div>
+      <img id="k-img" alt="結果の画像">
+  </div>
+</div>
+
+<div id="k-pause"><div><b>一時停止中</b><button id="k-resume" type="button">つづける<span class="k-only"> (P)</span></button><button id="k-restart" type="button">最初から</button></div></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================
+  // 1. SAFE HELPERS, COLOR INTERPOLATION & CANVAS SETUP
+  // =========================================================
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  let W = 1280;
+  let H = 720;
+  let DPR = 1;
+  let VS = 1;          // 画面の1pxが、ゲームの何分の1か
+  let GH = 720;        // 線路や仕掛けを置く高さ（縦長の画面でも、これ以上は広げない）
+  let OFF = 0;         // 縦長の画面で、線路を上に寄せすぎないための余り
+
+  function clamp(v, lo, hi) {
+    if (!Number.isFinite(v)) return lo;
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+  function dist(x1, y1, x2, y2) {
+    return Math.hypot(x2 - x1, y2 - y1);
+  }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function lerpRGB(c1, c2, t) {
+    const r = Math.round(lerp(c1[0], c2[0], t));
+    const g = Math.round(lerp(c1[1], c2[1], t));
+    const b = Math.round(lerp(c1[2], c2[2], t));
+    return `rgb(${r},${g},${b})`;
+  }
+  function drawRoundRect(c, x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, w * 0.5, h * 0.5));
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.arcTo(x + w, y, x + w, y + h, rad);
+    c.arcTo(x + w, y + h, x, y + h, rad);
+    c.arcTo(x, y + h, x, y, rad);
+    c.arcTo(x, y, x + w, y, rad);
+    c.closePath();
+  }
+
+  function syncCanvasSize() {
+    const nw = window.innerWidth || document.documentElement.clientWidth || 1280;
+    const nh = window.innerHeight || document.documentElement.clientHeight || 720;
+    const ndpr = Math.min(window.devicePixelRatio || 1, 2);
+    const nvs = Math.min(1, nw / 760, nh / 600);
+    if (nw > 0 && nh > 0 && (nw !== W * VS || nh !== H * VS || ndpr !== DPR || canvas.width === 0)) {
+      VS = nvs; W = nw / VS; H = nh / VS; DPR = ndpr;
+      GH = Math.min(H, nh > nw ? 760 : 1200); OFF = (H - GH) * 0.5;
+      canvas.width = Math.floor(nw * DPR);
+      canvas.height = Math.floor(nh * DPR);
+      ctx.setTransform(DPR * VS, 0, 0, DPR * VS, 0, 0);
+    }
+  }
+  window.addEventListener('resize', syncCanvasSize);
+  syncCanvasSize();
+
+  let memBest = null;
+  function loadBest() {
+    try {
+      const raw = window.localStorage.getItem('rail_sketch_express_v4_best');
+      const b = raw ? JSON.parse(raw) : null;
+      if (b && Number.isFinite(b.score) && Number.isFinite(b.maxSpeed) && typeof b.rank === 'string') memBest = b;
+    } catch (_) {}
+    return memBest;
+  }
+  function saveBest(rec) {
+    if (!memBest || rec.score > memBest.score) memBest = rec;
+    try { window.localStorage.setItem('rail_sketch_express_v4_best', JSON.stringify(memBest)); } catch (_) {}
+  }
+
+  // =========================================================
+  // 2. PROCEDURAL WEB AUDIO ENGINE (100% SAFE)
+  // =========================================================
+  const Audio = {
+    ctx: null, muted: false, humOsc: null, humGain: null,
+    init() {
+      try {
+        if (this.ctx) {
+          if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          return;
+        }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.out = this.ctx.createDynamicsCompressor(); this.out.threshold.value = -16; this.out.knee.value = 14; this.out.ratio.value = 10; this.out.attack.value = 0.002; this.out.release.value = 0.18; this.out.connect(this.ctx.destination);
+        this.humOsc = this.ctx.createOscillator();
+        this.humGain = this.ctx.createGain();
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'lowpass'; flt.frequency.value = 380;
+        this.humOsc.type = 'triangle'; this.humOsc.frequency.value = 70;
+        this.humGain.gain.value = 0;
+        this.humOsc.connect(flt); flt.connect(this.humGain); this.humGain.connect(this.out);
+        this.humOsc.start();
+      } catch (_) {}
+    },
+    setHum(speedKmh, onRail) {
+      if (!this.ctx || !this.humOsc || !this.humGain) return;
+      try {
+        const now = this.ctx.currentTime;
+        if (this.muted || state.mode !== 'PLAYING') {
+          this.humGain.gain.setTargetAtTime(0, now, 0.08);
+          return;
+        }
+        const f = 55 + clamp((speedKmh - 180) * 0.45, 0, 260);
+        this.humOsc.frequency.setTargetAtTime(f, now, 0.05);
+        this.humGain.gain.setTargetAtTime(onRail ? 0.038 : 0.014, now, 0.06);
+      } catch (_) {}
+    },
+    tone(f1, f2, dur, type, vol, delay) {
+      if (this.muted || !this.ctx) return;
+      try {
+        const now = this.ctx.currentTime + (delay || 0);
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type || 'triangle';
+        osc.frequency.setValueAtTime(Math.max(30, f1), now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(30, f2), now + dur);
+        g.gain.setValueAtTime(vol || 0.12, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g); g.connect(this.out);
+        osc.start(now); osc.stop(now + dur + 0.02);
+      } catch (_) {}
+    },
+    playChime(combo) {
+      const sc = [523.3, 587.3, 659.3, 784.0, 880.0, 1046.5, 1174.7, 1318.5];
+      const f = sc[combo % sc.length];
+      this.tone(f, f * 1.45, 0.13, 'sine', 0.12, 0);
+    },
+    playJustCatch() {
+      this.tone(130, 42, 0.22, 'sine', 0.22, 0);
+      this.tone(540, 1080, 0.15, 'triangle', 0.15, 0);
+      this.tone(810, 1620, 0.16, 'sine', 0.09, 0.03);
+    },
+    playLoop() {
+      this.tone(440, 880, 0.16, 'triangle', 0.13, 0);
+      this.tone(660, 1320, 0.20, 'sine', 0.12, 0.06);
+      this.tone(880, 1760, 0.24, 'sine', 0.11, 0.12);
+    },
+    playBounce() {
+      this.tone(240, 740, 0.16, 'sine', 0.16, 0);
+      this.tone(360, 920, 0.14, 'triangle', 0.10, 0.04);
+    },
+    playWarp() {
+      this.tone(300, 1400, 0.18, 'sine', 0.15, 0);
+      this.tone(1200, 400, 0.18, 'triangle', 0.10, 0.05);
+    },
+    playThunder() { this.tone(160, 35, 0.28, 'sawtooth', 0.18, 0); },
+    playSmash() {
+      this.tone(165, 38, 0.24, 'sawtooth', 0.22, 0);
+      this.tone(520, 920, 0.12, 'triangle', 0.12, 0);
+    },
+    playOverdrive() {
+      [440, 554.4, 659.3, 880, 1108.7].forEach((f, i) => this.tone(f, f * 1.35, 0.22, 'triangle', 0.11, i * 0.045));
+    },
+    playDamage() { this.tone(190, 42, 0.34, 'sawtooth', 0.24, 0); },
+    playOverheat() { this.tone(240, 110, 0.16, 'square', 0.10, 0); },
+    playStage() {
+      this.tone(330, 440, 0.15, 'sine', 0.11, 0);
+      this.tone(440, 660, 0.22, 'sine', 0.11, 0.08);
+    },
+    playVictory() {
+      [523.3, 659.3, 784.0, 1046.5].forEach((f, i) => this.tone(f, f * 1.04, 0.30, 'triangle', 0.13, i * 0.10));
+    }
+  };
+
+  // =========================================================
+  // 3. 8 STAGES (RGB PALETTES FOR SMOOTH CROSSFADE) & CONSTANTS
+  // =========================================================
+  const PX_PER_METER = 10;
+  const GOAL_METERS = 16000;
+  const GOAL_WX = GOAL_METERS * PX_PER_METER;
+  const KMH_TO_PX = 1.65;
+
+  const MAX_STROKE_LEN = 700;
+  const OVERHEAT_LOCKOUT = 0.60;
+  const INK_PER_100PX = 8.6;
+  const JUST_CATCH_WINDOW = 0.65;
+  const SMASH_SPEED = 380;
+  const MIN_SPEED = 220;
+  const BASE_SPEED = 310;
+  const MAX_SPEED = 720;
+  const GRAVITY = 1060;
+
+  const STAGES = [
+    { idx: 0, targetKmh: 265, name: 'STAGE 1 // NEON METRO',           s1: [5, 8, 22],   s2: [12, 24, 58],  s3: [26, 20, 62],  accent: '#00f0ff', bg: 'city' },
+    { idx: 1, targetKmh: 280, name: 'STAGE 2 // SKY WINDMILL',         s1: [24, 10, 32], s2: [78, 28, 52],  s3: [152, 68, 44], accent: '#ff9f43', bg: 'windmill' },
+    { idx: 2, targetKmh: 295, name: 'STAGE 3 // LASER FOUNDRY',        s1: [22, 7, 6],   s2: [62, 18, 10],  s3: [115, 38, 12], accent: '#ff5e3a', bg: 'foundry' },
+    { idx: 3, targetKmh: 310, name: 'STAGE 4 // THUNDER BRIDGE',       s1: [4, 9, 22],   s2: [10, 26, 52],  s3: [18, 48, 82],  accent: '#38bdf8', bg: 'storm' },
+    { idx: 4, targetKmh: 325, name: 'STAGE 5 // ZERO-G ORBIT',         s1: [4, 3, 14],   s2: [20, 12, 48],  s3: [42, 20, 86],  accent: '#b565ff', bg: 'orbit' },
+    { idx: 5, targetKmh: 335, name: 'STAGE 6 // CRYSTAL CAVERN',       s1: [3, 18, 22],  s2: [8, 44, 48],   s3: [14, 74, 70],  accent: '#10f5a0', bg: 'cavern' },
+    { idx: 6, targetKmh: 350, name: 'STAGE 7 // MAGMA REACTOR',        s1: [24, 4, 8],   s2: [66, 12, 18],  s3: [128, 28, 18], accent: '#ff3b5c', bg: 'magma' },
+    { idx: 7, targetKmh: 365, name: 'STAGE 8 // SINGULARITY TERMINAL', s1: [8, 3, 18],   s2: [30, 8, 50],   s3: [62, 12, 68],  accent: '#ff2a85', bg: 'void' }
+  ];
+
+  const state = {
+    mode: 'TITLE',
+    time: 0,
+    stageIdx: 0,
+    score: 0,
+    combo: 0,
+    comboTimer: 0,
+    maxCombo: 0,
+    life: 5,
+    maxLife: 5,
+    invuln: 0,
+    hitstop: 0,
+    shake: 0,
+    impactFlash: 0,
+    impactColor: '#00f0ff',
+    overdrive: 0,
+    overdriveTimer: 0,
+
+    // Stats
+    maxSpeed: BASE_SPEED,
+    justCatches: 0,
+    superLoops: 0,
+    gimmicksTriggered: 0,
+    bossesDefeated: 0,
+    damageTaken: 0,
+    outcome: 'FINAL STATION REACHED',
+    airPts: 0,
+    causes: {},      // 何で失敗したか（結果の文と画像に使う）
+    lastCause: '',
+    causeAt: [],
+    speedHistory: [],
+    speedSampleAcc: 0,
+    speedSampleMax: BASE_SPEED,
+
+    // Camera & Void Collapse
+    camX: 0,
+    camY: 0,
+    collapseWX: -700,
+
+    // Train
+    train: {
+      wx: 180, wy: 340,
+      vx: BASE_SPEED * KMH_TO_PX, vy: 0,
+      angle: 0,
+      speedKmh: BASE_SPEED,
+      onRail: true,
+      airTime: 0,
+      inLoop: null,
+      inAntiG: false,
+      wheelPhase: 0,
+      history: []
+    },
+
+    // Drawing & Ink
+    ink: 100,
+    overheatTimer: 0,
+    strokeLen: 0,
+    cursorX: 0,
+    cursorY: 0,
+    activeRail: null,
+    nextRailId: 1,
+
+    // Entities
+    staticRails: [],
+    playerRails: [],
+    loops: [],
+    rings: [],
+    bouncePads: [],
+    updrafts: [],
+    antiGZones: [],
+    portals: [],
+    prisms: [],
+    barricades: [],
+    mines: [],
+    drones: [],
+    jamZones: [],
+    lasers: [],
+    lightnings: [],
+    shutters: [],
+    geysers: [],
+    eBullets: [],
+    particles: [],
+    shockwaves: [],
+    floats: [],
+    ambientMotes: [],
+
+    genCursorWX: 0,
+    boss1Spawned: false,
+    boss2Spawned: false,
+    boss3Spawned: false,
+    activeBoss: null
+  };
+
+  // Pre-seed ambient foreground motes
+  for (let i = 0; i < 40; i++) {
+    state.ambientMotes.push({
+      x: Math.random() * 1600,
+      y: Math.random() * 900,
+      z: 0.4 + Math.random() * 0.9,
+      size: 1.5 + Math.random() * 2.5
+    });
+  }
+
+  const input = { drawing: false, pointerId: null };
+
+  // =========================================================
+  // 4. DOM REFERENCES & INPUT HANDLING
+  // =========================================================
+  const hudEl = document.getElementById('hud');
+  const titleEl = document.getElementById('title-screen');
+  const resultEl = document.getElementById('result-screen');
+  const scoreEl = document.getElementById('score-display');
+  const comboEl = document.getElementById('combo-display');
+  const multEl = document.getElementById('mult-display');
+  const lifeRowEl = document.getElementById('life-row');
+  const stageNameEl = document.getElementById('stage-name');
+  const distDisplayEl = document.getElementById('dist-display');
+  const distFillEl = document.getElementById('dist-fill');
+  const bossBarWrapEl = document.getElementById('boss-bar-wrap');
+  const bossNameEl = document.getElementById('boss-name');
+  const bossPhaseTagEl = document.getElementById('boss-phase-tag');
+  const bossFillEl = document.getElementById('boss-fill');
+  const speedDisplayEl = document.getElementById('speed-display');
+  const speedFillEl = document.getElementById('speed-fill');
+  const smashTagEl = document.getElementById('smash-tag');
+  const inkStatusEl = document.getElementById('ink-status');
+  const inkPctEl = document.getElementById('ink-pct');
+  const inkFillEl = document.getElementById('ink-fill');
+  const odPanelEl = document.getElementById('od-panel');
+  const odStatusEl = document.getElementById('od-status');
+  const odPctEl = document.getElementById('od-pct');
+  const odFillEl = document.getElementById('od-fill');
+  const muteBtn = document.getElementById('mute-btn');
+  const bannerEl = document.getElementById('banner');
+  const bannerMain = document.getElementById('banner-main');
+
+  let bannerTimeout = null;
+  function showBanner(titleOnly, color) {
+    bannerMain.textContent = titleOnly;
+    bannerMain.style.color = color || '#ffffff';
+    bannerEl.classList.add('show');
+    clearTimeout(bannerTimeout);
+    bannerTimeout = setTimeout(() => bannerEl.classList.remove('show'), 2200);
+  }
+
+  function renderBestOnTitle() {
+    const b = loadBest();
+    const el = document.getElementById('best-line');
+    if (b) {
+      el.textContent = `最高記録 ${b.score.toLocaleString()}点（ランク ${b.rank} ／ 最高 ${Math.round(b.maxSpeed)}km/h）`;
+    } else {
+      el.textContent = '最高記録 まだなし';
+    }
+  }
+  renderBestOnTitle();
+
+  document.getElementById('start-btn').addEventListener('click', () => restartGame());
+  document.getElementById('retry-btn').addEventListener('click', () => retryGame());
+  muteBtn.addEventListener('click', () => {
+    Audio.init();
+    Audio.muted = !Audio.muted;
+    muteBtn.textContent = Audio.muted ? '🔇' : '🔊';
+    try { localStorage.setItem('rail_sketch_express_muted', Audio.muted ? '1' : '0'); } catch (e) {}
+  });
+  Audio.muted = (() => { try { return localStorage.getItem('rail_sketch_express_muted') === '1'; } catch (e) { return false; } })();
+  muteBtn.textContent = Audio.muted ? '🔇' : '🔊';
+  odPanelEl.addEventListener('pointerdown', e => {
+    if (paused) return;
+    Audio.init();
+    triggerOverdrive();
+  });
+
+  window.addEventListener('keydown', e => {
+    if (state.mode === 'TITLE' && (e.code === 'Enter' || e.code === 'Space')) {
+      e.preventDefault();
+      restartGame();
+      return;
+    }
+    if (state.mode === 'PLAYING' && !paused && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE')) {
+      e.preventDefault();
+      triggerOverdrive();
+    }
+  });
+
+  function inJammingZone(wx, wy) {
+    if (state.overdriveTimer > 0) return false;
+    for (let i = 0; i < state.jamZones.length; i++) {
+      const j = state.jamZones[i];
+      if (wx >= j.wx && wx <= j.wx + j.w && wy >= j.wy && wy <= j.wy + j.h) return true;
+    }
+    return false;
+  }
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    if (state.mode !== 'PLAYING' || paused) return;
+    if (input.drawing && e.pointerId !== input.pointerId) return; // 2本目の指で、描いている線を切らない
+    Audio.init();
+    if (e.pointerType === 'mouse' && e.button === 2) { triggerOverdrive(); return; }
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    state.cursorX = e.clientX / VS;
+    state.cursorY = e.clientY / VS;
+    if (state.overdriveTimer <= 0 && (state.overheatTimer > 0 || state.ink < 3)) return;
+
+    const wx = e.clientX / VS + state.camX;
+    const wy = e.clientY / VS + state.camY;
+    if (inJammingZone(wx, wy)) {
+      addFloat(wx, wy - 14, 'JAMMED!', '#ff3b5c', 13);
+      Audio.playOverheat();
+      return;
+    }
+
+    input.drawing = true;
+    input.pointerId = e.pointerId;
+    state.strokeLen = 0;
+    const rail = {
+      id: state.nextRailId++,
+      pts: [{ x: wx, y: wy, t: state.time }],
+      life: 4.8,
+      isStatic: false
+    };
+    state.playerRails.push(rail);
+    state.activeRail = rail;
+    if (state.playerRails.length > 20) state.playerRails.shift();
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (input.drawing && input.pointerId !== null && e.pointerId !== input.pointerId) return;
+    state.cursorX = e.clientX / VS;
+    state.cursorY = e.clientY / VS;
+    if (!input.drawing || state.mode !== 'PLAYING' || !state.activeRail) return;
+    if (input.pointerId !== null && e.pointerId !== input.pointerId) return;
+
+    const wx = e.clientX / VS + state.camX;
+    const wy = e.clientY / VS + state.camY;
+    if (inJammingZone(wx, wy)) {
+      addFloat(wx, wy - 14, 'JAMMED!', '#ff3b5c', 12);
+      finalizeStroke(false);
+      return;
+    }
+
+    const pts = state.activeRail.pts;
+    const last = pts[pts.length - 1];
+    const segLen = dist(last.x, last.y, wx, wy);
+    if (segLen < 10) return;
+
+    const isOD = state.overdriveTimer > 0;
+    if (!isOD && state.strokeLen + segLen > MAX_STROKE_LEN) {
+      state.overheatTimer = OVERHEAT_LOCKOUT;
+      Audio.playOverheat();
+      addFloat(wx, wy - 18, 'OVERHEAT!', '#ff3b5c', 15);
+      addParticles(wx, wy, '#ff3b5c', 10, 180, 3.5);
+      finalizeStroke(false);
+      return;
+    }
+
+    if (!isOD) {
+      const cost = (segLen / 100) * INK_PER_100PX;
+      if (state.ink < cost) {
+        state.ink = 0;
+        addFloat(wx, wy - 16, 'NO INK!', '#ffd60a', 13);
+        finalizeStroke(false);
+        return;
+      }
+      state.ink = Math.max(0, state.ink - cost);
+    }
+
+    state.strokeLen += segLen;
+    pts.push({ x: wx, y: wy, t: state.time });
+  });
+
+  function finalizeStroke(checkLoop) {
+    const rail = state.activeRail;
+    input.drawing = false;
+    input.pointerId = null;
+    state.activeRail = null;
+    state.strokeLen = 0;
+    if (checkLoop && rail && rail.pts.length >= 10) tryConvertToSuperLoop(rail);
+  }
+  window.addEventListener('pointerup', e => {
+    if (!input.drawing) return;
+    if (input.pointerId !== null && e.pointerId !== input.pointerId) return;
+    finalizeStroke(true);
+  });
+  window.addEventListener('pointercancel', () => { if (input.drawing) finalizeStroke(false); });
+
+  // =========================================================
+  // 5. SUPER LOOP DETECTION & HYPER OVERDRIVE
+  // =========================================================
+  function tryConvertToSuperLoop(rail) {
+    const pts = rail.pts;
+    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    for (let i = 0; i < pts.length; i++) {
+      if (pts[i].x < minX) minX = pts[i].x;
+      if (pts[i].x > maxX) maxX = pts[i].x;
+      if (pts[i].y < minY) minY = pts[i].y;
+      if (pts[i].y > maxY) maxY = pts[i].y;
+    }
+    const spanW = maxX - minX, spanH = maxY - minY;
+    if (spanW < 65 || spanH < 65 || spanW > 270 || spanH > 270) return;
+    const aspect = spanW / Math.max(1, spanH);
+    if (aspect < 0.5 || aspect > 2.0) return;
+
+    const r = (spanW + spanH) * 0.25;
+    let closed = dist(pts[0].x, pts[0].y, pts[pts.length - 1].x, pts[pts.length - 1].y) < r * 1.15;
+    if (!closed) {
+      for (let i = 0; i < pts.length - 6; i++) {
+        for (let j = i + 5; j < pts.length; j++) {
+          if (dist(pts[i].x, pts[i].y, pts[j].x, pts[j].y) < 28) { closed = true; break; }
+        }
+        if (closed) break;
+      }
+    }
+    if (!closed) return;
+
+    const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5;
+    const radius = clamp(r, 42, 118);
+    const idx = state.playerRails.indexOf(rail);
+    if (idx !== -1) state.playerRails.splice(idx, 1);
+
+    state.loops.push({ cx, cy, r: radius, used: false, life: 7.0, pulse: 0 });
+    Audio.playChime(state.combo + 3);
+    addShockwave(cx, cy, radius * 1.35, '#ffd60a', 5);
+    addFloat(cx, cy - radius - 10, 'SUPER LOOP READY!', '#ffd60a', 14);
+  }
+
+  function addOverdrive(amount) {
+    if (state.overdriveTimer > 0) return;
+    state.overdrive = Math.min(100, state.overdrive + amount);
+  }
+
+  function triggerOverdrive() {
+    if (state.mode !== 'PLAYING') return;
+    if (state.overdrive < 100 || state.overdriveTimer > 0) return;
+    state.overdrive = 0;
+    state.overdriveTimer = 7.0;
+    state.overheatTimer = 0;
+    state.ink = 100;
+    state.train.speedKmh = clamp(state.train.speedKmh + 120, 420, MAX_SPEED);
+    state.shake = Math.max(state.shake, 14);
+    state.impactFlash = 0.22;
+    state.impactColor = '#ff2a85';
+    Audio.playOverdrive();
+    showBanner('HYPER OVERDRIVE!', '#ff2a85');
+    emitShockwaveAttack(state.train.wx, state.train.wy, 280, 10, '#ff2a85');
+  }
+
+  // =========================================================
+  // 6. EFFECTS & SCORING
+  // =========================================================
+  function addParticles(x, y, color, count, speed, size, spark) {
+    for (let i = 0; i < count; i++) {
+      if (state.particles.length > 260) break;
+      const a = Math.random() * Math.PI * 2;
+      const spd = (0.35 + Math.random() * 0.85) * speed;
+      state.particles.push({
+        x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+        life: 0.22 + Math.random() * 0.34, maxLife: 0.56,
+        size: (0.6 + Math.random() * 0.8) * (size || 4),
+        color, spark: !!spark
+      });
+    }
+  }
+  function addShockwave(x, y, maxR, color, lineW) {
+    state.shockwaves.push({ x, y, r: 14, maxR, color, lineW: lineW || 4, life: 0.34, maxLife: 0.34 });
+  }
+  // 点の文字が重ならないように、先に出ている文字の上へずらす。同じ言葉は新しいほうだけ残す
+  function floatSpot(list, x, y, text, size, vy) {
+    const w = (t, s) => { let n = 0; for (const c of String(t)) n += c > '\u2fff' ? 1 : 0.64; return n * s; };
+    const head = String(text).replace(/[+x×][\d,. ]+.*$/, ''), mine = w(text, size);
+    for (let i = list.length - 1; i >= 0; i--) { const p = list[i], ps = p.fs || p.size; if (Math.abs(p.x - x) < (mine + w(p.text, ps)) / 2 && Math.abs(p.y - y) < size * 6 && String(p.text).replace(/[+x×][\d,. ]+.*$/, '') === head) list.splice(i, 1); }
+    const near = (d, p) => Math.abs(d) < ((p.fs || p.size) + size) * 0.56;
+    for (let n = 0; n < 5; n++) {
+      const p = list.find(p => Math.abs(p.x - x) < (mine + w(p.text, p.fs || p.size)) / 2 + 4 && (near(p.y - y, p) || near(p.y + p.vy * 0.24 - y - vy * 0.24, p)));
+      if (!p) return y; y = p.y - ((p.fs || p.size) + size) * 0.58;
+    }
+    list.splice(0, Math.max(0, list.length - 3));
+    return y;
+  }
+  function addFloat(x, y, text, color, size) {
+    if (state.floats.length > 38) state.floats.shift();
+    state.floats.push({ x, y: floatSpot(state.floats, x, y, text, size || 14, -54), text, color: color || '#fff', size: size || 14, life: 0.85, maxLife: 0.85, vy: -54 });
+  }
+  function getMultiplier() {
+    const base = 1 + Math.min(7, Math.floor(state.combo / 5) * 0.5);
+    return state.overdriveTimer > 0 ? base * 2 : base;
+  }
+  function addCombo(n) {
+    state.combo += n;
+    state.comboTimer = 4.6;
+    if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+  }
+  function addScore(basePts, wx, wy, label, color) {
+    if (state.mode !== 'PLAYING') return; // 終わった後に点が増えると、結果の画面と食いちがう
+    const pts = Math.round(basePts * getMultiplier());
+    state.score += pts;
+    if (label) addFloat(wx, wy, `${label} +${pts}`, color || '#ffd60a', 14);
+    else if (pts >= 160) addFloat(wx, wy, `+${pts}`, color || '#eef4ff', 12);
+  }
+
+  // =========================================================
+  // 7. 8-STAGE PROCEDURAL GENERATOR (0m -> 16,000m)
+  // =========================================================
+  function addStaticBridge(x1, y1, x2, y2, kind) {
+    state.staticRails.push({
+      id: state.nextRailId++,
+      isStatic: true,
+      kind: kind || 'steel',
+      touchedAt: -1,
+      broken: false,
+      pts: [{ x: x1, y: y1, t: -99 }, { x: x2, y: y2, t: -99 }]
+    });
+  }
+
+  function generateWorldAhead() {
+    const horizonWX = state.train.wx + W * 1.9;
+    while (state.genCursorWX < horizonWX && state.genCursorWX < GOAL_WX + 1200) {
+      const curWX = state.genCursorWX;
+      const meters = curWX / PX_PER_METER;
+      const sIdx = clamp(Math.floor(meters / 2000), 0, 7);
+      const baseY = clamp(GH * 0.62, 260, 460);
+
+      if (curWX >= GOAL_WX - 400) {
+        addStaticBridge(curWX, baseY, GOAL_WX + 1500, baseY, 'turbo');
+        state.genCursorWX = GOAL_WX + 1600;
+        break;
+      }
+
+      let bKind = 'steel';
+      if (sIdx === 2 && Math.random() < 0.45) bKind = 'turbo';
+      else if (sIdx === 3 && Math.random() < 0.50) bKind = 'crumble';
+      else if (sIdx === 5 && Math.random() < 0.50) bKind = 'ice';
+      else if (sIdx === 7) {
+        const r = Math.random();
+        bKind = r < 0.3 ? 'turbo' : r < 0.55 ? 'ice' : r < 0.75 ? 'crumble' : 'steel';
+      }
+
+      const bridgeLen = 310 + Math.random() * (sIdx >= 4 ? 210 : 300);
+      const yStart = clamp(baseY + (Math.random() - 0.5) * 95, GH * 0.36, GH * 0.74);
+      const yEnd = clamp(yStart + (Math.random() - 0.5) * 70, GH * 0.34, GH * 0.75);
+      addStaticBridge(curWX, yStart, curWX + bridgeLen, yEnd, bKind);
+
+      if (meters > 450 && Math.random() < (0.28 + sIdx * 0.05)) {
+        const bx = curWX + bridgeLen * (0.45 + Math.random() * 0.35);
+        const by = yStart + (yEnd - yStart) * ((bx - curWX) / bridgeLen);
+        state.barricades.push({ wx: bx, wy: by - 28, w: 26, h: 56, broken: false });
+      }
+
+      const gapLen = (260 + sIdx * 36) + Math.random() * (170 + sIdx * 24);
+      const gapStart = curWX + bridgeLen;
+      const gapMidX = gapStart + gapLen * 0.5;
+      const gapMidY = clamp((yStart + yEnd) * 0.5 - 30 + (Math.random() - 0.5) * 90, 120, GH * 0.66);
+
+      const ringKind = (sIdx === 3 || sIdx === 7) && Math.random() < 0.42 ? 'volt'
+        : Math.random() < 0.35 ? 'ink' : 'boost';
+      const ringCount = 2 + (Math.random() < 0.4 ? 1 : 0);
+      for (let r = 0; r < ringCount; r++) {
+        const rx = gapStart + (gapLen * (r + 1)) / (ringCount + 1);
+        const ry = gapMidY - Math.sin(((r + 1) / (ringCount + 1)) * Math.PI) * 72;
+        state.rings.push({ wx: rx, wy: clamp(ry, 95, GH - 140), r: 28, kind: ringKind, got: false, rot: r });
+      }
+
+      if ((sIdx === 1 || sIdx === 6 || sIdx === 7) && Math.random() < 0.52) {
+        state.updrafts.push({ wx: gapMidX - 45, wy: 60, w: 90, h: GH + 120 });
+      }
+      if ((sIdx === 1 || sIdx === 3 || sIdx === 7) && Math.random() < 0.45) {
+        state.bouncePads.push({ wx: gapMidX, wy: clamp(gapMidY + 85, GH * 0.55, GH - 105), r: 26, cd: 0, compress: 0 });
+      }
+      if (sIdx >= 1 && Math.random() < (0.35 + sIdx * 0.05)) {
+        state.mines.push({ wx: gapMidX + (Math.random() - 0.5) * 90, wy: clamp(gapMidY + (Math.random() < 0.5 ? -80 : 65), 95, GH - 125), r: 18, alive: true, phase: Math.random() * 6.28 });
+      }
+      if ((sIdx === 2 || sIdx === 6 || sIdx === 7) && Math.random() < 0.55) {
+        const jw = 135 + Math.random() * 80, jh = 95 + Math.random() * 50;
+        const jy = Math.random() < 0.5 ? clamp(gapMidY - 115, 80, GH * 0.42) : clamp(gapMidY + 30, GH * 0.48, GH - 150);
+        state.jamZones.push({ wx: gapMidX - jw * 0.5, wy: jy, w: jw, h: jh });
+      }
+      if ((sIdx === 2 || sIdx === 6 || sIdx === 7) && Math.random() < 0.48) {
+        state.lasers.push({ wx: gapMidX + 40, wy1: 60, wy2: GH - 60, period: 2.8, phase: Math.random() * 2.8 });
+      }
+      if ((sIdx === 3 || sIdx === 7) && Math.random() < 0.45) {
+        state.lightnings.push({ wx: gapMidX, timer: 1.4 + Math.random() * 1.4, period: 2.6 });
+      }
+      if ((sIdx === 4 || sIdx === 7) && Math.random() < 0.55) {
+        state.antiGZones.push({ wx: gapStart - 20, wy: 70, w: gapLen + 40, h: GH - 140 });
+      }
+      if ((sIdx === 4 || sIdx === 6 || sIdx === 7) && Math.random() < 0.42) {
+        state.portals.push({
+          x1: gapStart + 55, y1: clamp(gapMidY + 20, 130, GH - 160),
+          x2: gapStart + gapLen - 30, y2: clamp(gapMidY - 75, 110, GH - 200),
+          r: 28, used: false
+        });
+      }
+      if ((sIdx === 4 || sIdx === 5 || sIdx === 7) && Math.random() < 0.42) {
+        state.drones.push({ wx: gapStart + gapLen + 120, wy: clamp(gapMidY - 90, 100, GH * 0.45), r: 17, alive: true });
+      }
+      if ((sIdx === 5 || sIdx === 7) && Math.random() < 0.58) {
+        state.prisms.push({ wx: gapMidX, wy: clamp(gapMidY - 15, 110, GH - 150), r: 22, alive: true, rot: 0 });
+      }
+      if ((sIdx === 5 || sIdx === 7) && Math.random() < 0.42) {
+        state.shutters.push({ wx: gapMidX + 55, gapH: 155, phase: Math.random() * 6.28 });
+      }
+      if ((sIdx === 6 || sIdx === 7) && Math.random() < 0.55) {
+        state.geysers.push({ wx: gapMidX, w: 46, phase: Math.random() * 3.2, period: 3.2 });
+      }
+
+      state.genCursorWX = curWX + bridgeLen + gapLen;
+    }
+  }
+
+  // =========================================================
+  // 8. RESET & START GAME
+  // =========================================================
+  function resetRun() {
+    state.time = 0;
+    state.stageIdx = 0;
+    state.score = 0;
+    state.combo = 0;
+    state.comboTimer = 0;
+    state.maxCombo = 0;
+    state.life = 5;
+    state.invuln = 1.6;
+    state.hitstop = 0;
+    state.shake = 0;
+    state.impactFlash = 0;
+    state.overdrive = 0;
+    state.overdriveTimer = 0;
+
+    state.maxSpeed = BASE_SPEED;
+    state.justCatches = 0;
+    state.superLoops = 0;
+    state.gimmicksTriggered = 0;
+    state.bossesDefeated = 0;
+    state.damageTaken = 0;
+    state.airPts = 0;
+    state.causes = {};
+    state.lastCause = '';
+    state.causeAt = [];
+    state.outcome = 'FINAL STATION REACHED';
+    state.speedHistory = [];
+    state.speedSampleAcc = 0;
+    state.speedSampleMax = BASE_SPEED;
+
+    const startY = clamp(GH * 0.62, 260, 440);
+    state.train.wx = 180;
+    state.train.wy = startY;
+    state.train.speedKmh = BASE_SPEED;
+    state.train.vx = BASE_SPEED * KMH_TO_PX;
+    state.train.vy = 0;
+    state.train.angle = 0;
+    state.train.onRail = true;
+    state.train.airTime = 0;
+    state.train.inLoop = null;
+    state.train.inAntiG = false;
+    state.train.wheelPhase = 0;
+    state.train.history = [];
+    for (let i = 0; i < 75; i++) state.train.history.push({ x: 180 - i * 4, y: startY, a: 0 });
+
+    state.camX = state.train.wx - W * 0.28;
+    state.camY = -OFF;
+    state.collapseWX = state.train.wx - 720;
+
+    state.ink = 100;
+    state.overheatTimer = 0;
+    state.strokeLen = 0;
+    input.drawing = false;
+    input.pointerId = null;
+    state.activeRail = null;
+
+    state.staticRails = [];
+    state.playerRails = [];
+    state.loops = [];
+    state.rings = [];
+    state.bouncePads = [];
+    state.updrafts = [];
+    state.antiGZones = [];
+    state.portals = [];
+    state.prisms = [];
+    state.barricades = [];
+    state.mines = [];
+    state.drones = [];
+    state.jamZones = [];
+    state.lasers = [];
+    state.lightnings = [];
+    state.shutters = [];
+    state.geysers = [];
+    state.eBullets = [];
+    state.particles = [];
+    state.shockwaves = [];
+    state.floats = [];
+    state.boss1Spawned = false;
+    state.boss2Spawned = false;
+    state.boss3Spawned = false;
+    state.activeBoss = null;
+
+    addStaticBridge(-200, startY, 960, startY, 'steel');
+    state.genCursorWX = 1220;
+    generateWorldAhead();
+  }
+
+  function startGame() {
+    syncCanvasSize();
+    resetRun();
+    state.mode = 'PLAYING';
+    titleEl.style.display = 'none';
+    resultEl.style.display = 'none';
+    hudEl.style.display = 'block';
+    bossBarWrapEl.style.display = 'none';
+    Audio.playStage();
+    showBanner(STAGES[0].name, STAGES[0].accent);
+  }
+
+  resetRun();
+
+  // =========================================================
+  // 9. PHYSICS, GIMMICKS & 3-BOSS COMBAT
+  // =========================================================
+  function closestPointOnSeg(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const l2 = dx * dx + dy * dy;
+    if (l2 < 1e-4) return { x: x1, y: y1, t: 0, d: dist(px, py, x1, y1) };
+    const t = clamp(((px - x1) * dx + (py - y1) * dy) / l2, 0, 1);
+    const cx = x1 + t * dx, cy = y1 + t * dy;
+    return { x: cx, y: cy, t, d: dist(px, py, cx, cy) };
+  }
+
+  function emitShockwaveAttack(wx, wy, radius, dmg, color) {
+    addShockwave(wx, wy, radius, color, 5);
+    for (let i = state.mines.length - 1; i >= 0; i--) {
+      const m = state.mines[i];
+      if (m.alive && dist(wx, wy, m.wx, m.wy) <= radius + m.r) {
+        m.alive = false;
+        addParticles(m.wx, m.wy, '#ffd60a', 10, 220, 4, true);
+        addCombo(1); addOverdrive(3); addScore(180, m.wx, m.wy);
+      }
+    }
+    for (let i = state.drones.length - 1; i >= 0; i--) {
+      const dr = state.drones[i];
+      if (dr.alive && dist(wx, wy, dr.wx, dr.wy) <= radius + dr.r) {
+        dr.alive = false;
+        addParticles(dr.wx, dr.wy, '#b565ff', 12, 240, 4, true);
+        addCombo(1); addOverdrive(4); addScore(240, dr.wx, dr.wy, 'DRONE CLEAR', '#b565ff');
+      }
+    }
+    for (let i = state.barricades.length - 1; i >= 0; i--) {
+      const b = state.barricades[i];
+      if (!b.broken && dist(wx, wy, b.wx, b.wy) <= radius + 30) {
+        b.broken = true;
+        addParticles(b.wx, b.wy, '#ffd60a', 14, 260, 4.5, true);
+        addCombo(1); addScore(280, b.wx, b.wy);
+      }
+    }
+    for (let i = state.eBullets.length - 1; i >= 0; i--) {
+      const eb = state.eBullets[i];
+      if (dist(wx, wy, eb.wx, eb.wy) <= radius + eb.r) {
+        addParticles(eb.wx, eb.wy, '#10f5a0', 6, 180, 3, true);
+        state.eBullets.splice(i, 1);
+        addCombo(1); addOverdrive(2.5); addScore(90, eb.wx, eb.wy);
+      }
+    }
+    if (state.activeBoss && state.activeBoss.hp > 0) {
+      const b = state.activeBoss;
+      if (dist(wx, wy, b.wx, b.wy) <= radius + b.r + 45) damageBoss(dmg, 'SHOCK HIT!');
+    }
+  }
+
+  const CAUSES = {
+    'EMERGENCY SKY LIFT!': ['fall', '線路が途切れて落下'], 'SPACE COLLAPSE!': ['late', '後ろの崩落に追いつかれた'], 'ARMOR BLOCK! (380+)': ['wall', '線路上の壁に衝突'],
+    'MINE HIT!': ['mine', '機雷に接触'], 'DRONE HIT!': ['drone', 'ドローンに接触'], 'LASER HIT!': ['laser', 'レーザーに接触'], 'LIGHTNING!': ['bolt', '落雷'],
+    'SHUTTER HIT!': ['shut', 'シャッターに衝突'], 'MAGMA ERUPTION!': ['magma', '溶岩の噴出'], 'BOSS COLLISION!': ['boss', '巨大な敵に衝突'], 'PLASMA ORB!': ['orb', '敵の弾が命中']
+  };
+  // 電車だけが飛ぶと、後ろの車両が画面を横切って伸びるので、いっしょに動かす
+  function shiftTrain(dx, dy) { for (const h of state.train.history) { h.x += dx; h.y += dy; } }
+
+  function damageTrain(reason, fallRecovery) {
+    if (state.mode !== 'PLAYING') return;
+    if (!fallRecovery && (state.invuln > 0 || state.overdriveTimer > 0)) return;
+    state.life--;
+    state.damageTaken++;
+    const cause = CAUSES[reason] || ['etc', '事故'];
+    state.causes[cause[0]] = (state.causes[cause[0]] || 0) + 1;
+    state.lastCause = cause[1];
+    state.causeAt.push(state.train.wx / PX_PER_METER);
+    state.invuln = 1.8;
+    state.combo = Math.floor(state.combo * 0.5);
+    state.shake = 18;
+    state.hitstop = 0.055;
+    state.impactFlash = 0.2;
+    state.impactColor = '#ff3b5c';
+    Audio.playDamage();
+
+    const tr = state.train;
+    addShockwave(tr.wx, tr.wy, 200, '#ff3b5c', 6);
+    addParticles(tr.wx, tr.wy, '#ff3b5c', 22, 300, 5, true);
+    addFloat(tr.wx, tr.wy - 28, reason || 'DAMAGE!', '#ff3b5c', 17);
+
+    if (fallRecovery) {
+      const safeY = clamp(GH * 0.52, 200, GH - 180);
+      shiftTrain(0, safeY - tr.wy);
+      tr.wy = safeY;
+      tr.vy = -210;
+      tr.angle = -0.15;
+      tr.speedKmh = Math.max(BASE_SPEED, tr.speedKmh);
+      tr.inLoop = null;
+      state.ink = Math.min(100, state.ink + 45);
+      state.playerRails.push({
+        id: state.nextRailId++, isStatic: false, life: 3.5,
+        pts: [{ x: tr.wx - 40, y: safeY + 18, t: -10 }, { x: tr.wx + 340, y: safeY + 18, t: -10 }]
+      });
+    } else {
+      tr.speedKmh = Math.max(MIN_SPEED, tr.speedKmh * 0.80);
+    }
+
+    if (state.life <= 0) {
+      state.outcome = 'EXPRESS DERAILED';
+      finishGame();
+    }
+  }
+
+  function damageBoss(dmg, label) {
+    const b = state.activeBoss;
+    if (!b || b.hp <= 0) return;
+    b.hp -= dmg;
+    b.flash = 0.16;
+    state.shake = Math.max(state.shake, 11);
+    Audio.playSmash();
+    addParticles(b.wx, b.wy, '#ff2a85', 16, 280, 4.5, true);
+    addCombo(2);
+    addOverdrive(6);
+    addScore(480, b.wx, b.wy - 24, label || 'BOSS HIT!', '#ff2a85');
+
+    if (b.hp <= 0) {
+      b.hp = 0;
+      state.bossesDefeated++;
+      state.hitstop = 0.09;
+      state.shake = 24;
+      state.impactFlash = 0.28;
+      state.impactColor = '#ffd60a';
+      addShockwave(b.wx, b.wy, 350, '#ff2a85', 8);
+      addParticles(b.wx, b.wy, '#ffd60a', 45, 420, 6, true);
+      state.eBullets = [];
+      if (state.life < state.maxLife) state.life++;
+      const bonus = b.type === 'OMEGA' ? 12000 : 5000;
+      addScore(bonus, b.wx, b.wy, `${b.name} SHATTERED!`, '#ffd60a');
+      showBanner(`${b.name} 撃破`, '#ffd60a');
+      Audio.playVictory();
+      state.activeBoss = null;
+    }
+  }
+
+  function updateTrain(dt, isDemo) {
+    const tr = state.train;
+    tr.wheelPhase += dt * (tr.speedKmh * 0.08);
+    if (state.overheatTimer > 0) state.overheatTimer = Math.max(0, state.overheatTimer - dt);
+    if (state.overdriveTimer > 0) {
+      state.overdriveTimer = Math.max(0, state.overdriveTimer - dt);
+      state.ink = 100;
+    } else if (!isDemo && !input.drawing) {
+      const regen = (!tr.onRail && !tr.inLoop) ? 22 : 5;
+      state.ink = Math.min(100, state.ink + regen * dt);
+          }
+
+    // 空中の点。1コマごとに丸めると画面の速さ（Hz）で変わるので、端数をためる
+    if (!isDemo && state.overdriveTimer <= 0 && !input.drawing && !tr.onRail && !tr.inLoop) {
+      state.airPts += 55 * dt * getMultiplier();
+      const n = Math.floor(state.airPts); state.airPts -= n; state.score += n;
+    }
+
+    tr.inAntiG = false;
+    for (let i = 0; i < state.antiGZones.length; i++) {
+      const az = state.antiGZones[i];
+      if (tr.wx >= az.wx && tr.wx <= az.wx + az.w && tr.wy >= az.wy && tr.wy <= az.wy + az.h) {
+        tr.inAntiG = true; break;
+      }
+    }
+
+    for (let i = 0; i < state.updrafts.length; i++) {
+      const u = state.updrafts[i];
+      if (tr.wx >= u.wx && tr.wx <= u.wx + u.w && tr.wy >= u.wy && tr.wy <= u.wy + u.h) {
+        tr.vy -= 1450 * dt;
+        tr.onRail = false;
+        if (Math.random() < 0.3) addParticles(tr.wx, tr.wy + 12, '#10f5a0', 1, 140, 3, true);
+      }
+    }
+
+    if (!tr.inLoop) {
+      for (let i = 0; i < state.loops.length; i++) {
+        const lp = state.loops[i];
+        if (!lp.used && dist(tr.wx, tr.wy, lp.cx, lp.cy) < lp.r + 24) {
+          lp.used = true;
+          state.superLoops++;
+          state.gimmicksTriggered++;
+          const startTheta = Math.atan2(tr.wy - lp.cy, tr.wx - lp.cx);
+          tr.inLoop = { loop: lp, theta: startTheta, traveled: 0, dir: -1, speedPx: Math.max(tr.speedKmh * KMH_TO_PX, 680) };
+          tr.onRail = true;
+          tr.airTime = 0;
+          state.invuln = Math.max(state.invuln, 1.4);
+          state.impactFlash = 0.16;
+          state.impactColor = '#ffd60a';
+          Audio.playLoop();
+          addCombo(3);
+          addOverdrive(16);
+          state.ink = Math.min(100, state.ink + 60);
+          addScore(650, lp.cx, lp.cy - lp.r, 'SUPER LOOP! +60% INK', '#ffd60a');
+          emitShockwaveAttack(lp.cx, lp.cy, lp.r * 2.5, 12, '#ffd60a');
+          break;
+        }
+      }
+    }
+
+    if (tr.inLoop) {
+      const il = tr.inLoop;
+      const dTheta = (il.speedPx / Math.max(36, il.loop.r)) * dt;
+      il.theta += il.dir * dTheta;
+      il.traveled += dTheta;
+      tr.wx = il.loop.cx + Math.cos(il.theta) * il.loop.r;
+      tr.wy = il.loop.cy + Math.sin(il.theta) * il.loop.r;
+      tr.angle = il.theta + il.dir * (Math.PI * 0.5);
+      tr.speedKmh = clamp(tr.speedKmh + 145 * dt, BASE_SPEED, MAX_SPEED);
+      tr.vx = Math.cos(tr.angle) * tr.speedKmh * KMH_TO_PX;
+      tr.vy = Math.sin(tr.angle) * tr.speedKmh * KMH_TO_PX;
+      if (Math.random() < 0.65) addParticles(tr.wx, tr.wy, '#ffd60a', 1, 150, 3, true);
+      if (il.traveled >= Math.PI * 2) {
+        tr.inLoop = null;
+        tr.speedKmh = clamp(tr.speedKmh + 150, BASE_SPEED, MAX_SPEED);
+        tr.angle = -0.18;
+        tr.vx = Math.cos(tr.angle) * tr.speedKmh * KMH_TO_PX;
+        tr.vy = Math.sin(tr.angle) * tr.speedKmh * KMH_TO_PX;
+        tr.onRail = false;
+        state.shake = Math.max(state.shake, 10);
+        addFloat(tr.wx, tr.wy - 24, 'LOOP LAUNCH!', '#ffd60a', 16);
+      }
+    } else {
+      const SUBS = 4;
+      const sdt = dt / SUBS;
+      const effGrav = tr.inAntiG ? GRAVITY * 0.35 : GRAVITY;
+      let attached = false;
+
+      for (let s = 0; s < SUBS; s++) {
+        if (!tr.onRail) tr.vy += effGrav * sdt;
+        tr.wx += tr.vx * sdt;
+        tr.wy += tr.vy * sdt;
+
+        let best = null;
+        const snapR = tr.onRail ? 24 : 20;
+        const allRails = state.staticRails.concat(state.playerRails);
+
+        for (let ri = 0; ri < allRails.length; ri++) {
+          const rail = allRails[ri];
+          if (rail.broken) continue;
+          const pts = rail.pts;
+          if (pts.length < 2) continue;
+          for (let pi = 0; pi < pts.length - 1; pi++) {
+            const p1 = pts[pi], p2 = pts[pi + 1];
+            if (tr.wx < Math.min(p1.x, p2.x) - snapR || tr.wx > Math.max(p1.x, p2.x) + snapR) continue;
+            const cp = closestPointOnSeg(tr.wx, tr.wy, p1.x, p1.y, p2.x, p2.y);
+            if (cp.d < snapR && (!best || cp.d < best.d)) {
+              let tx = p2.x - p1.x, ty = p2.y - p1.y;
+              if (tx < 0) { tx = -tx; ty = -ty; }
+              const tl = Math.max(0.001, Math.hypot(tx, ty));
+              tx /= tl; ty /= tl;
+              if (tr.onRail || tr.vy >= -85) best = { rail, p2, cp, tx, ty, d: cp.d };
+            }
+          }
+        }
+
+        if (best) {
+          if (!isDemo && !tr.onRail && tr.airTime > 0.14) {
+            // Landing energy burst
+            addShockwave(tr.wx, tr.wy, 48, '#00f0ff', 2.5);
+            if (!best.rail.isStatic) {
+              const age = state.time - best.p2.t;
+              if (age <= JUST_CATCH_WINDOW) {
+                state.justCatches++;
+                state.gimmicksTriggered++;
+                state.ink = Math.min(100, state.ink + 38);
+                tr.speedKmh = clamp(tr.speedKmh + 110, BASE_SPEED, MAX_SPEED);
+                state.hitstop = Math.max(state.hitstop, 0.026);
+                state.shake = Math.max(state.shake, 10);
+                state.impactFlash = 0.14;
+                state.impactColor = '#00f0ff';
+                Audio.playJustCatch();
+                addCombo(2);
+                addOverdrive(10);
+                addScore(360, tr.wx, tr.wy - 28, 'JUST CATCH! +38% INK', '#00f0ff');
+                emitShockwaveAttack(tr.wx, tr.wy, 185, 8, '#00f0ff');
+              }
+            }
+          }
+
+          if (best.rail.isStatic && best.rail.kind === 'crumble' && best.rail.touchedAt < 0) {
+            best.rail.touchedAt = state.time;
+          }
+
+          attached = true;
+          tr.onRail = true;
+          tr.airTime = 0;
+          tr.wy += (best.cp.y - tr.wy) * 0.65;
+          const targetAngle = clamp(Math.atan2(best.ty, best.tx), -0.95, 0.95);
+          tr.angle += (targetAngle - tr.angle) * 0.55;
+
+          // Wheel-rail contact sparks
+          if (!isDemo && s === 0 && Math.random() < 0.45) {
+            const spCol = tr.speedKmh >= SMASH_SPEED ? '#ffd60a' : '#00f0ff';
+            addParticles(tr.wx - 10, tr.wy + 2, spCol, 1, 130, 2.5, true);
+          }
+
+          const slopeSin = Math.sin(tr.angle);
+          let accel = slopeSin * 270;
+          if (best.rail.isStatic) {
+            if (best.rail.kind === 'turbo') accel += 260;
+            else if (best.rail.kind === 'ice') accel += 95;
+            else if (tr.speedKmh < BASE_SPEED) accel += 80;
+          } else if (Math.abs(slopeSin) < 0.12 && state.overdriveTimer <= 0) {
+            accel -= 38;
+          }
+          tr.speedKmh = clamp(tr.speedKmh + accel * sdt, MIN_SPEED, MAX_SPEED);
+          const spdPx = tr.speedKmh * KMH_TO_PX;
+          tr.vx = Math.cos(tr.angle) * spdPx;
+          tr.vy = Math.sin(tr.angle) * spdPx;
+        } else {
+          if (tr.onRail) {
+            tr.onRail = false;
+            if (tr.angle < -0.1) tr.vy -= 45;
+          }
+          tr.airTime += sdt;
+          tr.angle = clamp(Math.atan2(tr.vy, Math.max(120, tr.vx)), -0.9, 0.9);
+        }
+      }
+      if (!attached && tr.onRail) tr.onRail = false;
+    }
+
+    if (!isDemo && tr.speedKmh > state.maxSpeed) state.maxSpeed = tr.speedKmh;
+
+    const hist = tr.history;
+    if (hist.length === 0 || dist(hist[0].x, hist[0].y, tr.wx, tr.wy) >= 5) {
+      hist.unshift({ x: tr.wx, y: tr.wy, a: tr.angle });
+      if (hist.length > 95) hist.pop();
+    }
+
+    state.camX = tr.wx - W * 0.28;
+    const targetCamY = clamp(tr.wy - GH * 0.56, -190, 120) - OFF;
+    state.camY += (targetCamY - state.camY) * (1 - Math.exp(-5 * dt));
+
+    if (!isDemo && tr.wy > state.camY + OFF + GH + 90) {
+      damageTrain('EMERGENCY SKY LIFT!', true);
+    }
+  }
+
+  function updateWorldAndCombat(dt) {
+    const tr = state.train;
+    const meters = Math.max(0, tr.wx / PX_PER_METER);
+    const isSmash = tr.speedKmh >= SMASH_SPEED || state.overdriveTimer > 0;
+    const cullX = state.camX - 320;
+
+    // Stage transitions (Title ONLY banner)
+    const newStage = clamp(Math.floor(meters / 2000), 0, 7);
+    if (newStage !== state.stageIdx) {
+      state.stageIdx = newStage;
+      Audio.playStage();
+      showBanner(STAGES[newStage].name, STAGES[newStage].accent);
+    }
+
+    // 3 Boss Encounters (Title ONLY banner)
+    if (meters >= 4800 && !state.boss1Spawned) {
+      state.boss1Spawned = true;
+      state.activeBoss = { type: 'IRON_HAWK', name: 'IRON HAWK', wx: tr.wx + W * 0.55, wy: GH * 0.34, r: 40, hp: 40, maxHp: 40, fireCd: 1.4, timer: 0, flash: 0 };
+      showBanner('WARNING // IRON HAWK', '#ff7b00');
+      Audio.playStage();
+    }
+    if (meters >= 10800 && !state.boss2Spawned) {
+      state.boss2Spawned = true;
+      state.activeBoss = { type: 'PRISM_SERPENT', name: 'PRISM SERPENT', wx: tr.wx + W * 0.55, wy: GH * 0.36, r: 44, hp: 55, maxHp: 55, fireCd: 1.25, timer: 0, flash: 0 };
+      showBanner('WARNING // PRISM SERPENT', '#10f5a0');
+      Audio.playStage();
+    }
+    if (meters >= 14400 && !state.boss3Spawned) {
+      state.boss3Spawned = true;
+      state.activeBoss = { type: 'OMEGA', name: 'OMEGA INTERCEPTOR', wx: tr.wx + W * 0.58, wy: GH * 0.32, r: 50, hp: 80, maxHp: 80, fireCd: 1.0, timer: 0, flash: 0 };
+      showBanner('FINAL BOSS // OMEGA INTERCEPTOR', '#ff2a85');
+      Audio.playOverdrive();
+    }
+
+    // Space Collapse Wall
+    const collapsePx = STAGES[state.stageIdx].targetKmh * KMH_TO_PX;
+    state.collapseWX += collapsePx * dt;
+    const minBehind = tr.wx - W * 0.65;
+    if (state.collapseWX < minBehind) state.collapseWX = minBehind;
+    if (state.collapseWX >= tr.wx - 24) {
+      state.collapseWX = tr.wx - 300;
+      tr.speedKmh = clamp(tr.speedKmh + 120, BASE_SPEED, MAX_SPEED);
+      damageTrain('SPACE COLLAPSE!', false);
+    }
+
+    // Crumble bridges & rail culling
+    for (let i = state.staticRails.length - 1; i >= 0; i--) {
+      const r = state.staticRails[i];
+      if (r.kind === 'crumble' && r.touchedAt >= 0 && state.time - r.touchedAt > 0.55) {
+        r.broken = true;
+        addParticles((r.pts[0].x + r.pts[1].x) * 0.5, (r.pts[0].y + r.pts[1].y) * 0.5, '#f97316', 14, 200, 4.5, false);
+      }
+      if (r.broken || r.pts[1].x < cullX) state.staticRails.splice(i, 1);
+    }
+    for (let i = state.playerRails.length - 1; i >= 0; i--) {
+      const r = state.playerRails[i];
+      if (r !== state.activeRail) r.life -= dt;
+      if (r.life < 0.7 && r.life > 0 && Math.random() < 0.35 && r.pts.length > 0) {
+        const pt = r.pts[Math.floor(Math.random() * r.pts.length)];
+        addParticles(pt.x, pt.y, '#00f0ff', 1, 60, 2, false);
+      }
+      if (r.life <= 0 || r.pts[r.pts.length - 1].x < cullX) state.playerRails.splice(i, 1);
+    }
+    for (let i = state.loops.length - 1; i >= 0; i--) {
+      const lp = state.loops[i];
+      lp.life -= dt; lp.pulse += dt * 5;
+      if (lp.life <= 0 || lp.cx + lp.r < cullX) state.loops.splice(i, 1);
+    }
+
+    // Rings
+    for (let i = state.rings.length - 1; i >= 0; i--) {
+      const rg = state.rings[i];
+      rg.rot += dt * 2.5;
+      if (rg.got || rg.wx < cullX) { state.rings.splice(i, 1); continue; }
+      if (dist(tr.wx, tr.wy, rg.wx, rg.wy) < rg.r + 24) {
+        rg.got = true;
+        state.gimmicksTriggered++;
+        addCombo(1);
+        Audio.playChime(state.combo);
+        if (rg.kind === 'volt') {
+          state.ink = Math.min(100, state.ink + 45);
+          tr.speedKmh = clamp(tr.speedKmh + 100, BASE_SPEED, MAX_SPEED);
+          addOverdrive(25);
+          addScore(350, rg.wx, rg.wy - 16, 'VOLT COIL! +100km/h', '#ffd60a');
+          addShockwave(rg.wx, rg.wy, 110, '#ffd60a', 4);
+        } else if (rg.kind === 'ink') {
+          state.ink = Math.min(100, state.ink + 40);
+          addOverdrive(6);
+          addScore(180, rg.wx, rg.wy - 16, 'INK ORB +40%', '#10f5a0');
+        } else {
+          state.ink = Math.min(100, state.ink + 30);
+          tr.speedKmh = clamp(tr.speedKmh + 45, BASE_SPEED, MAX_SPEED);
+          addOverdrive(7);
+          addScore(220, rg.wx, rg.wy - 16, 'BOOST RING +30%', '#00f0ff');
+          addShockwave(rg.wx, rg.wy, 85, '#00f0ff', 3);
+        }
+      }
+    }
+
+    // Bounce Pads
+    for (let i = state.bouncePads.length - 1; i >= 0; i--) {
+      const bp = state.bouncePads[i];
+      if (bp.cd > 0) bp.cd -= dt;
+      if (bp.compress > 0) bp.compress = Math.max(0, bp.compress - dt * 4);
+      if (bp.wx < cullX) { state.bouncePads.splice(i, 1); continue; }
+      if (bp.cd <= 0 && dist(tr.wx, tr.wy, bp.wx, bp.wy) < bp.r + 22) {
+        bp.cd = 0.5;
+        bp.compress = 1.0;
+        state.gimmicksTriggered++;
+        tr.onRail = false;
+        tr.vy = -560;
+        tr.speedKmh = clamp(tr.speedKmh + 75, BASE_SPEED, MAX_SPEED);
+        state.ink = Math.min(100, state.ink + 25);
+        addCombo(1); addOverdrive(8);
+        Audio.playBounce();
+        addShockwave(bp.wx, bp.wy, 95, '#ff9f43', 4);
+        addScore(260, bp.wx, bp.wy - 18, 'BOUNCE! +25% INK', '#ff9f43');
+      }
+    }
+
+    // Warp Portals
+    for (let i = state.portals.length - 1; i >= 0; i--) {
+      const pt = state.portals[i];
+      if (pt.x2 < cullX) { state.portals.splice(i, 1); continue; }
+      if (!pt.used && dist(tr.wx, tr.wy, pt.x1, pt.y1) < pt.r + 22) {
+        pt.used = true;
+        state.gimmicksTriggered++;
+        shiftTrain(pt.x2 - tr.wx, pt.y2 - tr.wy);
+        tr.wx = pt.x2; tr.wy = pt.y2;
+        tr.vy = Math.min(tr.vy, -120);
+        tr.onRail = false;
+        tr.speedKmh = clamp(tr.speedKmh + 85, BASE_SPEED, MAX_SPEED);
+        state.invuln = Math.max(state.invuln, 1.0);
+        Audio.playWarp();
+        addCombo(2); addOverdrive(10);
+        addShockwave(pt.x1, pt.y1, 90, '#00f0ff', 4);
+        addShockwave(pt.x2, pt.y2, 120, '#ff9f43', 5);
+        addScore(340, pt.x2, pt.y2 - 20, 'WARP BOOST!', '#b565ff');
+      }
+    }
+
+    // Prism Crystals
+    for (let i = state.prisms.length - 1; i >= 0; i--) {
+      const pr = state.prisms[i];
+      pr.rot += dt * 2.5;
+      if (!pr.alive || pr.wx < cullX) { state.prisms.splice(i, 1); continue; }
+      if (dist(tr.wx, tr.wy, pr.wx, pr.wy) < pr.r + 24) {
+        pr.alive = false;
+        state.gimmicksTriggered++;
+        state.ink = Math.min(100, state.ink + 25);
+        state.hitstop = Math.max(state.hitstop, 0.025);
+        state.shake = Math.max(state.shake, 10);
+        Audio.playSmash();
+        addCombo(2); addOverdrive(12);
+        addScore(360, pr.wx, pr.wy - 22, 'PRISM CHAIN! +25% INK', '#10f5a0');
+        emitShockwaveAttack(pr.wx, pr.wy, 230, 12, '#10f5a0');
+      }
+    }
+
+    // Barricades
+    for (let i = state.barricades.length - 1; i >= 0; i--) {
+      const b = state.barricades[i];
+      if (b.broken || b.wx < cullX) { state.barricades.splice(i, 1); continue; }
+      if (Math.abs(tr.wx - b.wx) < 28 && Math.abs(tr.wy - b.wy) < 38) {
+        b.broken = true;
+        if (isSmash) {
+          state.gimmicksTriggered++;
+          state.hitstop = Math.max(state.hitstop, 0.028);
+          state.shake = Math.max(state.shake, 11);
+          state.impactFlash = 0.14;
+          state.impactColor = '#ffd60a';
+          Audio.playSmash();
+          addCombo(2); addOverdrive(8);
+          addScore(420, b.wx, b.wy - 22, 'ARMOR SMASH!', '#ffd60a');
+          addParticles(b.wx, b.wy, '#ffd60a', 18, 300, 5, true);
+          addShockwave(b.wx, b.wy, 105, '#ffd60a', 4);
+        } else {
+          damageTrain('ARMOR BLOCK! (380+)', false);
+        }
+      }
+    }
+
+    // Mines & Drones
+    for (let i = state.mines.length - 1; i >= 0; i--) {
+      const m = state.mines[i];
+      m.phase += dt * 3;
+      if (!m.alive || m.wx < cullX) { state.mines.splice(i, 1); continue; }
+      const my = m.wy + Math.sin(m.phase) * 14;
+      if (dist(tr.wx, tr.wy, m.wx, my) < m.r + 18) {
+        m.alive = false;
+        if (isSmash) {
+          Audio.playSmash(); addCombo(1); addOverdrive(4);
+          addScore(200, m.wx, my, 'SMASH!', '#ffd60a');
+          addParticles(m.wx, my, '#ffd60a', 12, 240, 4, true);
+        } else damageTrain('MINE HIT!', false);
+      }
+    }
+    for (let i = state.drones.length - 1; i >= 0; i--) {
+      const dr = state.drones[i];
+      if (!dr.alive || dr.wx < cullX) { state.drones.splice(i, 1); continue; }
+      const d = dist(tr.wx, tr.wy, dr.wx, dr.wy);
+      if (d < 460) {
+        dr.wx += ((tr.wx - dr.wx) / Math.max(1, d)) * 260 * dt;
+        dr.wy += ((tr.wy - dr.wy) / Math.max(1, d)) * 260 * dt;
+      }
+      if (d < dr.r + 18) {
+        dr.alive = false;
+        if (isSmash) {
+          Audio.playSmash(); addCombo(2); addOverdrive(6);
+          addScore(280, dr.wx, dr.wy, 'DRONE SMASH!', '#b565ff');
+          addParticles(dr.wx, dr.wy, '#b565ff', 14, 240, 4, true);
+        } else damageTrain('DRONE HIT!', false);
+      }
+    }
+
+    // Lasers, Lightning, Shutters, Magma Geysers
+    for (let i = state.lasers.length - 1; i >= 0; i--) {
+      const l = state.lasers[i];
+      if (l.wx < cullX) { state.lasers.splice(i, 1); continue; }
+      if (((state.time + l.phase) % l.period) > l.period * 0.55 && Math.abs(tr.wx - l.wx) < 16 && tr.wy >= l.wy1 && tr.wy <= l.wy2) {
+        damageTrain('LASER HIT!', false);
+      }
+    }
+    for (let i = state.lightnings.length - 1; i >= 0; i--) {
+      const lt = state.lightnings[i];
+      if (lt.wx < cullX) { state.lightnings.splice(i, 1); continue; }
+      if (((state.time + lt.timer) % lt.period) > lt.period - 0.28 && Math.abs(tr.wx - lt.wx) < 24) {
+        Audio.playThunder(); damageTrain('LIGHTNING!', false);
+      }
+    }
+    for (let i = state.shutters.length - 1; i >= 0; i--) {
+      const sh = state.shutters[i];
+      if (sh.wx < cullX) { state.shutters.splice(i, 1); continue; }
+      const gapY = GH * 0.5 + Math.sin(state.time * 2.0 + sh.phase) * (GH * 0.20);
+      if (Math.abs(tr.wx - sh.wx) < 20 && Math.abs(tr.wy - gapY) > sh.gapH * 0.5) damageTrain('SHUTTER HIT!', false);
+    }
+    for (let i = state.geysers.length - 1; i >= 0; i--) {
+      const g = state.geysers[i];
+      if (g.wx < cullX) { state.geysers.splice(i, 1); continue; }
+      if (((state.time + g.phase) % g.period) > g.period * 0.62 && Math.abs(tr.wx - g.wx) < g.w * 0.55 && tr.wy > GH * 0.36) {
+        damageTrain('MAGMA ERUPTION!', false);
+      }
+    }
+
+    // Boss AI
+    if (state.activeBoss && state.activeBoss.hp > 0) {
+      const b = state.activeBoss;
+      b.timer += dt;
+      if (b.flash > 0) b.flash -= dt;
+      if (b.hp < b.maxHp * 0.5 && Math.random() < 0.3) {
+        addParticles(b.wx + (Math.random() - 0.5) * 30, b.wy + (Math.random() - 0.5) * 20, '#ff9f43', 1, 90, 3, true);
+      }
+      const goalX = tr.wx + W * 0.48 + Math.sin(b.timer * 1.4) * 70;
+      const goalY = state.camY + OFF + GH * 0.34 + Math.sin(b.timer * 2.0) * 95;
+      b.wx += (goalX - b.wx) * Math.min(1, 5 * dt);
+      b.wy += (goalY - b.wy) * Math.min(1, 4 * dt);
+
+      b.fireCd -= dt;
+      if (b.fireCd <= 0) {
+        const count = b.type === 'OMEGA' ? 4 : b.type === 'PRISM_SERPENT' ? 3 : 1;
+        b.fireCd = b.type === 'OMEGA' ? 0.95 : b.type === 'PRISM_SERPENT' ? 1.2 : 1.45;
+        const a = Math.atan2(tr.wy - b.wy, tr.wx - b.wx);
+        for (let k = 0; k < count; k++) {
+          const ang = a + (k - (count - 1) * 0.5) * 0.22;
+          state.eBullets.push({
+            wx: b.wx - 24, wy: b.wy,
+            vx: Math.cos(ang) * 350 + tr.vx * 0.48,
+            vy: Math.sin(ang) * 350,
+            r: 8, life: 4.5
+          });
+        }
+      }
+      if (dist(tr.wx, tr.wy, b.wx, b.wy) < b.r + 22) {
+        if (isSmash) { damageBoss(12, 'EXPRESS RAM!'); tr.vy = -260; }
+        else damageTrain('BOSS COLLISION!', false);
+      }
+    }
+
+    // Enemy Bullets
+    for (let i = state.eBullets.length - 1; i >= 0; i--) {
+      const eb = state.eBullets[i];
+      eb.wx += eb.vx * dt; eb.wy += eb.vy * dt; eb.life -= dt;
+      if (eb.life <= 0 || eb.wx < cullX) { state.eBullets.splice(i, 1); continue; }
+      if (dist(tr.wx, tr.wy, eb.wx, eb.wy) < eb.r + 16) {
+        state.eBullets.splice(i, 1);
+        if (state.overdriveTimer > 0) { addCombo(1); addScore(120, eb.wx, eb.wy); }
+        else damageTrain('PLASMA ORB!', false);
+      }
+    }
+
+    for (let i = state.jamZones.length - 1; i >= 0; i--) if (state.jamZones[i].wx + state.jamZones[i].w < cullX) state.jamZones.splice(i, 1);
+    for (let i = state.updrafts.length - 1; i >= 0; i--) if (state.updrafts[i].wx + state.updrafts[i].w < cullX) state.updrafts.splice(i, 1);
+    for (let i = state.antiGZones.length - 1; i >= 0; i--) if (state.antiGZones[i].wx + state.antiGZones[i].w < cullX) state.antiGZones.splice(i, 1);
+
+    if (state.mode === 'PLAYING' && tr.wx >= GOAL_WX) {
+      const clearBonus = 10000 + state.life * 2000 + (state.damageTaken === 0 ? 10000 : 0);
+      state.score += clearBonus;
+      state.outcome = 'FINAL STATION REACHED';
+      Audio.playVictory();
+      finishGame();
+    }
+  }
+
+  function updateEffects(dt) {
+    if (state.impactFlash > 0) state.impactFlash = Math.max(0, state.impactFlash - dt);
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vx *= Math.pow(0.2, dt); p.vy *= Math.pow(0.2, dt);
+      p.life -= dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+      const s = state.shockwaves[i];
+      s.life -= dt;
+      s.r = 14 + (s.maxR - 14) * (1 - Math.pow(s.life / s.maxLife, 3));
+      if (s.life <= 0) state.shockwaves.splice(i, 1);
+    }
+    for (let i = state.floats.length - 1; i >= 0; i--) {
+      const f = state.floats[i];
+      f.y += f.vy * dt; f.life -= dt;
+      if (f.life <= 0) state.floats.splice(i, 1);
+    }
+    // Ambient foreground motes
+    const spd = state.train.speedKmh * 0.7;
+    for (let i = 0; i < state.ambientMotes.length; i++) {
+      const m = state.ambientMotes[i];
+      m.x -= spd * m.z * dt;
+      m.y += (state.stageIdx === 3 ? 280 : state.stageIdx === 6 ? -85 : 20) * dt;
+      if (m.x < -20) { m.x = W + 20; m.y = Math.random() * H; }
+      if (m.y > H + 20) m.y = -20;
+      if (m.y < -20) m.y = H + 20;
+    }
+  }
+
+  // =========================================================
+  // 10. HD 5-LAYER PARALLAX & HIGH-DETAIL RENDERING
+  // =========================================================
+  function draw5LayerBackground() {
+    const meters = Math.max(0, state.train.wx / PX_PER_METER);
+    const stageFloat = clamp(meters / 2000, 0, 7);
+    const idxA = Math.floor(stageFloat);
+    const idxB = Math.min(7, idxA + 1);
+    const frac = clamp((stageFloat - idxA - 0.82) / 0.18, 0, 1); // Smooth crossfade near stage boundaries
+
+    const stA = STAGES[idxA];
+    const stB = STAGES[idxB];
+
+    // Layer 1: Smooth crossfaded Sky Gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, lerpRGB(stA.s1, stB.s1, frac));
+    sky.addColorStop(0.55, lerpRGB(stA.s2, stB.s2, frac));
+    sky.addColorStop(1, lerpRGB(stA.s3, stB.s3, frac));
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Layer 1b: Celestial / Atmospheric focal orb
+    const orbX = W * 0.78 - (state.camX * 0.008) % (W * 0.2);
+    const orbY = H * 0.24;
+    const orbG = ctx.createRadialGradient(orbX, orbY, 12, orbX, orbY, 175);
+    orbG.addColorStop(0, stA.accent);
+    orbG.addColorStop(0.35, 'rgba(255,255,255,0.12)');
+    orbG.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = orbG;
+    ctx.beginPath(); ctx.arc(orbX, orbY, 175, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // Layer 2: Far Mountains / Megastructures / Nebula
+    const farStep = 180;
+    const farOff = -(state.camX * 0.06) % farStep;
+    ctx.fillStyle = 'rgba(8, 12, 26, 0.45)';
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = farOff - farStep; x <= W + farStep; x += farStep) {
+      const k = Math.floor((x - farOff + state.camX * 0.06) / farStep);
+      const peak = H * 0.48 + Math.sin(k * 1.9) * 55 + Math.cos(k * 0.7) * 35;
+      ctx.lineTo(x, peak);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Layer 3: Mid-ground Stage Architecture
+    if (stA.bg === 'orbit' || stA.bg === 'void') {
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      for (let i = 0; i < 48; i++) {
+        const sx = ((i * 197 - state.camX * 0.05) % W + W) % W;
+        const sy = (i * 89) % (H * 0.85);
+        const s = (i % 4 === 0) ? 2.6 : 1.4;
+        ctx.fillRect(sx, sy, s, s);
+      }
+      if (stA.bg === 'void') {
+        ctx.strokeStyle = 'rgba(255, 42, 133, 0.16)';
+        ctx.lineWidth = 1.2;
+        const step = 72, off = -(state.camX * 0.14) % step;
+        for (let x = off; x < W; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      }
+    } else if (stA.bg === 'windmill') {
+      const step = 230, off = -(state.camX * 0.14) % step;
+      for (let x = off - step; x <= W + step; x += step) {
+        const base = H - 165;
+        ctx.fillStyle = 'rgba(28, 12, 24, 0.62)';
+        ctx.fillRect(x - 6, base, 12, 165);
+        ctx.save();
+        ctx.translate(x, base);
+        ctx.rotate(state.time * 1.3 + x * 0.01);
+        ctx.strokeStyle = 'rgba(255, 175, 90, 0.42)';
+        ctx.lineWidth = 5;
+        for (let b = 0; b < 3; b++) {
+          ctx.rotate((Math.PI * 2) / 3);
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -58); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    } else {
+      const bStep = 82, bOff = -(state.camX * 0.16) % bStep;
+      for (let x = bOff - bStep; x <= W + bStep; x += bStep) {
+        const idx = Math.floor((x - bOff + state.camX * 0.16) / bStep);
+        const bh = 75 + Math.abs(Math.cos(idx * 2.1)) * 135;
+        ctx.fillStyle = 'rgba(9, 15, 34, 0.62)';
+        ctx.fillRect(x, H - bh, bStep - 12, bh);
+        // Illuminated neon window bands
+        ctx.fillStyle = stA.accent;
+        ctx.globalAlpha = (idx % 2 === 0) ? 0.25 : 0.12;
+        ctx.fillRect(x + 8, H - bh + 12, bStep - 28, 4);
+        ctx.fillRect(x + 8, H - bh + 24, (bStep - 28) * 0.65, 3);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // Layer 4: Near Vertical Light Beams / Bridge Pylons
+    const pStep = 340, pOff = -(state.camX * 0.28) % pStep;
+    ctx.save();
+    for (let x = pOff - pStep; x <= W + pStep; x += pStep) {
+      const g = ctx.createLinearGradient(x, 0, x + 28, 0);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(0.5, stA.accent);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.07;
+      ctx.fillStyle = g;
+      ctx.fillRect(x, 0, 28, H);
+    }
+    ctx.restore();
+  }
+
+  function drawStaticBridgeHD(r) {
+    const p1 = r.pts[0], p2 = r.pts[1];
+    const topCol = r.kind === 'turbo' ? '#ffd60a' : r.kind === 'ice' ? '#7dd3fc' : r.kind === 'crumble' ? '#f97316' : '#cbd5e1';
+    const len = dist(p1.x, p1.y, p2.x, p2.y);
+    const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+
+    // Support pillars extending downward
+    ctx.save();
+    ctx.strokeStyle = 'rgba(30, 41, 59, 0.72)';
+    ctx.lineWidth = 10;
+    const pillarStep = 140;
+    for (let d = 55; d < len - 35; d += pillarStep) {
+      const px = p1.x + Math.cos(ang) * d;
+      const py = p1.y + Math.sin(ang) * d;
+      ctx.beginPath(); ctx.moveTo(px, py + 12); ctx.lineTo(px, state.camY + H + 80); ctx.stroke();
+    }
+
+    // Steel Truss Girder
+    ctx.translate(p1.x, p1.y);
+    ctx.rotate(ang);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, len, 18);
+    ctx.strokeStyle = 'rgba(100, 116, 139, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x < len - 18; x += 24) {
+      ctx.moveTo(x, 2); ctx.lineTo(x + 12, 16); ctx.lineTo(x + 24, 2);
+    }
+    ctx.stroke();
+
+    // Animated Turbo chevrons / Ice facets / Crumble cracks
+    if (r.kind === 'turbo') {
+      const off = (state.time * 160) % 28;
+      ctx.strokeStyle = '#ffd60a';
+      ctx.lineWidth = 2.5;
+      for (let x = off; x < len - 12; x += 28) {
+        ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x + 8, 9); ctx.lineTo(x, 14); ctx.stroke();
+      }
+    } else if (r.kind === 'ice') {
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.35)';
+      ctx.fillRect(0, 0, len, 7);
+    } else if (r.kind === 'crumble' && r.touchedAt >= 0) {
+      ctx.strokeStyle = '#ff3b5c';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(len * 0.3, 0); ctx.lineTo(len * 0.35, 18); ctx.moveTo(len * 0.7, 0); ctx.lineTo(len * 0.65, 18); ctx.stroke();
+    }
+
+    // Bright top rail bar
+    ctx.fillStyle = topCol;
+    ctx.fillRect(0, -2, len, 4.5);
+    ctx.restore();
+  }
+
+  function drawPlayerRailHD(r) {
+    if (r.pts.length < 2) return;
+    const a = clamp(r.life / 1.0, 0, 1);
+    const isOD = state.overdriveTimer > 0;
+    const mainCol = isOD ? '#ff2a85' : '#00f0ff';
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Layer 1: Wide soft glow (no shadowBlur for 60fps!)
+    ctx.strokeStyle = mainCol;
+    ctx.globalAlpha = a * 0.20;
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.moveTo(r.pts[0].x, r.pts[0].y);
+    for (let k = 1; k < r.pts.length; k++) ctx.lineTo(r.pts[k].x, r.pts[k].y);
+    ctx.stroke();
+
+    // Layer 2: Mid plasma body
+    ctx.globalAlpha = a * 0.55;
+    ctx.lineWidth = 8;
+    ctx.stroke();
+
+    // Layer 3: Crisp white-hot core
+    ctx.strokeStyle = '#ffffff';
+    ctx.globalAlpha = a * 0.96;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Holographic energy ties/nodes + travelling pulse
+    ctx.fillStyle = isOD ? '#ffd60a' : '#7dd3fc';
+    ctx.globalAlpha = a * 0.85;
+    for (let k = 1; k < r.pts.length; k += 3) {
+      const p = r.pts[k];
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawRingPass(rg, front) {
+    const col = rg.kind === 'volt' ? '#ffd60a' : rg.kind === 'ink' ? '#10f5a0' : '#00f0ff';
+    ctx.save();
+    ctx.translate(rg.wx, rg.wy);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = front ? 4.5 : 3;
+    ctx.globalAlpha = front ? 0.95 : 0.42;
+    ctx.beginPath();
+    // 3D tilted ellipse: back arc on left, front arc on right
+    if (front) ctx.ellipse(0, 0, rg.r * 0.42, rg.r, 0, -Math.PI * 0.5, Math.PI * 0.5);
+    else ctx.ellipse(0, 0, rg.r * 0.42, rg.r, 0, Math.PI * 0.5, Math.PI * 1.5);
+    ctx.stroke();
+
+    if (front) {
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rg.r * 0.42, rg.r, 0, -Math.PI * 0.35, Math.PI * 0.35);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBossHD(b) {
+    ctx.save();
+    ctx.translate(b.wx, b.wy);
+
+    if (b.type === 'IRON_HAWK') {
+      // Heavy Armored Gunship with articulated wings & twin thrusters
+      const wingFlap = Math.sin(b.timer * 4.5) * 6;
+      // Thruster flames
+      ctx.fillStyle = '#ff9f43';
+      ctx.beginPath(); ctx.ellipse(b.r + 14, -10, 14 + Math.random() * 6, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(b.r + 14, 10, 14 + Math.random() * 6, 5, 0, 0, Math.PI * 2); ctx.fill();
+      // Articulated Wings
+      ctx.fillStyle = b.flash > 0 ? '#fff' : '#1e293b';
+      ctx.strokeStyle = '#ff7b00';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-10, -14); ctx.lineTo(14, -b.r - wingFlap); ctx.lineTo(28, -14); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-10, 14); ctx.lineTo(14, b.r + wingFlap); ctx.lineTo(28, 14); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Main Hull
+      ctx.fillStyle = b.flash > 0 ? '#fff' : '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(-b.r - 12, 0); ctx.lineTo(-10, -18); ctx.lineTo(b.r + 6, -14); ctx.lineTo(b.r + 6, 14); ctx.lineTo(-10, 18);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Glowing Cockpit Core
+      ctx.fillStyle = '#ffd60a';
+      ctx.beginPath(); ctx.arc(-14, 0, 8, 0, Math.PI * 2); ctx.fill();
+    } else if (b.type === 'PRISM_SERPENT') {
+      // Multi-segmented undulating crystalline leviathan
+      for (let s = 5; s >= 1; s--) {
+        const sx = s * 22;
+        const sy = Math.sin(b.timer * 5.2 - s * 0.8) * 18;
+        const sr = Math.max(10, 24 - s * 2.5);
+        ctx.fillStyle = b.flash > 0 ? '#fff' : '#064e3b';
+        ctx.strokeStyle = '#10f5a0';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(sx - sr, sy); ctx.lineTo(sx, sy - sr * 0.8); ctx.lineTo(sx + sr, sy); ctx.lineTo(sx, sy + sr * 0.8);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+      // Head
+      ctx.fillStyle = b.flash > 0 ? '#fff' : '#042f2e';
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-36, 0); ctx.lineTo(0, -24); ctx.lineTo(22, 0); ctx.lineTo(0, 24);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffd60a';
+      ctx.beginPath(); ctx.arc(-10, 0, 7, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // OMEGA INTERCEPTOR: Counter-rotating geometric halo rings + Singularity Core
+      ctx.save();
+      ctx.rotate(b.timer * 1.4);
+      ctx.strokeStyle = '#ff2a85';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-b.r * 0.85, -b.r * 0.85, b.r * 1.7, b.r * 1.7);
+      ctx.restore();
+
+      ctx.save();
+      ctx.rotate(-b.timer * 2.1);
+      ctx.strokeStyle = '#ffd60a';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath(); ctx.arc(0, 0, b.r + 12, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      ctx.fillStyle = b.flash > 0 ? '#fff' : '#24071e';
+      ctx.strokeStyle = '#ff2a85';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, b.r * 0.72, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Pulsing Core Eye
+      const eyeR = 11 + Math.sin(b.timer * 8) * 3;
+      ctx.fillStyle = '#ffd60a';
+      ctx.beginPath(); ctx.arc(-6, 0, eyeR, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(-6, 0, eyeR * 0.45, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawCyberExpressTrainHD() {
+    const tr = state.train;
+    const blink = state.invuln > 0 && state.overdriveTimer <= 0 && Math.floor(state.invuln * 16) % 2 === 0;
+    if (blink) return;
+
+    const isSmash = tr.speedKmh >= SMASH_SPEED || state.overdriveTimer > 0;
+    const isOD = state.overdriveTimer > 0;
+    const bodyCol = isOD ? '#ff2a85' : isSmash ? '#ffd60a' : '#00f0ff';
+
+    // Mach Afterimage Ghosts at 380km/h+
+    if (isSmash && tr.history.length > 10) {
+      for (const gIdx of [4, 9]) {
+        const gh = tr.history[Math.min(tr.history.length - 1, gIdx)];
+        ctx.save();
+        ctx.translate(gh.x, gh.y - 8);
+        ctx.rotate(gh.a);
+        ctx.globalAlpha = gIdx === 4 ? 0.25 : 0.12;
+        ctx.fillStyle = bodyCol;
+        ctx.beginPath();
+        ctx.moveTo(-22, -10); ctx.lineTo(14, -10); ctx.lineTo(30, 2); ctx.lineTo(24, 9); ctx.lineTo(-22, 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Draw 4 Articulated Cars (Tail to Lead)
+    for (const ci of [3, 2, 1, 0]) {
+      let cx = tr.wx, cy = tr.wy, ca = tr.angle;
+      if (ci > 0 && tr.history.length > 0) {
+        const hIdx = Math.min(tr.history.length - 1, ci * 8);
+        cx = tr.history[hIdx].x; cy = tr.history[hIdx].y; ca = tr.history[hIdx].a;
+      }
+
+      // Articulated coupler conduit to car ahead
+      if (ci > 0 && tr.history.length > 0) {
+        const prevIdx = Math.min(tr.history.length - 1, (ci - 1) * 8);
+        const px = ci === 1 ? tr.wx : tr.history[prevIdx].x;
+        const py = ci === 1 ? tr.wy : tr.history[prevIdx].y;
+        ctx.strokeStyle = bodyCol;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(cx, cy - 8); ctx.lineTo(px, py - 8); ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.translate(cx, cy - 8);
+      ctx.rotate(ca);
+
+      // Spinning glowing undercarriage wheels
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = bodyCol;
+      ctx.lineWidth = 1.6;
+      for (const wx of [-12, 12]) {
+        ctx.beginPath(); ctx.arc(wx, 9, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      // Metallic Multi-Stop Gradient Hull
+      const hullG = ctx.createLinearGradient(0, -12, 0, 10);
+      hullG.addColorStop(0, '#334155');
+      hullG.addColorStop(0.45, '#0f172a');
+      hullG.addColorStop(1, '#020617');
+
+      if (ci === 0) {
+        // Directional Volumetric Headlight Cone
+        const coneG = ctx.createLinearGradient(24, 0, 185, 0);
+        coneG.addColorStop(0, isOD ? 'rgba(255,42,133,0.45)' : 'rgba(0,240,255,0.42)');
+        coneG.addColorStop(1, 'rgba(0,240,255,0)');
+        ctx.fillStyle = coneG;
+        ctx.beginPath();
+        ctx.moveTo(24, -2); ctx.lineTo(185, -34); ctx.lineTo(185, 28); ctx.lineTo(24, 6);
+        ctx.closePath();
+        ctx.fill();
+
+        // Lead Bullet-Train Nose
+        ctx.fillStyle = hullG;
+        ctx.strokeStyle = bodyCol;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-22, -11); ctx.lineTo(12, -11); ctx.lineTo(31, 1); ctx.lineTo(25, 9); ctx.lineTo(-22, 9);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Glowing Cockpit Visor
+        ctx.fillStyle = bodyCol;
+        ctx.beginPath(); ctx.moveTo(5, -8); ctx.lineTo(20, 0); ctx.lineTo(6, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-16, -2, 18, 2.5);
+
+        // Roof Pantograph
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(-12, -11); ctx.lineTo(-6, -18); ctx.lineTo(-15, -21); ctx.stroke();
+
+        // Plasma Shock-Cone at 380km/h+
+        if (isSmash) {
+          ctx.strokeStyle = bodyCol;
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(4, -20); ctx.lineTo(42, 1); ctx.lineTo(4, 20); ctx.stroke();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(12, -14); ctx.lineTo(38, 1); ctx.lineTo(12, 14); ctx.stroke();
+        }
+
+        // HYPER OVERDRIVE Energy Wings
+        if (isOD) {
+          ctx.strokeStyle = '#ffd60a';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-18, -10); ctx.lineTo(-42, -28); ctx.lineTo(-10, -14);
+          ctx.moveTo(-18, 8); ctx.lineTo(-42, 26); ctx.lineTo(-10, 12);
+          ctx.stroke();
+        }
+      } else {
+        // Passenger Carriages with illuminated windows
+        ctx.fillStyle = hullG;
+        ctx.strokeStyle = bodyCol;
+        ctx.lineWidth = 2.1;
+        drawRoundRect(ctx, -18, -10, 36, 18, 4);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = bodyCol;
+        for (const wx of [-12, -3, 6]) ctx.fillRect(wx, -6, 6, 4.5);
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.fillRect(-14, 2, 28, 1.8);
+      }
+      ctx.restore();
+    }
+  }
+
+  function render() {
+    ctx.save();
+    draw5LayerBackground();
+
+    if (state.shake > 0.2) {
+      ctx.translate((Math.random() - 0.5) * state.shake * 1.8, (Math.random() - 0.5) * state.shake * 1.8);
+    }
+
+    ctx.save();
+    ctx.translate(-state.camX, -state.camY);
+
+    // Antigravity Fields
+    for (let i = 0; i < state.antiGZones.length; i++) {
+      const az = state.antiGZones[i];
+      ctx.fillStyle = 'rgba(181, 101, 255, 0.12)';
+      ctx.strokeStyle = 'rgba(181, 101, 255, 0.50)';
+      ctx.lineWidth = 2;
+      ctx.fillRect(az.wx, az.wy, az.w, az.h);
+      ctx.strokeRect(az.wx, az.wy, az.w, az.h);
+      ctx.fillStyle = '#d8b4fe';
+      ctx.font = '900 11px sans-serif';
+      ctx.fillText('ZERO-G 35%', az.wx + 10, az.wy + 18);
+    }
+
+    // Updraft Vents (Flowing Wind Ribbons)
+    for (let i = 0; i < state.updrafts.length; i++) {
+      const u = state.updrafts[i];
+      const g = ctx.createLinearGradient(u.wx, u.wy + u.h, u.wx, u.wy);
+      g.addColorStop(0, 'rgba(16, 245, 160, 0.24)');
+      g.addColorStop(1, 'rgba(16, 245, 160, 0.02)');
+      ctx.fillStyle = g;
+      ctx.fillRect(u.wx, u.wy, u.w, u.h);
+      ctx.strokeStyle = 'rgba(16, 245, 160, 0.55)';
+      ctx.lineWidth = 2.2;
+      const off = (state.time * 260) % 56;
+      for (let y = u.wy + u.h - off; y > u.wy; y -= 56) {
+        ctx.beginPath();
+        ctx.moveTo(u.wx + 16, y); ctx.lineTo(u.wx + u.w * 0.5, y - 18); ctx.lineTo(u.wx + u.w - 16, y);
+        ctx.stroke();
+      }
+    }
+
+    // Jamming Zones (Scanline Pattern)
+    for (let i = 0; i < state.jamZones.length; i++) {
+      const j = state.jamZones[i];
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 42, 92, 0.16)';
+      ctx.strokeStyle = 'rgba(255, 59, 92, 0.82)';
+      ctx.lineWidth = 2;
+      ctx.fillRect(j.wx, j.wy, j.w, j.h);
+      ctx.strokeRect(j.wx, j.wy, j.w, j.h);
+      ctx.strokeStyle = 'rgba(255, 59, 92, 0.25)';
+      ctx.lineWidth = 1;
+      for (let sy = j.wy + 6; sy < j.wy + j.h; sy += 8) {
+        ctx.beginPath(); ctx.moveTo(j.wx, sy); ctx.lineTo(j.wx + j.w, sy); ctx.stroke();
+      }
+      ctx.fillStyle = '#ff6b81';
+      ctx.font = '900 10px sans-serif';
+      ctx.fillText('JAMMING', j.wx + 6, j.wy + 14);
+      ctx.restore();
+    }
+
+    // Final Station Gate
+    if (GOAL_WX > state.camX - 200 && GOAL_WX < state.camX + W + 200) {
+      ctx.fillStyle = 'rgba(16, 245, 160, 0.26)';
+      ctx.fillRect(GOAL_WX - 24, state.camY, 48, H);
+      ctx.strokeStyle = '#10f5a0'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(GOAL_WX, state.camY); ctx.lineTo(GOAL_WX, state.camY + H); ctx.stroke();
+    }
+
+    // Detailed Static Bridges
+    for (let i = 0; i < state.staticRails.length; i++) drawStaticBridgeHD(state.staticRails[i]);
+
+    // Multi-Layer Energy Player Rails
+    for (let i = 0; i < state.playerRails.length; i++) drawPlayerRailHD(state.playerRails[i]);
+
+    // Golden Double-Helix SUPER LOOPS
+    for (let i = 0; i < state.loops.length; i++) {
+      const lp = state.loops[i];
+      ctx.save();
+      ctx.strokeStyle = lp.used ? 'rgba(255, 214, 10, 0.25)' : '#ffd60a';
+      ctx.lineWidth = lp.used ? 4 : 8;
+      ctx.globalAlpha = lp.used ? 0.5 : 0.35;
+      ctx.beginPath(); ctx.arc(lp.cx, lp.cy, lp.r + 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = lp.used ? 0.4 : 0.95;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(lp.cx, lp.cy, lp.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([14, 10]);
+      ctx.beginPath(); ctx.arc(lp.cx, lp.cy, lp.r - 5, lp.pulse, lp.pulse + Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // Warp Portals
+    for (let i = 0; i < state.portals.length; i++) {
+      const pt = state.portals[i];
+      ctx.save();
+      ctx.strokeStyle = 'rgba(181, 101, 255, 0.35)';
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.moveTo(pt.x1, pt.y1); ctx.lineTo(pt.x2, pt.y2); ctx.stroke();
+      ctx.setLineDash([]);
+      for (const [px, py, col] of [[pt.x1, pt.y1, '#00f0ff'], [pt.x2, pt.y2, '#ff9f43']]) {
+        ctx.fillStyle = 'rgba(10, 8, 28, 0.75)';
+        ctx.beginPath(); ctx.arc(px, py, pt.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = col; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(px, py, pt.r, state.time * 3, state.time * 3 + Math.PI * 1.6); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(px, py, pt.r * 0.65, -state.time * 4, -state.time * 4 + Math.PI * 1.4); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Rings PASS 1 (Back half behind train)
+    for (let i = 0; i < state.rings.length; i++) drawRingPass(state.rings[i], false);
+
+    // Bounce Pads (Spring-loaded)
+    for (let i = 0; i < state.bouncePads.length; i++) {
+      const bp = state.bouncePads[i];
+      const sq = 1 - bp.compress * 0.32;
+      ctx.save();
+      ctx.translate(bp.wx, bp.wy);
+      ctx.scale(1 + bp.compress * 0.25, sq);
+      ctx.fillStyle = '#ff9f43'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, bp.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-10, 4); ctx.lineTo(0, -8); ctx.lineTo(10, 4); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Faceted Prism Crystals
+    for (let i = 0; i < state.prisms.length; i++) {
+      const pr = state.prisms[i];
+      ctx.save();
+      ctx.translate(pr.wx, pr.wy); ctx.rotate(pr.rot);
+      ctx.fillStyle = '#064e3b'; ctx.strokeStyle = '#10f5a0'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, -pr.r); ctx.lineTo(pr.r, 0); ctx.lineTo(0, pr.r); ctx.lineTo(-pr.r, 0); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(167, 243, 208, 0.55)';
+      ctx.beginPath(); ctx.moveTo(0, -pr.r); ctx.lineTo(pr.r * 0.5, 0); ctx.lineTo(0, pr.r * 0.4); ctx.lineTo(-pr.r * 0.5, 0); ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Lasers, Lightning, Shutters, Magma Geysers
+    for (let i = 0; i < state.lasers.length; i++) {
+      const l = state.lasers[i];
+      const active = ((state.time + l.phase) % l.period) > l.period * 0.55;
+      ctx.save();
+      if (active) {
+        ctx.strokeStyle = 'rgba(255, 42, 133, 0.35)'; ctx.lineWidth = 18;
+        ctx.beginPath(); ctx.moveTo(l.wx, l.wy1); ctx.lineTo(l.wx, l.wy2); ctx.stroke();
+        ctx.strokeStyle = '#ff2a85'; ctx.lineWidth = 7; ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(255, 42, 133, 0.42)'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
+        ctx.beginPath(); ctx.moveTo(l.wx, l.wy1); ctx.lineTo(l.wx, l.wy2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+    for (let i = 0; i < state.lightnings.length; i++) {
+      const lt = state.lightnings[i];
+      const cyc = (state.time + lt.timer) % lt.period;
+      if (cyc > lt.period - 0.9) {
+        const strike = cyc > lt.period - 0.28;
+        ctx.save();
+        ctx.fillStyle = strike ? 'rgba(255, 255, 255, 0.88)' : 'rgba(56, 189, 248, 0.22)';
+        ctx.fillRect(lt.wx - (strike ? 14 : 10), state.camY, strike ? 28 : 20, H);
+        ctx.restore();
+      }
+    }
+    for (let i = 0; i < state.shutters.length; i++) {
+      const sh = state.shutters[i];
+      const gapY = GH * 0.5 + Math.sin(state.time * 2.0 + sh.phase) * (GH * 0.20);
+      ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#10f5a0'; ctx.lineWidth = 2.5;
+      ctx.fillRect(sh.wx - 13, state.camY, 26, Math.max(0, gapY - sh.gapH * 0.5 - state.camY));
+      ctx.strokeRect(sh.wx - 13, state.camY, 26, Math.max(0, gapY - sh.gapH * 0.5 - state.camY));
+      ctx.fillRect(sh.wx - 13, gapY + sh.gapH * 0.5, 26, H);
+      ctx.strokeRect(sh.wx - 13, gapY + sh.gapH * 0.5, 26, H);
+    }
+    for (let i = 0; i < state.geysers.length; i++) {
+      const g = state.geysers[i];
+      const cyc = (state.time + g.phase) % g.period;
+      if (cyc > g.period * 0.62) {
+        const mg = ctx.createLinearGradient(g.wx - g.w * 0.5, 0, g.wx + g.w * 0.5, 0);
+        mg.addColorStop(0, 'rgba(255,59,92,0.5)'); mg.addColorStop(0.5, 'rgba(255,214,10,0.92)'); mg.addColorStop(1, 'rgba(255,59,92,0.5)');
+        ctx.fillStyle = mg;
+        ctx.fillRect(g.wx - g.w * 0.5, GH * 0.36, g.w, H);
+      } else if (cyc > g.period * 0.42) {
+        ctx.fillStyle = 'rgba(255, 140, 0, 0.48)';
+        ctx.fillRect(g.wx - g.w * 0.5, GH - 72, g.w, 72 + H - GH);
+      }
+    }
+
+    // Armored Barricades, Mines & Drones
+    for (let i = 0; i < state.barricades.length; i++) {
+      const b = state.barricades[i];
+      ctx.fillStyle = '#3b2d08'; ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 3;
+      ctx.fillRect(b.wx - b.w * 0.5, b.wy - b.h * 0.5, b.w, b.h);
+      ctx.strokeRect(b.wx - b.w * 0.5, b.wy - b.h * 0.5, b.w, b.h);
+      ctx.fillStyle = '#ffd60a';
+      ctx.fillRect(b.wx - b.w * 0.35, b.wy - 4, b.w * 0.7, 8);
+    }
+    for (let i = 0; i < state.mines.length; i++) {
+      const m = state.mines[i];
+      const my = m.wy + Math.sin(m.phase) * 14;
+      ctx.fillStyle = '#3a0d1c'; ctx.strokeStyle = '#ff3b5c'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(m.wx, my, m.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff3b5c'; ctx.beginPath(); ctx.arc(m.wx, my, 6, 0, Math.PI * 2); ctx.fill();
+    }
+    for (let i = 0; i < state.drones.length; i++) {
+      const dr = state.drones[i];
+      ctx.fillStyle = '#2e1065'; ctx.strokeStyle = '#b565ff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(dr.wx, dr.wy, dr.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(dr.wx - 4, dr.wy, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Active Multi-Part Boss
+    if (state.activeBoss && state.activeBoss.hp > 0) drawBossHD(state.activeBoss);
+
+    // Enemy Bullets
+    for (let i = 0; i < state.eBullets.length; i++) {
+      const eb = state.eBullets[i];
+      ctx.fillStyle = 'rgba(255, 59, 92, 0.38)'; ctx.beginPath(); ctx.arc(eb.wx, eb.wy, eb.r + 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ff3b5c'; ctx.beginPath(); ctx.arc(eb.wx, eb.wy, eb.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(eb.wx, eb.wy, eb.r * 0.45, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // High-Detail 4-Car Express Train
+    drawCyberExpressTrainHD();
+
+    // Rings PASS 2 (Front half IN FRONT OF train so train visibly flies through!)
+    for (let i = 0; i < state.rings.length; i++) drawRingPass(state.rings[i], true);
+
+    // Dramatic SPACE COLLAPSE Void Wave
+    if (state.collapseWX > state.camX - 200) {
+      const wg = ctx.createLinearGradient(state.collapseWX - 200, 0, state.collapseWX + 34, 0);
+      wg.addColorStop(0, 'rgba(24, 4, 34, 0.94)');
+      wg.addColorStop(0.65, 'rgba(150, 14, 78, 0.78)');
+      wg.addColorStop(1, 'rgba(255, 42, 133, 0)');
+      ctx.fillStyle = wg;
+      ctx.fillRect(state.collapseWX - 200, state.camY - 40, 234, H + 80);
+
+      // Undulating distorted plasma boundary
+      ctx.strokeStyle = '#ff2a85';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      for (let y = state.camY - 40; y <= state.camY + H + 40; y += 22) {
+        const wave = Math.sin(y * 0.03 + state.time * 10) * 10;
+        if (y === state.camY - 40) ctx.moveTo(state.collapseWX + wave, y);
+        else ctx.lineTo(state.collapseWX + wave, y);
+      }
+      ctx.stroke();
+    }
+
+    // Shockwaves, Sparks & Floats
+    for (let i = 0; i < state.shockwaves.length; i++) {
+      const s = state.shockwaves[i];
+      const a = clamp(s.life / s.maxLife, 0, 1);
+      ctx.save(); ctx.strokeStyle = s.color; ctx.globalAlpha = a * 0.85; ctx.lineWidth = s.lineW * a + 1;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+    for (let i = 0; i < state.particles.length; i++) {
+      const p = state.particles[i];
+      const a = clamp(p.life / p.maxLife, 0, 1);
+      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = p.color; ctx.strokeStyle = p.color;
+      if (p.spark) {
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035); ctx.stroke();
+      } else {
+        ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
+      }
+      ctx.restore();
+    }
+    for (let i = 0; i < state.floats.length; i++) {
+      const f = state.floats[i];
+      ctx.save(); ctx.globalAlpha = clamp(f.life / f.maxLife, 0, 1);
+      ctx.font = `900 ${f.size}px sans-serif`; ctx.textAlign = 'center';
+      ctx.fillStyle = '#000'; ctx.fillText(f.text, f.x + 1.5, f.y + 1.5);
+      ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y); ctx.restore();
+    }
+
+    ctx.restore(); // End world transform
+
+    // Layer 5: Foreground Ambient Motes & Speed Motion Lines (420km/h+)
+    const stAccent = STAGES[state.stageIdx].accent;
+    ctx.save();
+    ctx.fillStyle = stAccent;
+    ctx.globalAlpha = 0.25;
+    for (let i = 0; i < state.ambientMotes.length; i++) {
+      const m = state.ambientMotes[i];
+      if (state.stageIdx === 3) {
+        ctx.strokeStyle = 'rgba(147, 197, 253, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x - 10, m.y + 20); ctx.stroke();
+      } else {
+        ctx.fillRect(m.x, m.y, m.size, m.size);
+      }
+    }
+    ctx.restore();
+
+    if (state.mode === 'PLAYING' && state.train.speedKmh >= 420) {
+      const intensity = clamp((state.train.speedKmh - 420) / 260, 0.1, 0.6);
+      ctx.save();
+      ctx.strokeStyle = state.overdriveTimer > 0 ? '#ff2a85' : '#00f0ff';
+      ctx.globalAlpha = intensity * 0.32;
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 10; i++) {
+        const ly = ((i * 97 + state.time * 400) % H);
+        ctx.beginPath(); ctx.moveTo(W, ly); ctx.lineTo(W - 95 - (i % 3) * 40, ly); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Subtle Impact Flash Accent
+    if (state.impactFlash > 0) {
+      ctx.save();
+      ctx.fillStyle = state.impactColor;
+      ctx.globalAlpha = state.impactFlash * 0.32;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    // Screen-Space STROKE HEAT Ring
+    if (state.mode === 'PLAYING' && input.drawing && state.overdriveTimer <= 0) {
+      const ratio = clamp(state.strokeLen / MAX_STROKE_LEN, 0, 1);
+      const col = ratio > 0.8 ? '#ff3b5c' : ratio > 0.55 ? '#ffd60a' : '#00f0ff';
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(state.cursorX, state.cursorY, 22, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(state.cursorX, state.cursorY, 22, -Math.PI * 0.5, -Math.PI * 0.5 + ratio * Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // =========================================================
+  // 11. HUD UPDATE
+  // =========================================================
+  function formatTime(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  function updateHUD() {
+    scoreEl.textContent = state.score.toLocaleString();
+    comboEl.textContent = `${state.combo} COMBO`;
+    multEl.textContent = `x${getMultiplier().toFixed(1)}`;
+
+    const pips = lifeRowEl.children;
+    for (let i = 0; i < pips.length; i++) {
+      pips[i].className = 'life-pip' + (i < state.life ? (state.life <= 2 ? ' low' : ' on') : '');
+    }
+
+    const meters = clamp(Math.floor(state.train.wx / PX_PER_METER), 0, GOAL_METERS);
+    stageNameEl.textContent = STAGES[state.stageIdx].name;
+    stageNameEl.style.color = STAGES[state.stageIdx].accent;
+    distDisplayEl.textContent = `${meters.toLocaleString()}m / 16,000m (${formatTime(state.time)})`;
+    distFillEl.style.width = `${clamp((meters / GOAL_METERS) * 100, 0, 100)}%`;
+
+    if (state.activeBoss && state.activeBoss.hp > 0) {
+      bossBarWrapEl.style.display = 'block';
+      bossNameEl.textContent = state.activeBoss.name;
+      bossPhaseTagEl.textContent = state.activeBoss.type === 'OMEGA' ? 'FINAL BOSS' : 'MID-BOSS';
+      bossFillEl.style.width = `${clamp((state.activeBoss.hp / state.activeBoss.maxHp) * 100, 0, 100)}%`;
+    } else {
+      bossBarWrapEl.style.display = 'none';
+    }
+
+    const kmh = Math.round(state.train.speedKmh);
+    const isSmash = kmh >= SMASH_SPEED || state.overdriveTimer > 0;
+    speedDisplayEl.innerHTML = `${kmh}<span class="speed-unit">km/h</span>`;
+    speedDisplayEl.style.color = state.overdriveTimer > 0 ? '#ff2a85' : isSmash ? '#ffd60a' : '#ffffff';
+    speedFillEl.style.width = `${clamp(((kmh - MIN_SPEED) / (MAX_SPEED - MIN_SPEED)) * 100, 6, 100)}%`;
+    smashTagEl.textContent = isSmash ? '突き破れる' : '380km/hで突き破れる';
+    smashTagEl.classList.toggle('active', isSmash);
+
+    if (state.overheatTimer > 0) {
+      inkStatusEl.textContent = `OVERHEAT! (${state.overheatTimer.toFixed(1)}s)`;
+      inkStatusEl.classList.add('overheat');
+      inkFillEl.style.background = '#ff3b5c';
+    } else {
+      inkStatusEl.textContent = state.overdriveTimer > 0 ? 'INFINITE INK (OVERDRIVE)' : 'PLASMA RAIL INK';
+      inkStatusEl.classList.remove('overheat');
+      inkFillEl.style.background = state.overdriveTimer > 0 ? '#ff2a85' : 'linear-gradient(90deg, #00f0ff, #38bdf8)';
+    }
+    inkPctEl.textContent = `${Math.floor(state.ink)}%`;
+    inkFillEl.style.width = `${clamp(state.ink, 0, 100)}%`;
+
+    if (state.overdriveTimer > 0) {
+      odStatusEl.textContent = `OVERDRIVE (${state.overdriveTimer.toFixed(1)}s)`;
+      odStatusEl.classList.add('ready');
+      odPanelEl.classList.add('ready');
+      odPctEl.textContent = 'ACTIVE';
+      odFillEl.style.width = `${(state.overdriveTimer / 7.0) * 100}%`;
+    } else {
+      const ready = state.overdrive >= 100;
+      odStatusEl.textContent = ready ? 'HYPER OVERDRIVE READY!' : 'HYPER OVERDRIVE';
+      odStatusEl.classList.toggle('ready', ready);
+      odPanelEl.classList.toggle('ready', ready);
+      odPctEl.textContent = `${Math.floor(state.overdrive)}%`;
+      odFillEl.style.width = `${state.overdrive}%`;
+    }
+  }
+
+  // =========================================================
+  // 12. 12-TIER RANK, 1200x630 RESULT CARD & X SHARING
+  // =========================================================
+  function evaluateRun() {
+    const reachedGoal = state.train.wx >= GOAL_WX, meters = state.train.wx / PX_PER_METER;
+    let pts = state.score + state.bossesDefeated * 6000 + state.justCatches * 350 + state.superLoops * 600;
+    if (reachedGoal) pts += 18000;
+    pts -= state.damageTaken * 2500;
+
+    const tiers = [
+      { rank: 'Ω',   min: 1500000, col: '#ff2a85', title: '光速軌道の特異点 // SINGULARITY CONDUCTOR', need: GOAL_METERS },
+      { rank: 'EX',  min: 900000, col: '#ff5e9c', title: '8界踏破の覇者 // HYPER ARCHITECT',          need: GOAL_METERS },
+      { rank: 'SSS', min: 0, col: '#ffd60a', title: '極光軌道の設計者 // AURORA ENGINEER',       need: GOAL_METERS },
+      { rank: 'SS',  min: 500000,  col: '#ffe047', title: '爆走ループ師 // LOOP MASTER',               need: 12000 },
+      { rank: 'S+',  min: 300000,  col: '#00f0ff', title: '空中キャッチ達人 // SKY CATCHER',           need: 9000 },
+      { rank: 'S',   min: 150000,  col: '#38bdf8', title: 'プラズマ特急士 // RAIL ACE',                need: 6000 },
+      { rank: 'A',   min: 60000,  col: '#10f5a0', title: '高速軌道手 // EXPRESS RUNNER',              need: 4000 },
+      { rank: 'B',   min: 28000,  col: '#6ee7b7', title: '線路上級者 // TRACK PILOT',                 need: 2800 },
+      { rank: 'C',   min: 14000,  col: '#cbd5e1', title: '特急見習い // RAIL CHALLENGER',             need: 1800 },
+      { rank: 'D',   min: 6000,   col: '#94a3b8', title: '初動発車 // FIRST DEPARTURE',               need: 1000 },
+      { rank: 'E',   min: 2000,   col: '#64748b', title: '各駅停車 // LOCAL TRAIN',                   need: 500 },
+      { rank: 'F',   min: -1e9,   col: '#475569', title: '脱線 // DERAILED',                          need: 0 }
+    ];
+    for (const t of tiers) if (pts >= t.min && meters >= t.need) return t;
+    return tiers[tiers.length - 1];
+  }
+
+  const LINES = ['ネオン街', '風車の丘', '製鉄所', '雷の鉄橋', '無重力', '水晶洞', '溶岩炉', '特異点'];
+  function runMeters() { return clamp(Math.floor(state.train.wx / PX_PER_METER), 0, GOAL_METERS); }
+  function resultLine() {
+    const m = runMeters(), left = GOAL_METERS - m, fell = state.causes.fall || 0;
+    if (m >= GOAL_METERS) return state.damageTaken === 0 ? '一度も落ちずに、16,000m先の終着駅に着いた。' : '16,000m先の終着駅に着いた。線路は全部、手で描いた。';
+    if (left <= 800) return '終着駅まで、あと' + left + 'mだった。';
+    if (m < 1000) return '発車してすぐ、線路が足りなくなった。';
+    if (fell >= 3) return '線路を描くのが間に合わず、' + fell + '回落ちた。';
+    if ((state.causes.wall || 0) >= 2) return '遅すぎて、壁に' + state.causes.wall + '回ぶつかった。';
+    return state.lastCause + 'のため、運転を見合わせています。';
+  }
+
+  function buildShareText(evalRes, line) {
+    const m = runMeters(), n = m >= GOAL_METERS ? 8 : Math.floor(m / 2000);
+    return [
+      '【RAIL SKETCH EXPRESS】',
+      line,
+      '',
+      '●'.repeat(n) + (n < 8 ? '×' + '○'.repeat(7 - n) : '') + ' ' + m.toLocaleString() + 'm / 16,000m',
+      '最高 ' + Math.round(state.maxSpeed) + 'km/h ／ 輪 ' + state.superLoops + '回 ／ ボス ' + state.bossesDefeated + '/3',
+      state.score.toLocaleString() + '点 ／ ランク ' + evalRes.rank,
+      '',
+      '#RAILSKETCH\n#HIMAKAJIRI' + shareTail()
+    ].join('\n');
+  }
+
+  // 結果の画像：駅の案内板。どこまで走って、どこで止まったかを路線図に出す
+  function renderShareCard(evalRes, line) {
+    const cv = document.createElement('canvas');
+    cv.width = 1200; cv.height = 675;
+    const c = cv.getContext('2d'), JP = '"Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif', NUM = 'Arial, "Helvetica Neue", sans-serif';
+    const m = runMeters(), goal = m >= GOAL_METERS, col = goal ? '#0f9d58' : '#e0312f';
+    c.fillStyle = '#f4f6f8'; c.fillRect(0, 0, 1200, 675);
+    c.fillStyle = '#16202e'; c.fillRect(0, 0, 1200, 92);
+    c.fillStyle = '#fff'; c.font = '900 40px ' + JP; c.fillText('爆走手書き線　運行情報', 44, 60);
+    c.fillStyle = '#ffb000'; c.font = '700 30px ' + NUM; c.textAlign = 'right'; c.fillText('RAIL SKETCH EXPRESS', 1156, 58); c.textAlign = 'left';
+    c.fillStyle = col; drawRoundRect(c, 44, 122, 206, 64, 8); c.fill();
+    c.fillStyle = '#fff'; c.textAlign = 'center'; fitText(c, goal ? '定刻で到着' : '運転見合わせ', 147, 165, 30, 900, JP, 190); c.textAlign = 'left';
+    c.fillStyle = '#16202e'; fitText(c, line, 274, 167, 38, 900, JP, 880);
+    // 路線図
+    const x0 = 84, x1 = 1116, y = 322, xOf = (v) => x0 + (x1 - x0) * v / GOAL_METERS;
+    const px = xOf(m), wob = (x) => y + Math.sin(x * 0.021) * 7 + Math.sin(x * 0.053) * 4;
+    const rail = (a, b, w, s) => { c.beginPath(); for (let x = a; x <= b; x += 6) x === a ? c.moveTo(x, wob(x)) : c.lineTo(x, wob(x)); c.lineTo(b, wob(b)); c.lineWidth = w; c.strokeStyle = s; c.stroke(); };
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    rail(x0, x1, 20, '#cfd6de'); if (px > x0 + 4) rail(x0, px, 20, '#0099d8');
+    for (let i = 0; i <= 8; i++) {
+      const v = i * 2000, x = xOf(v), on = m >= v;
+      c.beginPath(); c.arc(x, wob(x), 15, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 7; c.strokeStyle = on ? '#0099d8' : '#aab4bf'; c.stroke();
+      c.fillStyle = on ? '#16202e' : '#8b96a3'; c.font = '800 21px ' + JP; c.textAlign = 'center';
+      c.fillText(i === 8 ? '終着駅' : LINES[i], x, y + 58 + (i % 2) * 30);
+      if (i % 2) { c.strokeStyle = '#c3ccd5'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y + 34); c.lineTo(x, y + 64); c.stroke(); }
+    }
+    for (const v of state.causeAt.slice(0, goal ? 99 : -1)) { const x = xOf(clamp(v, 0, GOAL_METERS)), q = wob(x) - 34; c.fillStyle = '#ff9d00'; c.beginPath(); c.moveTo(x, q - 20); c.lineTo(x + 13, q + 3); c.lineTo(x - 13, q + 3); c.fill(); c.fillStyle = '#fff'; c.font = '900 17px ' + NUM; c.fillText('!', x, q); }
+    if (!goal) {
+      for (const [w, s] of [[22, '#fff'], [11, col]]) { c.lineWidth = w; c.strokeStyle = s; c.beginPath(); c.moveTo(px - 17, wob(px) - 17); c.lineTo(px + 17, wob(px) + 17); c.moveTo(px + 17, wob(px) - 17); c.lineTo(px - 17, wob(px) + 17); c.stroke(); }
+      const bx = clamp(px, 170, 1030); c.fillStyle = col; drawRoundRect(c, bx - 124, 206, 248, 46, 8); c.fill(); c.beginPath(); c.moveTo(px - 10, 251); c.lineTo(px + 10, 251); c.lineTo(px, 266); c.fill();
+      c.fillStyle = '#fff'; c.font = '900 27px ' + JP; c.fillText(m.toLocaleString() + 'm で停止', bx, 239);
+    }
+    c.textAlign = 'left';
+    // 下の表
+    const cells = [['走った距離', m.toLocaleString() + 'm'], ['最高速度', Math.round(state.maxSpeed) + 'km/h'], ['落ちた回数', (state.causes.fall || 0) + '回'], ['倒したボス', state.bossesDefeated + ' / 3'], ['輪', state.superLoops + '回']];
+    cells.forEach(([k, v], i) => { const x = 44 + i * 168; c.fillStyle = '#fff'; c.fillRect(x, 456, 158, 104); c.strokeStyle = '#ccd3db'; c.lineWidth = 2; c.strokeRect(x, 456, 158, 104); c.fillStyle = '#5b6878'; c.font = '700 19px ' + JP; c.fillText(k, x + 14, 488); c.fillStyle = '#16202e'; fitText(c, v, x + 14, 536, 32, 900, JP, 132); });
+    c.fillStyle = '#16202e'; c.fillRect(890, 456, 266, 104); c.fillStyle = '#ffb000'; c.font = '900 62px ' + NUM; c.fillText(evalRes.rank, 908, 530); const rw = c.measureText(evalRes.rank).width;
+    c.fillStyle = '#fff'; c.textAlign = 'right'; fitText(c, state.score.toLocaleString() + '点', 1140, 524, 30, 900, JP, 218 - rw); c.textAlign = 'left';
+    c.fillStyle = '#16202e'; c.fillRect(0, 596, 1200, 79); c.fillStyle = '#cbd5e1'; c.font = '700 23px ' + JP; c.fillText('△ 事故のあった所', 44, 644); c.textAlign = 'right'; c.fillText('線路は、手で描く。 ／ ひまかじり', 1156, 644);
+    return cv;
+  }
+
+  function finishGame() {
+    if (state.mode === 'RESULT') return;
+    state.mode = 'RESULT';
+    input.drawing = false;
+    Audio.setHum(0, false);
+    hudEl.style.display = 'none';
+
+    const evalRes = evaluateRun();
+    saveBest({ score: state.score, rank: evalRes.rank, maxSpeed: state.maxSpeed });
+    renderBestOnTitle();
+
+    const meters = clamp(Math.floor(state.train.wx / PX_PER_METER), 0, GOAL_METERS);
+    const rkBox = document.getElementById('res-rank-box');
+    rkBox.style.borderColor = evalRes.col;
+    rkBox.style.color = evalRes.col;
+    document.getElementById('res-rank').textContent = evalRes.rank;
+    document.getElementById('res-outcome').textContent = state.outcome;
+    document.getElementById('res-score').textContent = state.score.toLocaleString();
+    document.getElementById('res-epithet').textContent = evalRes.title;
+
+    document.getElementById('st-dist').textContent = `${meters.toLocaleString()}m / ST${state.stageIdx + 1}`;
+    document.getElementById('st-spd').textContent = `${Math.round(state.maxSpeed)} km/h`;
+    document.getElementById('st-combo').textContent = state.maxCombo;
+    document.getElementById('st-catch').textContent = state.justCatches;
+    document.getElementById('st-loops').textContent = state.superLoops;
+    document.getElementById('st-gim').textContent = `${state.gimmicksTriggered} / ${state.bossesDefeated}`;
+
+    const line = resultLine();
+    showShare(line, buildShareText(evalRes, line), renderShareCard(evalRes, line));
+    resultEl.style.display = 'flex';
+  }
+
+
+  // =========================================================
+  // 一時停止・もう一度・Xへの投稿
+  // =========================================================
+  let touchMode = !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+  const kRoot = document.documentElement;
+  kRoot.classList.toggle('touch', touchMode);
+  window.addEventListener('pointerdown', (e) => { touchMode = e.pointerType === 'touch'; kRoot.classList.toggle('touch', touchMode); }, true);
+  const kEl = (id) => document.getElementById(id);
+  let paused = false, resultAt = -1e9, resText = '', resBlob = null;
+  function pauseGame() {
+    if (paused || !(state.mode === 'PLAYING')) return;
+    paused = true;
+    if (input.drawing) finalizeStroke(false);
+    if (Audio.ctx) Audio.ctx.suspend().catch(() => {});
+    kEl('k-pause').classList.add('on');
+  }
+  function resumeGame() {
+    if (!paused) return;
+    paused = false;
+    kEl('k-pause').classList.remove('on');
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    Audio.init();
+  }
+  function restartGame() {
+    paused = false;
+    kEl('k-pause').classList.remove('on');
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    Audio.init();
+    startGame();
+  }
+  // 結果が出た直後の押し間違いを防ぐ（0.5秒は受けつけない）
+  function retryGame() { if (performance.now() - resultAt >= 500) restartGame(); }
+  kEl('k-pause-btn').addEventListener('click', pauseGame);
+  kEl('k-resume').addEventListener('click', resumeGame);
+  kEl('k-restart').addEventListener('click', restartGame);
+  window.addEventListener('blur', pauseGame);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (paused) resumeGame(); else pauseGame(); }
+    else if (e.code === 'KeyR' && (state.mode === 'RESULT')) retryGame();
+  });
+
+  const PASTE = /Mac/.test(navigator.platform || '') ? '⌘V' : 'Ctrl + V';
+  const IMG_NAME = 'rail_sketch_express.png';
+  function showShare(line, text, canvas) {
+    resultAt = performance.now();
+    resText = text;
+    kEl('k-line').textContent = line;
+    kEl('k-note').textContent = touchMode ? '' : '投稿すると画像もコピーされます。投稿画面で ' + PASTE + ' を押すと付きます。';
+    resBlob = null;
+    const img = kEl('k-img');
+    try { canvas.toBlob((b) => { resBlob = b; if (img.src) URL.revokeObjectURL(img.src); if (b) img.src = URL.createObjectURL(b); }, 'image/png'); } catch (e) {}
+  }
+  // 文字を幅に収める／2行までに折る
+  function fitText(g, t, x, y, size, weight, fam, max) { do { g.font = weight + ' ' + size + 'px ' + fam; size -= 1; } while (g.measureText(t).width > max && size > 12); g.fillText(t, x, y); }
+  function wrapText(g, t, x, y, max, lh, rows) {
+    const out = []; let cur = '';
+    for (const ch of t) { if (g.measureText(cur + ch).width > max && !'、。」'.includes(ch)) { out.push(cur); cur = ''; } cur += ch; }
+    if (cur) out.push(cur);
+    out.slice(0, rows).forEach((s, i) => g.fillText(s, x, y + i * lh));
+    return Math.min(rows, out.length);
+  }
+  async function copyImage() {
+    try {
+      if (!resBlob || !navigator.clipboard || !navigator.clipboard.write || !window.ClipboardItem) return false;
+      const p = navigator.clipboard.write([new ClipboardItem({ 'image/png': resBlob })]).then(() => true, () => false);
+      return await Promise.race([p, new Promise((r) => setTimeout(() => r(false), 1500))]);
+    } catch (e) { return false; }
+  }
+  let posting = false;
+  kEl('k-x').addEventListener('click', async () => {
+    if (posting) return;
+    posting = true;
+    try {
+      if (touchMode && resBlob && navigator.canShare && navigator.share) {
+        const files = [new File([resBlob], IMG_NAME, { type: 'image/png' })];
+        let can = false;
+        try { can = navigator.canShare({ files }); } catch (e) {}
+        if (can) {
+          try { await navigator.share({ files, text: resText }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+        }
+      }
+      if (!touchMode) {
+        const ok = await copyImage();
+        kEl('k-note').textContent = ok ? '画像をコピーしました。投稿画面で ' + PASTE + ' を押すと付きます。' : '画像を付けるときは「画像を保存」から選んでください。';
+      }
+      window.open('https://x.com/intent/post?text=' + encodeURIComponent(resText), '_blank', 'noopener,noreferrer');
+    } finally { posting = false; }
+  });
+  kEl('k-copy').addEventListener('click', async () => {
+    let ok = false;
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = resText; ta.readOnly = true; ta.style.cssText = 'position:fixed;opacity:0;user-select:text;-webkit-user-select:text';
+      document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove();
+    } catch (e) {}
+    if (!ok && navigator.clipboard && navigator.clipboard.writeText) ok = await navigator.clipboard.writeText(resText).then(() => true, () => false);
+    kEl('k-note').textContent = ok ? '結果の文をコピーしました。' : 'コピーできませんでした。';
+  });
+  kEl('k-save').addEventListener('click', () => {
+    if (!resBlob) { kEl('k-note').textContent = '画像を作れませんでした。'; return; }
+    const a = document.createElement('a'), u = URL.createObjectURL(resBlob);
+    a.href = u; a.download = IMG_NAME; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+    kEl('k-note').textContent = '画像を保存しました。';
+  });
+
+  // =========================================================
+  // 13. MAIN LOOP
+  // =========================================================
+  let lastTs = performance.now();
+
+  function tick(ts) {
+    requestAnimationFrame(tick);
+    syncCanvasSize();
+    const rawDt = Math.min(Math.max((ts - lastTs) / 1000, 0.001), 0.05);
+    lastTs = ts;
+
+    if (state.mode === 'TITLE') {
+      state.time += rawDt;
+      state.train.wx += 240 * rawDt;
+      state.camX = state.train.wx - W * 0.28;
+      if (state.train.wx > 860) state.train.wx = 180;
+      const hist = state.train.history;
+      if (hist.length === 0 || dist(hist[0].x, hist[0].y, state.train.wx, state.train.wy) >= 5) {
+        hist.unshift({ x: state.train.wx, y: state.train.wy, a: 0 });
+        if (hist.length > 75) hist.pop();
+      }
+      render();
+      return;
+    }
+
+    if (paused) { render(); return; }
+
+    if (state.mode === 'RESULT') {
+      state.shake = Math.max(0, state.shake - rawDt * 42);
+      updateEffects(rawDt);
+      render();
+      return;
+    }
+
+    if (state.hitstop > 0) {
+      state.hitstop -= rawDt;
+      render();
+      return;
+    }
+
+    const dt = rawDt;
+    state.time += dt;
+    if (state.invuln > 0) state.invuln = Math.max(0, state.invuln - dt);
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 42);
+    if (state.combo > 0) {
+      state.comboTimer -= dt;
+      if (state.comboTimer <= 0) state.combo = 0;
+    }
+
+    state.speedSampleAcc += dt;
+    if (state.train.speedKmh > state.speedSampleMax) state.speedSampleMax = state.train.speedKmh;
+    if (state.speedSampleAcc >= 3) {
+      state.speedHistory.push(state.speedSampleMax);
+      state.speedSampleAcc = 0;
+      state.speedSampleMax = BASE_SPEED;
+    }
+
+    generateWorldAhead();
+    updateTrain(dt, false);
+    updateWorldAndCombat(dt);
+    updateEffects(dt);
+    Audio.setHum(state.train.speedKmh, state.train.onRail);
+    updateHUD();
+    render();
+  }
+
+  window.onload = () => {
+    syncCanvasSize();
+    lastTs = performance.now();
+    requestAnimationFrame(tick);
+  };
+})();
+</script>
+<!-- goatcounter --><script>(function (code, name, host) { if (location.hostname !== host) return; var w = window, d = document, s = d.createElement('script'); w.goatcounter = { path: function () { return location.pathname.replace(/index\.html$/, ''); } }; s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.setAttribute('data-goatcounter', 'https://' + code + '.goatcounter.com/count'); d.head.appendChild(s); if (!name) return; var sec = 0, tm = 0, ev = ['pointerdown', 'keydown', 'touchstart']; var go = function () { if (tm) return; ev.forEach(function (e) { w.removeEventListener(e, go, true); }); tm = setInterval(function () { if (d.visibilityState !== 'visible' || ++sec < 15) return; clearInterval(tm); try { if (w.goatcounter.count) w.goatcounter.count({ path: 'play/' + name, title: 'プレイ：' + d.title, event: true }); } catch (e) { } }, 1000); }; ev.forEach(function (e) { w.addEventListener(e, go, { capture: true, passive: true }); }); })("usami-ayano","short-rail-sketch-express","usami-ayano.github.io")</script><!-- /goatcounter -->
+</body>
+</html>

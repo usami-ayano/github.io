@@ -1,0 +1,3223 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SKIP BREAK // 水切り100km</title>
+<meta name="description" content="川辺で投げた石を、水切りで100km先まで飛ばすアクション。水にふれる瞬間に押すと、川から海、氷の海、土星へとはねていく。ブラウザですぐ遊べます（PC・スマホ）。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SKIP BREAK">
+<meta property="og:description" content="川辺で投げた石を、水切りで100km先まで飛ばすアクション。水にふれる瞬間に押すと、川から海、氷の海、土星へとはねていく。ブラウザですぐ遊べます（PC・スマホ）。">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://usami-ayano.github.io/github.io/short/skip-break/">
+<link rel="canonical" href="https://usami-ayano.github.io/github.io/short/skip-break/">
+<meta property="og:image" content="https://usami-ayano.github.io/github.io/short/skip-break/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SKIP BREAKの画面">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="favicon.png">
+<script>
+// 投稿文に付けるURL。公開先が決まっていなければ、いま開いているページのURLを使う
+function shareTail() {
+  const h = location.hostname, open = /^https?:$/.test(location.protocol) && h.includes('.') && !/^[\d.]+$/.test(h) && !h.startsWith('[') && !/\.(local|localhost|test|internal|lan)$/.test(h);
+  const url = "https://usami-ayano.github.io/github.io/short/skip-break/" || (open ? location.origin + location.pathname.replace(/index\.html$/, '') : '');
+  return url ? '\n' + url : '';
+}
+</script>
+<style>
+  :root {
+    --bg: #050912;
+    --panel: rgba(7, 12, 24, 0.88);
+    --border: rgba(255, 255, 255, 0.16);
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+    --pink: #f43f5e;
+    --mint: #34d399;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Segoe UI", Roboto, sans-serif;
+  }
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  /* Compact, Uncluttered HUD */
+  #hud {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    padding: 10px 14px;
+    pointer-events: none;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 10;
+  }
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .hud-card {
+    background: rgba(5, 10, 20, 0.62);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 12px;
+    padding: 7px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .hud-dist {
+    font-size: clamp(20px, 3.8vw, 28px);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.05;
+  }
+  .hud-sub {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    align-items: center;
+  }
+  .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .wind-badge {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    background: rgba(5, 10, 20, 0.65);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(125, 211, 252, 0.35);
+    border-radius: 10px;
+    padding: 6px 9px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #bae6fd;
+  }
+  .wind-badge.show { display: flex; }
+  .spin-wrap {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(5, 10, 20, 0.65);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 10px;
+    padding: 6px 9px;
+  }
+  .spin-label {
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--muted);
+    margin-right: 1px;
+  }
+  .spin-orb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.06);
+    transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
+  }
+  .spin-orb.active {
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    border-color: #e0f2fe;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.85);
+    transform: scale(1.06);
+  }
+  .icon-btn {
+    pointer-events: auto;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(5, 10, 20, 0.72);
+    color: var(--text);
+    font-size: 15px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn:hover { background: rgba(30, 41, 59, 0.92); }
+
+  /* Progress & Sonic Bar */
+  .bars-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 480px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .route-marks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    font-weight: 800;
+    color: rgba(255,255,255,0.88);
+    text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+    padding: 0 2px;
+  }
+  .route-bar {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(5, 10, 20, 0.68);
+    border: 1px solid rgba(255,255,255,0.15);
+    overflow: hidden;
+  }
+  .route-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #f97316, #0ea5e9, #67e8f9, #f43f5e, #c084fc);
+    border-radius: 999px;
+    transition: width 0.08s linear;
+  }
+  .sonic-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sonic-tag {
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    white-space: nowrap;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+  }
+  .sonic-bar {
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(5, 10, 20, 0.68);
+    border: 1px solid rgba(255,255,255,0.14);
+    overflow: hidden;
+  }
+  .sonic-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #fbbf24, #f43f5e);
+    transition: width 0.08s linear;
+  }
+  .sonic-fill.burst {
+    background: linear-gradient(90deg, #38bdf8, #f472b6, #fde047);
+  }
+
+  /* Overlays */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 20;
+    background: radial-gradient(circle at center, rgba(6,11,22,0.45), rgba(3,6,14,0.86));
+    backdrop-filter: blur(4px);
+    overflow-y: auto;
+  }
+  .overlay.hidden { display: none; }
+
+  .modal {
+    width: 100%;
+    max-width: 540px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 22px 22px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+    text-align: center;
+    max-height: 94vh;
+    overflow-y: auto;
+  }
+  .badge-top {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #7dd3fc;
+    margin-bottom: 8px;
+  }
+  h1.title {
+    margin: 0;
+    font-size: clamp(32px, 8vw, 48px);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: 0.08em;
+    word-break: keep-all;
+    background: linear-gradient(135deg, #ffffff 10%, #7dd3fc 55%, #fde047 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle {
+    margin: 8px 0 16px;
+    font-size: 12.5px;
+    color: #cbd5e1;
+    line-height: 1.55;
+  }
+  .howto-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+    text-align: left;
+  }
+  .howto-item {
+    background: rgba(255,255,255,0.045);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 9px 11px;
+  }
+  .howto-item b {
+    display: block;
+    font-size: 11.5px;
+    color: #7dd3fc;
+    margin-bottom: 3px;
+  }
+  .howto-item span {
+    font-size: 11px;
+    color: #cbd5e1;
+    line-height: 1.4;
+    display: block;
+  }
+  .best-pill {
+    font-size: 12px;
+    color: var(--gold);
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+  .btn-primary {
+    width: 100%;
+    padding: 14px 20px;
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: #050d1a;
+    background: linear-gradient(135deg, #38bdf8, #fde047);
+    box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+    cursor: pointer;
+    transition: transform 0.12s, filter 0.15s;
+  }
+  .btn-primary:hover { filter: brightness(1.06); }
+  .btn-primary:active { transform: scale(0.97); }
+
+  /* Result modal */
+  .result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .result-status {
+    font-size: 11.5px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(244, 63, 94, 0.18);
+    color: #fda4af;
+    border: 1px solid rgba(244, 63, 94, 0.4);
+  }
+  .result-status.clear {
+    background: rgba(52, 211, 153, 0.18);
+    color: #6ee7b7;
+    border-color: rgba(52, 211, 153, 0.5);
+  }
+  .result-rank {
+    font-size: 26px;
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 0 14px rgba(251, 191, 36, 0.5);
+  }
+  .card-preview {
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.18);
+    display: block;
+    margin: 0 auto 12px;
+    background: #040710;
+  }
+  .share-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .btn-x {
+    grid-column: span 2;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: #000000;
+    color: #ffffff;
+    font-size: 14.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn-x:hover { background: #18181b; }
+  .btn-x:active { transform: scale(0.98); }
+  .btn-sub {
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.07);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn-sub:hover { background: rgba(255,255,255,0.14); }
+  .btn-sub:active { transform: scale(0.97); }
+  @media (max-width: 520px) {
+    .howto-grid { grid-template-columns: 1fr; }
+    .modal { padding: 16px 14px; }
+    .hud-card { padding: 6px 9px; }
+    .spin-label { display: none; }
+  }
+
+  :root { --k-bg: #0a1426; --k-fg: #f1f7ff; --k-ac: #fbbf24; --k-on: #1a1000; --k-line: rgba(125,211,252,.34); }
+  .touch .k-only { display: none !important; }
+  html:not(.touch) .t-only { display: none !important; }
+  #k-pause { position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center; background: rgba(2, 6, 16, 0.66); }
+  #k-pause.on { display: flex; }
+  #k-pause > div { width: min(320px, 86vw); padding: 24px 22px; text-align: center; border-radius: 16px; background: var(--k-bg); color: var(--k-fg); border: 1px solid var(--k-line); }
+  #k-pause b { display: block; font-size: 24px; margin-bottom: 14px; letter-spacing: 0.06em; }
+  #k-pause button { display: block; width: 100%; min-height: 46px; margin-top: 10px; border-radius: 10px; border: 1px solid var(--k-line); background: transparent; color: var(--k-fg); font-family: inherit; font-size: 15px; font-weight: 800; line-height: 1.2; cursor: pointer; }
+  #k-pause #k-resume { background: var(--k-ac); color: var(--k-on); border-color: transparent; }
+  #k-pause-btn { pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  #k-pause-btn i { width: 4px; height: 14px; background: currentColor; }
+  .k-act { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }
+  .k-act button { min-height: 44px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--k-line); background: transparent; color: var(--k-fg); font-family: inherit; font-size: 14px; font-weight: 800; line-height: 1.2; cursor: pointer; }
+  .k-act .k-x { background: var(--k-fg); color: var(--k-bg); border-color: transparent; }
+  .k-act .k-go { background: var(--k-ac); color: var(--k-on); border-color: transparent; }
+  .k-act button:active { transform: translateY(1px); }
+  #k-note { min-height: 17px; margin: 8px 0; font-size: 12px; line-height: 1.45; color: var(--k-fg); opacity: 0.8; text-align: center; }
+  #k-line { margin: 4px 0 8px; font-size: 16px; font-weight: 800; line-height: 1.5; color: var(--k-fg); text-align: center; }
+  #k-img { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; border: 1px solid var(--k-line); }
+
+  .modal { max-height: 96dvh; }
+  #k-line { text-align: left; font-size: 17px; }
+  #k-pause-btn i { height: 13px; }
+  .howto-item span strong { color: #fde047; }
+  .res-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .res-nums div { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 7px 4px; font-size: 11px; color: #a9b8cc; }
+  .res-nums b { display: block; font-size: 16px; color: #fff; font-variant-numeric: tabular-nums; margin-top: 2px; white-space: nowrap; }
+  @media (max-width: 520px) {
+    #hud { padding: 7px 8px; } .hud-card { backdrop-filter: none; min-width: 0; } .hud-sub { gap: 2px 8px; font-size: 10px; }
+    .hud-right { gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 58%; } .wind-badge { order: 9; } .icon-btn { width: 36px; height: 34px; }
+    .spin-orb { width: 12px; height: 12px; } .overlay { padding: 8px; } .badge-top { margin-bottom: 5px; } .subtitle { margin: 6px 0 10px; font-size: 12px; } .howto-grid { gap: 5px; margin-bottom: 9px; } .howto-item { padding: 6px 10px; } .best-pill { margin-bottom: 9px; }
+    .res-nums { gap: 4px; } .res-nums b { font-size: 14px; }
+  }
+  @media (max-height: 520px) {
+    #hud { padding: 5px 9px; gap: 3px; } .hud-card { padding: 4px 10px; } .hud-dist { font-size: 19px; } .bars-wrap { max-width: 300px; margin-top: -40px; gap: 2px; } .sonic-row { gap: 6px; }
+    .overlay { padding: 6px; } .modal { max-width: 720px; padding: 10px 14px; } .badge-top { display: none; } h1.title { font-size: 27px; } .subtitle { margin: 3px 0 7px; line-height: 1.4; } .subtitle br { display: none; }
+    .howto-grid { grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 7px; } .howto-item { padding: 6px 10px; } .best-pill { margin-bottom: 7px; } .btn-primary { padding: 10px; } .result-header { margin-bottom: 3px; } .k-act { margin-top: 7px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-top">
+    <div class="hud-card">
+      <div class="hud-dist"><span id="hudDist">0</span><span style="font-size:0.5em;opacity:0.75;margin-left:3px;">m</span></div>
+      <div class="hud-sub">
+        <span id="hudSpeed">0 km/h</span>
+        <span id="hudSkips">0 SKIP</span>
+        <span id="hudCombo" style="color:#fde047;"></span>
+        <span id="hudGraze" style="color:#34d399;"></span>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="wind-badge" id="windBadge">
+        <span id="windArrow">→</span>
+        <span id="windVal">0 m/s</span>
+      </div>
+      <div class="spin-wrap" title="回転の残り。ぶつかると1つ減り、0で沈む">
+        <span class="spin-label">回転</span>
+        <div class="spin-orb active" id="orb0"></div>
+        <div class="spin-orb active" id="orb1"></div>
+        <div class="spin-orb active" id="orb2"></div>
+      </div>
+      <button id="k-pause-btn" class="icon-btn" type="button" title="一時停止 (P)" aria-label="一時停止"><i></i><i></i></button>
+      <button class="icon-btn" id="btnMute" title="消音">🔊</button>
+    </div>
+  </div>
+
+  <div class="bars-wrap">
+    <div class="route-marks">
+      <span id="areaNameLabel">第1区　夕暮れの渓谷・大河</span>
+      <span id="gateDistLabel">関門まで 10,000m</span>
+    </div>
+    <div class="route-bar">
+      <div class="route-fill" id="routeFill"></div>
+    </div>
+    <div class="sonic-row">
+      <span class="sonic-tag" id="sonicTag">音速ゲージ 0%</span>
+      <div class="sonic-bar">
+        <div class="sonic-fill" id="sonicFill"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Title Overlay -->
+<div id="titleOverlay" class="overlay">
+  <div class="modal">
+    <div class="badge-top">水切り 100km</div>
+    <h1 class="title">SKIP BREAK</h1>
+    <p class="subtitle">
+      川辺で投げた石を、沈ませずにはね続ける。<br>
+      海を越え、雲を越え、100km先の土星の輪まで。
+    </p>
+    <div class="howto-grid">
+      <div class="howto-item">
+        <b>1　水にふれる瞬間に押す</b>
+        <span>石が水面の輪に重なった時に<strong class="k-only">クリックかスペース</strong><strong class="t-only">タップ</strong>。合うと加速、外すと遅くなる。<strong>連打は効かない</strong>。</span>
+      </div>
+      <div class="howto-item">
+        <b>2　左右によける</b>
+        <span><strong class="k-only">マウスか A・D</strong><strong class="t-only">指を左右に動かす</strong>。岩や船のすぐ横を抜けると、もっと加速する。</span>
+      </div>
+      <div class="howto-item">
+        <b>3　長押しで急降下</b>
+        <span>落ちながら岩を砕ける。水面ぎりぎりで離しても、ぴったりの判定になる。</span>
+      </div>
+      <div class="howto-item">
+        <b>4　関門は、光る所へ突っこむ</b>
+        <span>10km〜30kmごとに壁がある。<strong>光る弱点</strong>に速く当たると砕ける。外すと回転が減り、<strong>0で沈む</strong>。</span>
+      </div>
+    </div>
+    <div class="best-pill" id="bestRecordPill">自己ベスト まだなし</div>
+    <button class="btn-primary" id="btnStart">石を投げる</button>
+  </div>
+</div>
+
+<!-- Result Overlay -->
+<div id="resultOverlay" class="overlay hidden">
+  <div class="modal">
+    <div class="result-header">
+      <span class="result-status" id="resStatus">水没</span>
+      <span class="result-rank" id="resRank">ランク S</span>
+    </div>
+    <div id="k-line"></div>
+    <div class="res-nums"><div>距離<b id="rn-dist"></b></div><div>はねた数<b id="rn-skips"></b></div><div>最高速度<b id="rn-speed"></b></div><div>点<b id="rn-score"></b></div></div>
+    <div class="k-act">
+        <button id="k-x" class="k-x" type="button">𝕏 に投稿</button>
+        <button id="btnRetry" class="k-go" type="button">もう一度<span class="k-only"> (R)</span></button>
+        <button id="k-copy" type="button">結果をコピー</button>
+        <button id="k-save" type="button">画像を保存</button>
+      </div>
+      <div id="k-note"></div>
+      <img id="k-img" alt="結果の画像">
+  </div>
+</div>
+
+<div id="k-pause"><div><b>一時停止中</b><button id="k-resume" type="button">つづける<span class="k-only"> (P)</span></button><button id="k-restart" type="button">最初から</button></div></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. WORLD & STAGE CONFIGURATION (100,000m = ~4.5 to 5 min)
+     ========================================================= */
+  const GOAL_DIST = 100000;
+  const CHANNEL_HALF = 28; // Playable corridor width in world meters (-28m to +28m)
+  const STONE_Z = 16.5;    // Stone depth ahead of camera (places stone slightly below screen center)
+  const MAX_DRAW_Z = 440;  // Horizon draw distance (m)
+
+  const STAGES = [
+    {
+      id: 0, name: '夕暮れの渓谷・大河', short: '渓谷大河',
+      start: 0, end: 10000,
+      skyTop: '#0f172a', skyMid: '#7c2d12', skyBot: '#ea580c',
+      waterFar: '#274c6b', waterMid: '#0e4d64', waterNear: '#062636',
+      caustic: '#5eead4', foam: '#fde6c4',
+      bankColor: '#1e1b2e', sunColor: '#fef08a', sunGlow: '#fb923c', sunX: 0.78,
+      waveAmp: 0.34, waveFreqZ: 0.058, waveFreqX: 0.085,
+      baseSpeed: 165, maxSpeed: 270, gateReqSpeed: 195, windMax: 0,
+      gateName: '巨大アーチダム水門', gateColor: '#94a3b8',
+      hazards: ['boulder', 'pillar', 'log'],
+      targets: ['buoy', 'orb']
+    },
+    {
+      id: 1, name: '荒波の太平洋', short: '太平洋',
+      start: 10000, end: 25000,
+      skyTop: '#0369a1', skyMid: '#0284c7', skyBot: '#7dd3fc',
+      waterFar: '#0284c7', waterMid: '#0369a1', waterNear: '#062c47',
+      caustic: '#7dd3fc', foam: '#f0f9ff',
+      bankColor: '#0c4a6e', sunColor: '#ffffff', sunGlow: '#bae6fd', sunX: 0.22,
+      waveAmp: 0.76, waveFreqZ: 0.072, waveFreqX: 0.11,
+      baseSpeed: 250, maxSpeed: 375, gateReqSpeed: 280, windMax: 7,
+      gateName: '超弩級コンテナ要塞船', gateColor: '#dc2626',
+      hazards: ['ship', 'rock', 'whirlpool'],
+      targets: ['buoy', 'crate']
+    },
+    {
+      id: 2, name: '極北の氷海', short: '氷海',
+      start: 25000, end: 45000,
+      skyTop: '#020617', skyMid: '#134e4a', skyBot: '#2dd4bf',
+      waterFar: '#164e63', waterMid: '#0e7490', waterNear: '#042f3d',
+      caustic: '#67e8f9', foam: '#ecfeff',
+      bankColor: '#cbd5e1', sunColor: '#e0f2fe', sunGlow: '#5eead4', sunX: 0.80,
+      waveAmp: 0.56, waveFreqZ: 0.078, waveFreqX: 0.12,
+      baseSpeed: 340, maxSpeed: 490, gateReqSpeed: 375, windMax: 11,
+      gateName: '絶対零度・氷河ウォール', gateColor: '#a5f3fc',
+      hazards: ['iceberg', 'floe', 'pillar'],
+      targets: ['crystal', 'orb']
+    },
+    {
+      id: 3, name: '成層圏の雷雲海', short: '雷雲海',
+      start: 45000, end: 70000,
+      skyTop: '#050816', skyMid: '#312e81', skyBot: '#be123c',
+      waterFar: '#4c1d95', waterMid: '#2e1065', waterNear: '#13082e',
+      caustic: '#c4b5fd', foam: '#fae8ff',
+      bankColor: '#3b0764', sunColor: '#fde68a', sunGlow: '#f43f5e', sunX: 0.20,
+      waveAmp: 0.80, waveFreqZ: 0.084, waveFreqX: 0.14,
+      baseSpeed: 440, maxSpeed: 620, gateReqSpeed: 475, windMax: 15,
+      gateName: '超高圧サンダーモノリス', gateColor: '#fbbf24',
+      hazards: ['thunder', 'drone', 'rock'],
+      targets: ['orb', 'crystal']
+    },
+    {
+      id: 4, name: '土星の氷環（宇宙）', short: '土星氷環',
+      start: 70000, end: 100000,
+      skyTop: '#01030b', skyMid: '#0f172a', skyBot: '#3b0764',
+      waterFar: '#312e81', waterMid: '#1e1b4b', waterNear: '#08081c',
+      caustic: '#a5b4fc', foam: '#e0e7ff',
+      bankColor: '#6366f1', sunColor: '#f5d0fe', sunGlow: '#c084fc', sunX: 0.76,
+      waveAmp: 0.62, waveFreqZ: 0.09, waveFreqX: 0.15,
+      baseSpeed: 540, maxSpeed: 790, gateReqSpeed: 575, windMax: 18,
+      gateName: '銀河境界・最終モノリス', gateColor: '#e879f9',
+      hazards: ['meteor', 'satellite', 'thunder'],
+      targets: ['starshard', 'crystal']
+    }
+  ];
+
+  const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0];
+
+  /* =========================================================
+     2. WEB AUDIO PROCEDURAL SOUND ENGINE (Zero external files)
+     ========================================================= */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.noiseBuf = null;
+    }
+    init() {
+      try {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+          this.out = this.ctx.createDynamicsCompressor(); this.out.threshold.value = -16; this.out.knee.value = 14; this.out.ratio.value = 10; this.out.attack.value = 0.002; this.out.release.value = 0.18; this.out.connect(this.ctx.destination);
+          const len = Math.floor(this.ctx.sampleRate * 0.5);
+          this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = this.noiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      } catch (_) {}
+    }
+    toggleMute() {
+      this.muted = !this.muted;
+      return this.muted;
+    }
+    playThrow() {
+      if (this.muted || !this.ctx || !this.noiseBuf) return;
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.setValueAtTime(520, now);
+      filt.frequency.exponentialRampToValueAtTime(2600, now + 0.16);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.01, now);
+      gain.gain.linearRampToValueAtTime(0.22, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      src.connect(filt).connect(gain).connect(this.out);
+      src.start(now);
+      src.stop(now + 0.24);
+    }
+    playSkip(quality, combo) {
+      if (this.muted || !this.ctx || !this.noiseBuf) return;
+      const now = this.ctx.currentTime;
+      // Crisp water slap burst
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      const nf = this.ctx.createBiquadFilter();
+      nf.type = 'highpass';
+      nf.frequency.setValueAtTime(quality === 'NORMAL' ? 950 : 1650, now);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(quality === 'GODLY' ? 0.26 : quality === 'PERFECT' ? 0.19 : 0.12, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      n.connect(nf).connect(ng).connect(this.out);
+      n.start(now);
+      n.stop(now + 0.1);
+
+      // Rising pentatonic chime
+      const idx = Math.min(PENTATONIC.length - 1, Math.max(0, combo % PENTATONIC.length));
+      const oct = Math.min(2, Math.floor(combo / PENTATONIC.length));
+      const freq = quality === 'NORMAL' ? 235 : PENTATONIC[idx] * (1 + oct * 0.1);
+
+      const osc = this.ctx.createOscillator();
+      osc.type = quality === 'GODLY' ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq * 0.72, now);
+      osc.frequency.exponentialRampToValueAtTime(freq, now + 0.045);
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(quality === 'GODLY' ? 0.26 : quality === 'PERFECT' ? 0.19 : 0.12, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + (quality === 'GODLY' ? 0.28 : 0.18));
+      osc.connect(g).connect(this.out);
+      osc.start(now);
+      osc.stop(now + 0.3);
+
+      if (quality === 'GODLY') {
+        const osc2 = this.ctx.createOscillator();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 1.5, now);
+        const g2 = this.ctx.createGain();
+        g2.gain.setValueAtTime(0.14, now);
+        g2.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc2.connect(g2).connect(this.out);
+        osc2.start(now);
+        osc2.stop(now + 0.36);
+      }
+    }
+    playGraze() {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(980, now);
+      osc.frequency.exponentialRampToValueAtTime(2200, now + 0.09);
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.setValueAtTime(1700, now);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.connect(filt).connect(g).connect(this.out);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    }
+    playCrush(heavy = false) {
+      if (this.muted || !this.ctx || !this.noiseBuf) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(heavy ? 185 : 340, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + (heavy ? 0.32 : 0.15));
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(heavy ? 0.28 : 0.17, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.34 : 0.16));
+      osc.connect(g).connect(this.out);
+      osc.start(now);
+      osc.stop(now + (heavy ? 0.36 : 0.18));
+
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      const nf = this.ctx.createBiquadFilter();
+      nf.type = 'lowpass';
+      nf.frequency.setValueAtTime(heavy ? 1900 : 2800, now);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(heavy ? 0.3 : 0.16, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.28 : 0.12));
+      n.connect(nf).connect(ng).connect(this.out);
+      n.start(now);
+      n.stop(now + 0.3);
+    }
+    playSonicBurst() {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      [261.63, 329.63, 392.0, 523.25].forEach((f, i) => {
+        const o = this.ctx.createOscillator();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, now + i * 0.032);
+        o.frequency.exponentialRampToValueAtTime(f * 2, now + 0.34 + i * 0.032);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.12, now + i * 0.032);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.44 + i * 0.032);
+        o.connect(g).connect(this.out);
+        o.start(now + i * 0.032);
+        o.stop(now + 0.48 + i * 0.032);
+      });
+    }
+    playHitDamage() {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      o.type = 'square';
+      o.frequency.setValueAtTime(145, now);
+      o.frequency.exponentialRampToValueAtTime(46, now + 0.26);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.24, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      o.connect(g).connect(this.out);
+      o.start(now);
+      o.stop(now + 0.3);
+    }
+    playSplashSink() {
+      if (this.muted || !this.ctx || !this.noiseBuf) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(340, now);
+      o.frequency.exponentialRampToValueAtTime(82, now + 0.42);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.24, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      o.connect(g).connect(this.out);
+      o.start(now);
+      o.stop(now + 0.48);
+
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      const nf = this.ctx.createBiquadFilter();
+      nf.type = 'lowpass';
+      nf.frequency.setValueAtTime(850, now);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.24, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      n.connect(nf).connect(ng).connect(this.out);
+      n.start(now);
+      n.stop(now + 0.38);
+    }
+    playClearFanfare() {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => {
+        const o = this.ctx.createOscillator();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, now + i * 0.075);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.15, now + i * 0.075);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.075 + 0.65);
+        o.connect(g).connect(this.out);
+        o.start(now + i * 0.075);
+        o.stop(now + i * 0.075 + 0.7);
+      });
+    }
+  }
+  const sfx = new SoundEngine();
+
+  /* =========================================================
+     3. DOM & CANVAS SETUP
+     ========================================================= */
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const hud = document.getElementById('hud');
+  const hudDist = document.getElementById('hudDist');
+  const hudSpeed = document.getElementById('hudSpeed');
+  const hudSkips = document.getElementById('hudSkips');
+  const hudCombo = document.getElementById('hudCombo');
+  const hudGraze = document.getElementById('hudGraze');
+  const windBadge = document.getElementById('windBadge');
+  const windArrow = document.getElementById('windArrow');
+  const windVal = document.getElementById('windVal');
+  const routeFill = document.getElementById('routeFill');
+  const areaNameLabel = document.getElementById('areaNameLabel');
+  const gateDistLabel = document.getElementById('gateDistLabel');
+  const sonicTag = document.getElementById('sonicTag');
+  const sonicFill = document.getElementById('sonicFill');
+  const orbs = [document.getElementById('orb0'), document.getElementById('orb1'), document.getElementById('orb2')];
+
+  const titleOverlay = document.getElementById('titleOverlay');
+  const resultOverlay = document.getElementById('resultOverlay');
+  const bestRecordPill = document.getElementById('bestRecordPill');
+  const resStatus = document.getElementById('resStatus');
+  const resRank = document.getElementById('resRank');
+
+  let W = 0, H = 0, DPR = 1, horizonY = 100;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    // True perspective horizon computed from high-altitude camera pitch
+    horizonY = Math.floor(H * 0.5 - (H * 0.54) * Math.tan(0.638));
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* =========================================================
+     4. MATH, COLOR & CLIPBOARD UTILITIES
+     ========================================================= */
+  function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function hexToRgb(hex) {
+    const clean = hex.replace('#', '');
+    const n = parseInt(clean, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgbStrToHex(str) {
+    if (str.startsWith('#')) return str;
+    const m = str.match(/\d+/g);
+    if (!m || m.length < 3) return '#000000';
+    return '#' + m.slice(0, 3).map(v => clamp(parseInt(v, 10), 0, 255).toString(16).padStart(2, '0')).join('');
+  }
+  function lerpColor(colA, colB, t) {
+    const a = hexToRgb(rgbStrToHex(colA));
+    const b = hexToRgb(rgbStrToHex(colB));
+    const r = Math.round(lerp(a[0], b[0], t));
+    const g = Math.round(lerp(a[1], b[1], t));
+    const bl = Math.round(lerp(a[2], b[2], t));
+    return `rgb(${r},${g},${bl})`;
+  }
+  function colorToRgb(colStr) {
+    return hexToRgb(rgbStrToHex(colStr));
+  }
+  function waterHash(ix, iz) {
+    const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+    return n - Math.floor(n);
+  }
+  function formatNum(n) { return Math.floor(n).toLocaleString('ja-JP'); }
+
+  /* =========================================================
+     5. BEST RECORD STORAGE
+     ========================================================= */
+  const STORAGE_KEY = 'sonic_skip_3d_best_v2';
+  function loadBest() {
+    try {
+      const b = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      return b && Number.isFinite(b.score) && Number.isFinite(b.dist) && Number.isFinite(b.skips) && typeof b.rank === 'string' ? b : null;
+    } catch (_) { return null; }
+  }
+  function saveBest(rec) {
+    const prev = loadBest();
+    if (!prev || rec.score > prev.score) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ score: rec.score, dist: rec.dist, skips: rec.skips, rank: rec.rank })); } catch (_) {}
+    }
+    updateBestPill();
+  }
+  function updateBestPill() {
+    const b = loadBest();
+    if (b) {
+      bestRecordPill.textContent = `自己ベスト ${formatNum(b.dist)}m ／ ${b.skips}回 ／ ランク ${b.rank}`;
+    } else {
+      bestRecordPill.textContent = '自己ベスト まだなし';
+    }
+  }
+  updateBestPill();
+
+  /* =========================================================
+     6. 3D PERSPECTIVE CAMERA & WAVE FIELD
+     ========================================================= */
+  const cam = {
+    x: 0,
+    y: 22.0,       // High-altitude bird's-eye camera height (meters, ~53 deg look-down onto stone)
+    pitch: 0.638,  // Steep downward camera pitch (~36.5 degrees)
+    roll: 0,       // Subtle banking roll
+    fovScale: 1.0, // Expands smoothly at Mach / Sonic Burst
+    shake: 0
+  };
+
+  function getFocal() {
+    // Vertical-height based focal length so stone stays slightly below screen center on all aspect ratios
+    return (H * 0.54) / cam.fovScale;
+  }
+
+  let env = {
+    skyTop: STAGES[0].skyTop,
+    skyMid: STAGES[0].skyMid,
+    skyBot: STAGES[0].skyBot,
+    waterFar: STAGES[0].waterFar,
+    waterMid: STAGES[0].waterMid,
+    waterNear: STAGES[0].waterNear,
+    caustic: STAGES[0].caustic,
+    foam: STAGES[0].foam,
+    bankColor: STAGES[0].bankColor,
+    sunColor: STAGES[0].sunColor,
+    sunGlow: STAGES[0].sunGlow,
+    sunX: STAGES[0].sunX,
+    waveAmp: STAGES[0].waveAmp,
+    waveFreqZ: STAGES[0].waveFreqZ,
+    waveFreqX: STAGES[0].waveFreqX
+  };
+
+  // True 3D perspective projection from world (wx, wy, wz) to screen (x, y, scale, z)
+  function project(wx, wy, wz) {
+    if (wz <= 0.5) return null;
+    const rx = wx - cam.x;
+    const ry = wy - cam.y;
+    const rz = wz;
+
+    // Pitch rotation around X axis (looking downward)
+    const cosP = Math.cos(cam.pitch);
+    const sinP = Math.sin(cam.pitch);
+    const cy = ry * cosP + rz * sinP;
+    const cz = -ry * sinP + rz * cosP;
+    if (cz <= 0.5) return null;
+
+    // Subtle camera roll around Z axis
+    const cosR = Math.cos(cam.roll);
+    const sinR = Math.sin(cam.roll);
+    const tx = rx * cosR - cy * sinR;
+    const ty = rx * sinR + cy * cosR;
+
+    const focal = getFocal();
+    const scale = focal / cz;
+    return {
+      x: W * 0.5 + tx * scale,
+      y: H * 0.5 - ty * scale,
+      scale,
+      z: cz
+    };
+  }
+
+  /* =========================================================
+     7. GAME STATE & ENTITIES
+     ========================================================= */
+  let state = 'TITLE'; // TITLE | THROW | PLAYING | SINKING | CLEAR_FLY | RESULT
+  let time = 0;
+  let playElapsed = 0;
+  let worldZ = 0; // Visual scroll coordinate (meters)
+  let hitstop = 0;
+  let flashAlpha = 0;
+  let flashColor = '#ffffff';
+  let currentStageIdx = 0;
+  let windForce = 0;
+  let windTarget = 0;
+  let windTimer = 0;
+
+  const stone = {
+    dist: 0,
+    x: 0,
+    y: 4.5,
+    vx: 0,
+    vy: -2.0,
+    speed: 175,
+    maxSpeedReached: 175,
+    spin: 3,
+    spinAngle: 0,
+    bank: 0,
+    isHolding: false,
+    divePower: 0,
+    justBuffer: 0,
+    inSkim: false,
+    skimTimer: 0,
+    shockwaveTimer: 0,
+    invulnTimer: 0,
+    burstTimer: 0,
+    sonicGauge: 0,
+    machBoomDone: false
+  };
+
+  let stats = {
+    skips: 0,
+    godly: 0,
+    perfect: 0,
+    normal: 0,
+    combo: 0,
+    maxCombo: 0,
+    justHealCount: 0,
+    grazes: 0,
+    crushes: 0,
+    gatesBroken: 0,
+    damageTaken: 0,
+    score: 0,
+    cleared: false,
+    timeSec: 0
+  };
+
+  // Steering input state
+  const keys = { left: false, right: false };
+  let pointerSteerActive = false;
+  let steerId = null;        // 左右を動かしている指（2本目の指では動かさない）
+  let lastPress = -9;        // 最後に押した時刻
+  let lastHit = '';          // 最後にぶつかった物
+  let scoreFrac = 0;         // 点の端数
+  let envFrom = null, envT = 1; // 空と水の色の移り変わり
+  let pointerTargetX = 0;
+
+  let entities = [];  // obstacles, targets, whirlpools, gates
+  let ripples = [];   // 3D expanding water rings
+  let foamPatches = []; // 3D lingering whitewater foam puddles on the water
+  let wakePts = [];   // 3D V-shaped surface wake & aerial trail
+  let particles = []; // 3D water spray & debris
+  let popups = [];    // 2D screen-space floating callouts
+  let stars = [];
+  let clouds = [];
+  let spawnedGates = new Set();
+  let spawnAccumZ = 0;
+  let throwTimer = 0;
+  let sinkTimer = 0;
+  let clearTimer = 0;
+  let tutorialSkips = 0;
+  let sinkWhy = '';
+
+  // Populate backdrop stars & soft clouds
+  for (let i = 0; i < 85; i++) {
+    stars.push({
+      x: Math.random(),
+      y: Math.random() * 0.29,
+      r: Math.random() * 1.6 + 0.5,
+      tw: Math.random() * Math.PI * 2
+    });
+  }
+  for (let i = 0; i < 10; i++) {
+    clouds.push({
+      x: Math.random(),
+      y: 0.04 + Math.random() * 0.18,
+      w: 0.18 + Math.random() * 0.22,
+      h: 0.035 + Math.random() * 0.045,
+      spd: 0.004 + Math.random() * 0.008
+    });
+  }
+
+  function waveHeight(wx, wz) {
+    const zWorld = wz + worldZ;
+    const w1 = Math.sin(zWorld * env.waveFreqZ + wx * 0.038 - time * 2.8);
+    const w2 = Math.cos(wx * env.waveFreqX - zWorld * env.waveFreqZ * 0.62 - time * 1.9);
+    const w3 = Math.sin(wx * 0.068 + zWorld * 0.044 + time * 1.45) * 0.45;
+    return (w1 * 0.56 + w2 * 0.30 + w3 * 0.14) * env.waveAmp;
+  }
+
+  function getVisualSpeedZ() {
+    // High-speed arcade pacing that stays readable even above Mach 2
+    return 95 + Math.pow(Math.max(0, stone.speed), 0.82) * 1.15;
+  }
+
+  function getStageByDist(d) {
+    for (let i = STAGES.length - 1; i >= 0; i--) {
+      if (d >= STAGES[i].start) return i;
+    }
+    return 0;
+  }
+
+  /* =========================================================
+     8. GAME START / RESET
+     ========================================================= */
+  function startGame() {
+    sfx.init();
+    sfx.playThrow();
+
+    state = 'THROW';
+    throwTimer = 0.28;
+    playElapsed = 0;
+    worldZ = 0;
+    hitstop = 0;
+    flashAlpha = 0;
+    currentStageIdx = 0;
+    windForce = 0;
+    windTarget = 0;
+    windTimer = 4;
+    tutorialSkips = 0;
+    pointerSteerActive = false; pointerTargetX = 0;
+    lastPress = -9; lastHit = ''; sinkWhy = ''; scoreFrac = 0;
+    envFrom = null; envT = 1;
+
+    const s0 = STAGES[0];
+    env = {
+      skyTop: s0.skyTop, skyMid: s0.skyMid, skyBot: s0.skyBot,
+      waterFar: s0.waterFar, waterMid: s0.waterMid, waterNear: s0.waterNear,
+      caustic: s0.caustic, foam: s0.foam,
+      bankColor: s0.bankColor, sunColor: s0.sunColor, sunGlow: s0.sunGlow,
+      sunX: s0.sunX, waveAmp: s0.waveAmp, waveFreqZ: s0.waveFreqZ, waveFreqX: s0.waveFreqX
+    };
+
+    cam.x = 0;
+    cam.roll = 0;
+    cam.fovScale = 1.0;
+    cam.shake = 0;
+
+    stone.dist = 0;
+    stone.x = 0;
+    stone.y = 4.6;
+    stone.vx = 0;
+    stone.vy = -1.5;
+    stone.speed = 175;
+    stone.maxSpeedReached = 175;
+    stone.spin = 3;
+    stone.spinAngle = 0;
+    stone.bank = 0;
+    stone.isHolding = false;
+    stone.divePower = 0;
+    stone.justBuffer = 0;
+    stone.inSkim = false;
+    stone.skimTimer = 0;
+    stone.shockwaveTimer = 0;
+    stone.invulnTimer = 0;
+    stone.burstTimer = 0;
+    stone.sonicGauge = 0;
+    stone.machBoomDone = false;
+
+    stats = {
+      skips: 0, godly: 0, perfect: 0, normal: 0,
+      combo: 0, maxCombo: 0, justHealCount: 0,
+      grazes: 0, crushes: 0, gatesBroken: 0, damageTaken: 0,
+      score: 0, cleared: false, timeSec: 0
+    };
+
+    entities = [];
+    ripples = [];
+    foamPatches = [];
+    wakePts = [];
+    particles = [];
+    popups = [];
+    spawnedGates = new Set();
+    spawnAccumZ = 0;
+
+    titleOverlay.classList.add('hidden');
+    resultOverlay.classList.add('hidden');
+    hud.style.display = 'flex';
+    updateHUD();
+  }
+
+  /* =========================================================
+     9. INPUT HANDLING (Mouse, Touch & Keyboard)
+     ========================================================= */
+  function predictTimeToWater() {
+    const wy = waveHeight(stone.x, STONE_Z);
+    const h = stone.y - wy;
+    if (h <= 0) return 0;
+    const g = stone.isHolding ? 56 : 22;
+    const a = 0.5 * g;
+    const b = -stone.vy;
+    const c = -h;
+    const disc = b * b - 4 * a * c;
+    if (disc < 0) return 99;
+    return (-b + Math.sqrt(disc)) / (2 * a);
+  }
+
+  function screenXToWorldX(clientX) {
+    const norm = (clientX / Math.max(1, W)) * 2 - 1;
+    return clamp(norm * (CHANNEL_HALF * 1.12), -CHANNEL_HALF + 2, CHANNEL_HALF - 2);
+  }
+
+  // 連打しているだけで全部ぴったりになっていたので、前に押してから0.4秒たっていない分は受けつけない
+  function onActionDown() {
+    if (state !== 'PLAYING' || paused) return;
+    sfx.init();
+    const ok = time - lastPress >= 0.4;
+    lastPress = time;
+    stone.isHolding = true;
+    if (!ok) return;
+
+    if (stone.inSkim) {
+      executeSkip(stone.skimTimer >= 0.032 ? 'GODLY' : 'PERFECT');
+      return;
+    }
+    if (stone.vy < 2.2 && predictTimeToWater() <= 0.115) stone.justBuffer = 0.115;
+  }
+
+  function onActionUp() {
+    if (!stone.isHolding) return;
+    stone.isHolding = false;
+    // 急降下（長押し）から離した時だけ、離すのもタイミングになる
+    if (state !== 'PLAYING' || paused || time - lastPress < 0.16) return;
+
+    if (stone.inSkim) {
+      executeSkip(stone.divePower > 0.08 ? 'GODLY' : 'PERFECT');
+      return;
+    }
+    if (stone.vy < 2.6 && predictTimeToWater() <= 0.125) stone.justBuffer = 0.125;
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (paused || e.button > 0) return;
+    e.preventDefault();
+    if (steerId === null || e.pointerType !== 'touch') {
+      steerId = e.pointerId;
+      pointerSteerActive = true;
+      pointerTargetX = screenXToWorldX(e.clientX);
+    }
+    onActionDown();
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (paused || (state !== 'PLAYING' && state !== 'THROW')) return;
+    if (e.pointerType === 'touch' && e.pointerId !== steerId) return;
+    pointerSteerActive = true;
+    pointerTargetX = screenXToWorldX(e.clientX);
+  });
+  const pointerEnd = (e) => { if (e.pointerId === steerId) steerId = null; onActionUp(); };
+  window.addEventListener('pointerup', pointerEnd);
+  window.addEventListener('pointercancel', pointerEnd);
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const isAct = (e) => e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'KeyZ';
+  window.addEventListener('keydown', (e) => {
+    if (paused || e.ctrlKey || e.metaKey) return;
+    if (state === 'TITLE') { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); restartGame(); } return; }
+    if (state === 'RESULT') return;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') { keys.left = true; pointerSteerActive = false; }
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') { keys.right = true; pointerSteerActive = false; }
+    if (isAct(e)) { e.preventDefault(); if (!e.repeat) onActionDown(); }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    if (isAct(e)) onActionUp();
+  });
+  function releaseInput() { keys.left = keys.right = false; stone.isHolding = false; steerId = null; }
+
+  document.getElementById('btnStart').addEventListener('click', () => restartGame());
+  document.getElementById('btnRetry').addEventListener('click', () => retryGame());
+  const btnMute = document.getElementById('btnMute');
+  sfx.muted = (() => { try { return localStorage.getItem('skip_break_muted') === '1'; } catch (e) { return false; } })();
+  btnMute.textContent = sfx.muted ? '🔇' : '🔊';
+  btnMute.addEventListener('click', () => {
+    sfx.init();
+    btnMute.textContent = sfx.toggleMute() ? '🔇' : '🔊';
+    btnMute.blur();
+    try { localStorage.setItem('skip_break_muted', sfx.muted ? '1' : '0'); } catch (e) {}
+  });
+
+  // =========================================================
+  // 一時停止・もう一度・Xへの投稿
+  // =========================================================
+  let touchMode = !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+  const kRoot = document.documentElement;
+  kRoot.classList.toggle('touch', touchMode);
+  window.addEventListener('pointerdown', (e) => { touchMode = e.pointerType === 'touch'; kRoot.classList.toggle('touch', touchMode); }, true);
+  const kEl = (id) => document.getElementById(id);
+  let paused = false, resultAt = -1e9, resText = '', resBlob = null;
+  function pauseGame() {
+    if (paused || !(state === 'PLAYING' || state === 'THROW')) return;
+    paused = true;
+    releaseInput();
+    if (sfx.ctx) sfx.ctx.suspend().catch(() => {});
+    kEl('k-pause').classList.add('on');
+  }
+  function resumeGame() {
+    if (!paused) return;
+    paused = false;
+    kEl('k-pause').classList.remove('on');
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    sfx.init();
+  }
+  function restartGame() {
+    paused = false;
+    kEl('k-pause').classList.remove('on');
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    releaseInput();
+    startGame();
+  }
+  // 結果が出た直後の押し間違いを防ぐ（0.5秒は受けつけない）
+  function retryGame() { if (performance.now() - resultAt >= 500) restartGame(); }
+  kEl('k-pause-btn').addEventListener('click', pauseGame);
+  kEl('k-resume').addEventListener('click', resumeGame);
+  kEl('k-restart').addEventListener('click', restartGame);
+  window.addEventListener('blur', pauseGame);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (paused) resumeGame(); else pauseGame(); }
+    else if (e.code === 'KeyR' && (state === 'RESULT')) retryGame();
+  });
+
+  const PASTE = /Mac/.test(navigator.platform || '') ? '⌘V' : 'Ctrl + V';
+  const IMG_NAME = 'skip_break.png';
+  function showShare(line, text, canvas) {
+    resultAt = performance.now();
+    resText = text;
+    kEl('k-line').textContent = line;
+    kEl('k-note').textContent = touchMode ? '' : '投稿すると画像もコピーされます。投稿画面で ' + PASTE + ' を押すと付きます。';
+    resBlob = null;
+    const img = kEl('k-img');
+    try { canvas.toBlob((b) => { resBlob = b; if (img.src) URL.revokeObjectURL(img.src); if (b) img.src = URL.createObjectURL(b); }, 'image/png'); } catch (e) {}
+  }
+  // 文字を幅に収める／2行までに折る
+  function fitText(g, t, x, y, size, weight, fam, max) { do { g.font = weight + ' ' + size + 'px ' + fam; size -= 1; } while (g.measureText(t).width > max && size > 12); g.fillText(t, x, y); }
+  function wrapText(g, t, x, y, max, lh, rows) {
+    const out = []; let cur = '';
+    for (const ch of t) { if (g.measureText(cur + ch).width > max && !'、。」'.includes(ch)) { out.push(cur); cur = ''; } cur += ch; }
+    if (cur) out.push(cur);
+    out.slice(0, rows).forEach((s, i) => g.fillText(s, x, y + i * lh));
+    return Math.min(rows, out.length);
+  }
+  async function copyImage() {
+    try {
+      if (!resBlob || !navigator.clipboard || !navigator.clipboard.write || !window.ClipboardItem) return false;
+      const p = navigator.clipboard.write([new ClipboardItem({ 'image/png': resBlob })]).then(() => true, () => false);
+      return await Promise.race([p, new Promise((r) => setTimeout(() => r(false), 1500))]);
+    } catch (e) { return false; }
+  }
+  let posting = false;
+  kEl('k-x').addEventListener('click', async () => {
+    if (posting) return;
+    posting = true;
+    try {
+      if (touchMode && resBlob && navigator.canShare && navigator.share) {
+        const files = [new File([resBlob], IMG_NAME, { type: 'image/png' })];
+        let can = false;
+        try { can = navigator.canShare({ files }); } catch (e) {}
+        if (can) {
+          try { await navigator.share({ files, text: resText }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+        }
+      }
+      if (!touchMode) {
+        const ok = await copyImage();
+        kEl('k-note').textContent = ok ? '画像をコピーしました。投稿画面で ' + PASTE + ' を押すと付きます。' : '画像を付けるときは「画像を保存」から選んでください。';
+      }
+      window.open('https://x.com/intent/post?text=' + encodeURIComponent(resText), '_blank', 'noopener,noreferrer');
+    } finally { posting = false; }
+  });
+  kEl('k-copy').addEventListener('click', async () => {
+    let ok = false;
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = resText; ta.readOnly = true; ta.style.cssText = 'position:fixed;opacity:0;user-select:text;-webkit-user-select:text';
+      document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove();
+    } catch (e) {}
+    if (!ok && navigator.clipboard && navigator.clipboard.writeText) ok = await navigator.clipboard.writeText(resText).then(() => true, () => false);
+    kEl('k-note').textContent = ok ? '結果の文をコピーしました。' : 'コピーできませんでした。';
+  });
+  kEl('k-save').addEventListener('click', () => {
+    if (!resBlob) { kEl('k-note').textContent = '画像を作れませんでした。'; return; }
+    const a = document.createElement('a'), u = URL.createObjectURL(resBlob);
+    a.href = u; a.download = IMG_NAME; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+    kEl('k-note').textContent = '画像を保存しました。';
+  });
+
+  /* =========================================================
+     10. SKIP, FX, SPAWN & COLLISION MECHANICS
+     ========================================================= */
+  // 点の文字が重ならないように、先に出ている文字の上へずらす。同じ言葉は新しいほうだけ残す
+  function floatSpot(list, x, y, text, size, vy) {
+    const w = (t, s) => { let n = 0; for (const c of String(t)) n += c > '\u2fff' ? 1 : 0.64; return n * s; };
+    const head = String(text).replace(/[+x×][\d,. ]+.*$/, ''), mine = w(text, size);
+    for (let i = list.length - 1; i >= 0; i--) { const p = list[i], ps = p.fs || p.size; if (Math.abs(p.x - x) < (mine + w(p.text, ps)) / 2 && Math.abs(p.y - y) < size * 6 && String(p.text).replace(/[+x×][\d,. ]+.*$/, '') === head) list.splice(i, 1); }
+    const near = (d, p) => Math.abs(d) < ((p.fs || p.size) + size) * 0.56;
+    for (let n = 0; n < 5; n++) {
+      const p = list.find(p => Math.abs(p.x - x) < (mine + w(p.text, p.fs || p.size)) / 2 + 4 && (near(p.y - y, p) || near(p.y + p.vy * 0.24 - y - vy * 0.24, p)));
+      if (!p) return y; y = p.y - ((p.fs || p.size) + size) * 0.58;
+    }
+    list.splice(0, Math.max(0, list.length - 3));
+    return y;
+  }
+  function addPopup(sx, sy, text, color, scale = 1) {
+    popups.push({ x: sx, y: floatSpot(popups, sx, sy, text, 19 * scale, -64), text, color, scale, fs: 19 * scale, life: 0.88, maxLife: 0.88, vy: -64 });
+  }
+
+  function spawnSpray3D(wx, wy, wz, count, color, power = 1) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (3.5 + Math.random() * 11) * power;
+      particles.push({
+        x: wx, y: wy + 0.2, z: wz,
+        vx: Math.cos(ang) * spd,
+        vy: (5 + Math.random() * 11) * power,
+        vz: Math.sin(ang) * spd * 0.6 - 10,
+        r: (0.22 + Math.random() * 0.36) * Math.min(1.5, power),
+        color,
+        life: 0.4 + Math.random() * 0.35,
+        maxLife: 0.75,
+        grav: 24,
+        debris: false
+      });
+    }
+  }
+
+  function spawnWaterFoam(wx, wz, count, scale = 1) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = Math.random() * 1.6 * scale;
+      foamPatches.push({
+        x: wx + Math.cos(ang) * dist,
+        z: wz + Math.sin(ang) * dist * 0.8,
+        r: (0.45 + Math.random() * 0.85) * scale,
+        grow: (1.4 + Math.random() * 1.8) * scale,
+        alpha: 0.58 + Math.random() * 0.28,
+        life: 0.75 + Math.random() * 0.65,
+        maxLife: 1.4
+      });
+    }
+  }
+
+  function spawnDebris3D(wx, wy, wz, count, color) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 6 + Math.random() * 18;
+      particles.push({
+        x: wx, y: wy + 1.0, z: wz,
+        vx: Math.cos(ang) * spd,
+        vy: 6 + Math.random() * 14,
+        vz: (Math.random() - 0.3) * 18,
+        r: 0.35 + Math.random() * 0.55,
+        color,
+        life: 0.5 + Math.random() * 0.45,
+        maxLife: 0.95,
+        grav: 26,
+        debris: true
+      });
+    }
+  }
+
+  function executeSkip(quality) {
+    const stg = STAGES[currentStageIdx];
+    const wy = waveHeight(stone.x, STONE_Z);
+    const pStone = project(stone.x, wy, STONE_Z) || { x: W * 0.5, y: H * 0.66 };
+
+    stone.inSkim = false;
+    stone.skimTimer = 0;
+    stone.justBuffer = 0;
+    stone.y = wy + 0.12;
+    stats.skips++;
+    tutorialSkips++;
+
+    const diveBonus = clamp(stone.divePower, 0, 0.55);
+    stone.divePower = 0;
+
+    let speedDelta = 0;
+    let bounceVy = 13.0;
+
+    if (quality === 'GODLY') {
+      stats.godly++;
+      stats.combo++;
+      stats.justHealCount++;
+      speedDelta = 30 + diveBonus * 45;
+      bounceVy = 15.6 + diveBonus * 5.0;
+      stone.shockwaveTimer = 0.55;
+      stone.sonicGauge = Math.min(100, stone.sonicGauge + (stone.burstTimer > 0 ? 0 : 18));
+      hitstop = 0.03;
+      cam.shake = Math.max(cam.shake, 7.5);
+      stats.score += Math.round((300 + stats.combo * 28) * (stone.burstTimer > 0 ? 2 : 1));
+
+      sfx.playSkip('GODLY', stats.combo);
+      spawnSpray3D(stone.x, wy, STONE_Z, 24, '#fef08a', 1.35);
+      spawnWaterFoam(stone.x, STONE_Z, 8, 1.35);
+      ripples.push({ x: stone.x, z: STONE_Z, r: 0.8, maxR: 16.5, color: '#fde047', alpha: 0.96, width: 3.4 });
+      ripples.push({ x: stone.x, z: STONE_Z, r: 0.5, maxR: 10.5, color: '#38bdf8', alpha: 0.85, width: 2.2 });
+      addPopup(pStone.x, pStone.y - 46, `GODLY!! ×${stats.combo}`, '#fde047', 1.24);
+    } else if (quality === 'PERFECT') {
+      stats.perfect++;
+      stats.combo++;
+      stats.justHealCount++;
+      speedDelta = 19 + diveBonus * 32;
+      bounceVy = 14.2 + diveBonus * 3.8;
+      stone.shockwaveTimer = 0.36;
+      stone.sonicGauge = Math.min(100, stone.sonicGauge + (stone.burstTimer > 0 ? 0 : 12));
+      hitstop = 0.016;
+      cam.shake = Math.max(cam.shake, 4.2);
+      stats.score += Math.round((180 + stats.combo * 16) * (stone.burstTimer > 0 ? 2 : 1));
+
+      sfx.playSkip('PERFECT', stats.combo);
+      spawnSpray3D(stone.x, wy, STONE_Z, 16, '#e0f2fe', 1.05);
+      spawnWaterFoam(stone.x, STONE_Z, 6, 1.05);
+      ripples.push({ x: stone.x, z: STONE_Z, r: 0.7, maxR: 12.2, color: '#38bdf8', alpha: 0.86, width: 2.8 });
+      addPopup(pStone.x, pStone.y - 38, `PERFECT! ×${stats.combo}`, '#38bdf8', 1.06);
+    } else {
+      stats.normal++;
+      stats.combo = 0;
+      stats.justHealCount = 0;
+      speedDelta = -16;
+      bounceVy = 11.8;
+      stats.score += 35;
+
+      sfx.playSkip('NORMAL', 0);
+      spawnSpray3D(stone.x, wy, STONE_Z, 10, '#cbd5e1', 0.78);
+      spawnWaterFoam(stone.x, STONE_Z, 4, 0.85);
+      ripples.push({ x: stone.x, z: STONE_Z, r: 0.6, maxR: 7.2, color: '#e2e8f0', alpha: 0.58, width: 1.8 });
+      addPopup(pStone.x, pStone.y - 32, 'SKIP', '#cbd5e1', 0.86);
+    }
+
+    if (stats.combo > stats.maxCombo) stats.maxCombo = stats.combo;
+
+    // 15 consecutive JUST skips heal +1 SPIN
+    if (stats.justHealCount >= 15) {
+      stats.justHealCount = 0;
+      if (stone.spin < 3) {
+        stone.spin++;
+        addPopup(pStone.x, pStone.y - 78, '回転 +1', '#34d399', 1.15);
+      }
+    }
+
+    // Trigger SONIC BURST at 100%
+    if (stone.sonicGauge >= 100 && stone.burstTimer <= 0) {
+      stone.sonicGauge = 0;
+      stone.burstTimer = 6.0;
+      stone.speed += 55;
+      flashAlpha = 0.35;
+      flashColor = '#38bdf8';
+      cam.shake = 12;
+      sfx.playSonicBurst();
+      addPopup(W * 0.5, H * 0.36, '無敵で突進！', '#f472b6', 1.48);
+    }
+
+    const capMax = stg.maxSpeed + (stone.burstTimer > 0 ? 140 : 0);
+    stone.speed = clamp(stone.speed + speedDelta, 35, capMax);
+    if (stone.speed > stone.maxSpeedReached) stone.maxSpeedReached = stone.speed;
+
+    // First Mach 1 milestone callout
+    if (!stone.machBoomDone && stone.speed >= 340.3) {
+      stone.machBoomDone = true;
+      flashAlpha = 0.28;
+      flashColor = '#ffffff';
+      cam.shake = 10;
+      sfx.playSonicBurst();
+      addPopup(W * 0.5, H * 0.28, '音速をこえた！', '#fde047', 1.38);
+    }
+
+    stone.vy = bounceVy;
+  }
+
+  function spawnEntities(dt, visSpeedZ) {
+    const stg = STAGES[currentStageIdx];
+
+    // Spawn Mega Gate ~850m before stage end so player sees it loom from the horizon
+    if (!spawnedGates.has(stg.id) && stone.dist >= stg.end - Math.max(300, stone.speed * (MAX_DRAW_Z - 10 - STONE_Z) / visSpeedZ)) {
+      spawnedGates.add(stg.id);
+      const coreX = (Math.random() - 0.5) * (CHANNEL_HALF * 1.1);
+      entities.push({
+        kind: 'gate',
+        stageId: stg.id,
+        name: stg.gateName,
+        reqSpeed: stg.gateReqSpeed,
+        color: stg.gateColor,
+        x: 0,
+        y: 0,
+        z: MAX_DRAW_Z - 10,
+        coreX,
+        coreHalfW: 5.4,
+        h: 16,
+        broken: false
+      });
+      addPopup(W * 0.5, H * 0.30, `${stg.gateName}　光る所へ！`, '#fde047', 1.18);
+      spawnAccumZ = -180;
+      return;
+    }
+
+    spawnAccumZ += visSpeedZ * dt;
+    const spacing = lerp(64, 42, currentStageIdx / 4);
+    if (spawnAccumZ < spacing) return;
+    spawnAccumZ = 0;
+
+    // Occasionally spawn a tight corridor pair on higher stages
+    const count = (currentStageIdx >= 2 && Math.random() < 0.38) ? 2 : 1;
+    let lastX = null;
+
+    for (let k = 0; k < count; k++) {
+      const isTarget = Math.random() < 0.26;
+      let wx = (Math.random() * 2 - 1) * (CHANNEL_HALF - 4);
+      if (lastX !== null && Math.abs(wx - lastX) < 11) {
+        wx = clamp(wx + (wx > lastX ? 11 : -11), -CHANNEL_HALF + 4, CHANNEL_HALF - 4);
+      }
+      lastX = wx;
+
+      if (isTarget) {
+        const type = stg.targets[Math.floor(Math.random() * stg.targets.length)];
+        const isAir = (type === 'orb' || type === 'starshard');
+        entities.push({
+          kind: 'target',
+          type,
+          x: wx,
+          y: isAir ? 1.8 + Math.random() * 3.6 : 0.4,
+          z: MAX_DRAW_Z - 12 - k * 16,
+          w: 2.6,
+          h: 2.6,
+          color: type === 'starshard' ? '#fde047' : type === 'crystal' ? '#67e8f9' : '#34d399',
+          grazed: false
+        });
+      } else {
+        const type = stg.hazards[Math.floor(Math.random() * stg.hazards.length)];
+        if (type === 'whirlpool') {
+          entities.push({
+            kind: 'whirlpool',
+            type,
+            x: wx,
+            y: 0,
+            z: MAX_DRAW_Z - 12 - k * 16,
+            w: 10.0,
+            h: 1.0,
+            color: '#38bdf8',
+            grazed: false
+          });
+        } else {
+          const palette = {
+            boulder: { c: '#64748b', top: '#94a3b8', w: 5.4, h: 4.4 },
+            pillar: { c: '#475569', top: '#cbd5e1', w: 4.4, h: 12.0 },
+            log: { c: '#78350f', top: '#b45309', w: 8.6, h: 2.0 },
+            ship: { c: '#b91c1c', top: '#e2e8f0', w: 7.4, h: 6.2 },
+            rock: { c: '#334155', top: '#64748b', w: 5.8, h: 5.2 },
+            iceberg: { c: '#0891b2', top: '#e0f2fe', w: 6.8, h: 7.6 },
+            floe: { c: '#38bdf8', top: '#f0f9ff', w: 9.2, h: 1.8 },
+            thunder: { c: '#eab308', top: '#fef08a', w: 3.4, h: 15.0 },
+            drone: { c: '#be123c', top: '#fda4af', w: 4.8, h: 3.2 },
+            meteor: { c: '#6b21a8', top: '#d8b4fe', w: 5.6, h: 5.0 },
+            satellite: { c: '#475569', top: '#38bdf8', w: 7.2, h: 3.4 }
+          };
+          const spec = palette[type] || { c: '#64748b', top: '#94a3b8', w: 5.2, h: 4.8 };
+          const isAir = (type === 'drone' || type === 'meteor' || type === 'satellite');
+          entities.push({
+            kind: 'hazard',
+            type,
+            x: wx,
+            y: isAir ? 2.2 + Math.random() * 4.0 : 0,
+            z: MAX_DRAW_Z - 12 - k * 18,
+            w: spec.w,
+            h: spec.h,
+            color: spec.c,
+            topColor: spec.top,
+            grazed: false
+          });
+        }
+      }
+    }
+  }
+
+  const THINGS = { boulder: '大岩', pillar: '柱', log: '流木', ship: '船', rock: '岩', iceberg: '氷山', floe: '流氷', thunder: '雷の柱', drone: 'ドローン', meteor: '隕石', satellite: '人工衛星' };
+  function triggerSink(reason) {
+    sinkWhy = reason === '失速・水没！' ? 'stall' : reason === '回転力ゼロ・水没！' ? 'hit' : 'gate';
+    state = 'SINKING';
+    sinkTimer = 1.05;
+    stone.isHolding = false;
+    sfx.playSplashSink();
+    const wy = waveHeight(stone.x, STONE_Z);
+    spawnSpray3D(stone.x, wy, STONE_Z, 28, '#e0f2fe', 1.3);
+    ripples.push({ x: stone.x, z: STONE_Z, r: 1.0, maxR: 16, color: '#ffffff', alpha: 0.95, width: 3.5 });
+    const p = project(stone.x, wy, STONE_Z) || { x: W * 0.5, y: H * 0.66 };
+    addPopup(p.x, p.y - 42, reason || '水没…', '#fda4af', 1.3);
+    cam.shake = 10;
+  }
+
+  function triggerClear() {
+    state = 'CLEAR_FLY';
+    clearTimer = 1.75;
+    stats.cleared = true;
+    stats.score += 18000 + stone.spin * 3000 + Math.round(stone.maxSpeedReached * 12) + (stats.damageTaken === 0 ? 10000 : 0);
+    flashAlpha = 0.65;
+    flashColor = '#fde047';
+    cam.shake = 16;
+    sfx.playClearFanfare();
+    addPopup(W * 0.5, H * 0.36, '100km 完走！', '#fde047', 1.6);
+  }
+
+  /* =========================================================
+     11. MAIN UPDATE LOOP
+     ========================================================= */
+  let lastTs = performance.now();
+
+  function update(dt) {
+    time += dt;
+
+    if (state === 'TITLE') {
+      worldZ += 110 * dt;
+      return;
+    }
+
+    if (hitstop > 0) {
+      hitstop -= dt;
+      updateFx(dt * 0.25, getVisualSpeedZ() * 0.25);
+      return;
+    }
+
+    if (cam.shake > 0) cam.shake = Math.max(0, cam.shake - 34 * dt);
+    if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - 1.55 * dt);
+
+    // Smooth Stage environment blending
+    const nextStageIdx = getStageByDist(stone.dist);
+    if (nextStageIdx !== currentStageIdx) {
+      currentStageIdx = nextStageIdx;
+      envFrom = { ...env }; envT = 0;
+      const st = STAGES[currentStageIdx];
+      addPopup(W * 0.5, H * 0.25, `第${st.id + 1}区　${st.name}`, '#7dd3fc', 1.32);
+    }
+    const ts = STAGES[currentStageIdx];
+    if (envT < 1 && envFrom) {
+      envT = Math.min(1, envT + dt / 1.8);
+      const k = envT * envT * (3 - 2 * envT);
+      for (const c of ['skyTop', 'skyMid', 'skyBot', 'waterFar', 'waterMid', 'waterNear', 'caustic', 'foam', 'bankColor', 'sunColor', 'sunGlow']) env[c] = k >= 1 ? ts[c] : lerpColor(envFrom[c], ts[c], k);
+      for (const c of ['sunX', 'waveAmp', 'waveFreqZ', 'waveFreqX']) env[c] = lerp(envFrom[c], ts[c], k);
+    }
+
+    if (state === 'RESULT') { worldZ += 60 * dt; updateFx(dt, 60); return; }
+
+    if (state === 'THROW') {
+      throwTimer -= dt;
+      worldZ += 140 * dt;
+      if (throwTimer <= 0) state = 'PLAYING';
+      updateFx(dt, 140);
+      return;
+    }
+
+    if (state === 'SINKING') {
+      sinkTimer -= dt;
+      stone.y -= 5.5 * dt;
+      stone.speed = Math.max(0, stone.speed - 220 * dt);
+      const vz = getVisualSpeedZ() * 0.22;
+      worldZ += vz * dt;
+      updateFx(dt, vz);
+      if (sinkTimer <= 0) finishRun();
+      return;
+    }
+
+    if (state === 'CLEAR_FLY') {
+      clearTimer -= dt;
+      stone.y += 14 * dt;
+      stone.spinAngle += 28 * dt;
+      worldZ += 380 * dt;
+      updateFx(dt, 380);
+      if (clearTimer <= 0) finishRun();
+      return;
+    }
+
+    if (state !== 'PLAYING') return;
+
+    playElapsed += dt;
+    stats.timeSec = playElapsed;
+
+    // Timers
+    if (stone.justBuffer > 0) stone.justBuffer = Math.max(0, stone.justBuffer - dt);
+    if (stone.shockwaveTimer > 0) stone.shockwaveTimer = Math.max(0, stone.shockwaveTimer - dt);
+    if (stone.invulnTimer > 0) stone.invulnTimer = Math.max(0, stone.invulnTimer - dt);
+    if (stone.burstTimer > 0) {
+      stone.burstTimer = Math.max(0, stone.burstTimer - dt);
+      stone.speed = Math.max(stone.speed, ts.maxSpeed * 0.94);
+    }
+
+    // Dynamic Crosswind (Stages 2..5)
+    windTimer -= dt;
+    if (windTimer <= 0) {
+      windTimer = 5.5 + Math.random() * 4.5;
+      windTarget = ts.windMax > 0 ? (Math.random() * 2 - 1) * ts.windMax : 0;
+    }
+    windForce = lerp(windForce, windTarget, dt * 1.4);
+
+    // Steering physics (Pointer + Keyboard)
+    const maxLatSpd = 34;
+    if (pointerSteerActive) {
+      const diff = pointerTargetX - stone.x;
+      const desiredVx = clamp(diff * 8.5, -maxLatSpd, maxLatSpd);
+      stone.vx = lerp(stone.vx, desiredVx, Math.min(1, dt * 14));
+    } else {
+      const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      if (dir !== 0) {
+        stone.vx = clamp(stone.vx + dir * 130 * dt, -maxLatSpd, maxLatSpd);
+      } else {
+        stone.vx *= Math.pow(0.0012, dt);
+      }
+    }
+
+    // Crosswind pushes stone slightly while airborne
+    const wyHere = waveHeight(stone.x, STONE_Z);
+    const windDrift = (stone.y > wyHere + 0.3) ? windForce * 0.36 : windForce * 0.10;
+    stone.x = clamp(stone.x + (stone.vx + windDrift) * dt, -CHANNEL_HALF + 2, CHANNEL_HALF - 2);
+
+    // Smooth high-altitude camera chase + banking + dynamic Mach FOV
+    cam.x = lerp(cam.x, stone.x * 0.68, Math.min(1, dt * 6.5));
+    const targetBank = clamp(-stone.vx * 0.012, -0.35, 0.35);
+    stone.bank = lerp(stone.bank, targetBank, dt * 10);
+    cam.roll = lerp(cam.roll, clamp(-stone.vx * 0.0018, -0.045, 0.045), dt * 6);
+    const targetFov = 1.0 + clamp((stone.speed - 260) / 1600, 0, 0.16) + (stone.burstTimer > 0 ? 0.10 : 0);
+    cam.fovScale = lerp(cam.fovScale, targetFov, dt * 4);
+
+    // Drag & Distance
+    const drag = stone.burstTimer > 0 ? 0 : (5.2 + currentStageIdx * 1.45);
+    stone.speed = Math.max(24, stone.speed - drag * dt);
+    stone.dist = Math.min(GOAL_DIST - 1, stone.dist + stone.speed * dt); // 最後の関門を抜けるまでは、ゴールにしない
+    const visSpeedZ = getVisualSpeedZ();
+    worldZ += visSpeedZ * dt;
+    scoreFrac += stone.speed * dt * 0.55; // 毎コマ丸めると、240Hzの画面で点が入らない
+    { const n = Math.floor(scoreFrac); scoreFrac -= n; stats.score += n; }
+
+    // Vertical physics & Water contact
+    if (!stone.inSkim) {
+      const grav = stone.isHolding ? 56 : 22;
+      if (stone.isHolding) {
+        stone.divePower = Math.min(0.55, stone.divePower + dt);
+      }
+      stone.vy -= grav * dt;
+      stone.y += stone.vy * dt;
+      stone.spinAngle += (stone.isHolding ? 34 : 18) * dt;
+
+      if (stone.y <= wyHere) {
+        stone.y = wyHere;
+        if (stone.speed <= 38) {
+          triggerSink('失速・水没！');
+          return;
+        }
+        if (stone.justBuffer > 0) {
+          const isGodly = stone.justBuffer >= 0.072 || stone.divePower > 0.12;
+          executeSkip(isGodly ? 'GODLY' : 'PERFECT');
+        } else {
+          stone.inSkim = true;
+          stone.skimTimer = 0.055;
+          stone.vy = 0;
+        }
+      }
+    } else {
+      stone.skimTimer -= dt;
+      stone.y = wyHere;
+      if (Math.random() < 0.7) {
+        spawnSpray3D(stone.x, wyHere, STONE_Z, 1, '#e0f2fe', 0.55);
+        spawnWaterFoam(stone.x, STONE_Z, 1, 0.7);
+      }
+      if (stone.skimTimer <= 0) {
+        executeSkip('NORMAL');
+      }
+    }
+
+    // Record 3D wake & aerial trail
+    wakePts.push({
+      x: stone.x,
+      y: stone.y,
+      z: STONE_Z,
+      onWater: stone.y - wyHere < 0.75,
+      burst: stone.burstTimer > 0,
+      shock: stone.shockwaveTimer > 0,
+      diving: stone.isHolding,
+      life: 0.42
+    });
+
+    // Spawn & collide 3D entities
+    spawnEntities(dt, visSpeedZ);
+    updateEntities(dt, visSpeedZ);
+    updateFx(dt, visSpeedZ);
+    updateHUD();
+
+  }
+
+  function updateEntities(dt, visSpeedZ) {
+    const isDestructive = stone.burstTimer > 0 || stone.shockwaveTimer > 0 || (stone.isHolding && stone.vy < -10);
+    const stoneRad = 1.35;
+
+    for (let i = entities.length - 1; i >= 0; i--) {
+      const e = entities[i];
+      const prevZ = e.z;
+      e.z -= visSpeedZ * dt;
+
+      // Check crossing STONE_Z plane
+      const inZSlice = (e.z <= STONE_Z + 2.4 && prevZ >= STONE_Z - 2.4);
+
+      if (e.kind === 'gate' && !e.broken && e.z <= STONE_Z + 2.2) {
+        const hitCore = Math.abs(stone.x - e.coreX) <= e.coreHalfW + 1.6;
+        const fastEnough = stone.burstTimer > 0 || stone.shockwaveTimer > 0 || stone.speed >= e.reqSpeed;
+
+        if (hitCore && fastEnough) {
+          e.broken = true;
+          stats.gatesBroken++;
+          stats.crushes++;
+          stats.score += 3200 * (e.stageId + 1);
+          if (stone.spin < 3) stone.spin++;
+          stone.speed += 62;
+          if (stone.speed > stone.maxSpeedReached) stone.maxSpeedReached = stone.speed;
+          hitstop = 0.075;
+          cam.shake = 18;
+          flashAlpha = 0.48;
+          flashColor = '#fde047';
+          sfx.playCrush(true);
+          spawnDebris3D(stone.x, stone.y, STONE_Z, 36, e.color);
+          ripples.push({ x: stone.x, z: STONE_Z, r: 2, maxR: 28, color: '#fde047', alpha: 1, width: 5 });
+          addPopup(W * 0.5, H * 0.42, '関門突破！ 回転 +1', '#fde047', 1.48);
+          entities.splice(i, 1);
+          if (e.stageId === 4) {
+            stone.dist = GOAL_DIST;
+            triggerClear();
+            return;
+          }
+          continue;
+        } else {
+          // Missed core or too slow -> Force break costs 1 SPIN
+          if (stone.spin > 1) {
+            e.broken = true;
+            stone.spin--;
+            stats.damageTaken++;
+            stats.gatesBroken++;
+            stone.speed = Math.max(STAGES[e.stageId].baseSpeed * 0.85, stone.speed * 0.78);
+            stone.invulnTimer = 1.1;
+            hitstop = 0.06;
+            cam.shake = 16;
+            flashAlpha = 0.36;
+            flashColor = '#f43f5e';
+            sfx.playHitDamage();
+            spawnDebris3D(stone.x, stone.y, STONE_Z, 24, '#f43f5e');
+            addPopup(W * 0.5, H * 0.44, hitCore ? '遅すぎる！ 回転 -1' : '弱点を外した！ 回転 -1', '#fb7185', 1.2);
+            entities.splice(i, 1);
+            if (e.stageId === 4) {
+              stone.dist = GOAL_DIST;
+              triggerClear();
+              return;
+            }
+            continue;
+          } else {
+            stone.spin = 0;
+            lastHit = e.name;
+            stats.damageTaken++;
+            updateHUD();
+            triggerSink(`${e.name} に激突！`);
+            return;
+          }
+        }
+      } else if (inZSlice) {
+        const wy = waveHeight(e.x, e.z);
+        const dx = Math.abs(stone.x - e.x);
+        const halfW = e.w * 0.5;
+        const botY = wy + e.y;
+        const topY = botY + e.h;
+        const hitY = (stone.y + 0.9 >= botY && stone.y - 0.9 <= topY);
+
+        if (e.kind === 'whirlpool') {
+          if (!e.grazed && dx < halfW && stone.y - wy < 3.2) {
+            e.grazed = true;
+            stone.vx += (e.x - stone.x) * 4;
+            stone.speed = Math.max(60, stone.speed - 26);
+            const p = project(stone.x, stone.y, STONE_Z);
+            if (p) addPopup(p.x, p.y - 44, '渦！ 減速', '#7dd3fc', 1.05);
+          }
+        } else if (e.kind === 'target') {
+          if (dx < halfW + stoneRad + 0.8 && hitY) {
+            stats.crushes++;
+            const pts = 220 * (stone.burstTimer > 0 ? 2 : 1);
+            stats.score += pts;
+            stone.speed = Math.min(STAGES[currentStageIdx].maxSpeed + 140, stone.speed + 12);
+            if (stone.speed > stone.maxSpeedReached) stone.maxSpeedReached = stone.speed;
+            stone.sonicGauge = Math.min(100, stone.sonicGauge + (stone.burstTimer > 0 ? 0 : 8));
+            sfx.playCrush(false);
+            spawnDebris3D(e.x, botY + 1, STONE_Z, 12, e.color);
+            const p = project(e.x, botY + 1, STONE_Z);
+            if (p) addPopup(p.x, p.y - 24, `BOOST +${pts}`, '#34d399', 1.0);
+            entities.splice(i, 1);
+            continue;
+          }
+        } else if (e.kind === 'hazard') {
+          if (dx < halfW + stoneRad && hitY) {
+            if (isDestructive) {
+              stats.crushes++;
+              const pts = 420 * (stone.burstTimer > 0 ? 2 : 1);
+              stats.score += pts;
+              stone.speed = Math.min(STAGES[currentStageIdx].maxSpeed + 145, stone.speed + 16);
+              if (stone.speed > stone.maxSpeedReached) stone.maxSpeedReached = stone.speed;
+              stone.sonicGauge = Math.min(100, stone.sonicGauge + (stone.burstTimer > 0 ? 0 : 10));
+              hitstop = Math.max(hitstop, 0.025);
+              cam.shake = Math.max(cam.shake, 8.5);
+              sfx.playCrush(true);
+              spawnDebris3D(e.x, botY + e.h * 0.5, STONE_Z, 18, e.topColor || e.color);
+              const p = project(e.x, botY + e.h * 0.5, STONE_Z);
+              if (p) addPopup(p.x, p.y - 30, `${stone.burstTimer > 0 ? 'SONIC CRUSH!' : 'SMASH!'} +${pts}`, '#fb923c', 1.15);
+              entities.splice(i, 1);
+              continue;
+            } else if (stone.invulnTimer <= 0) {
+              stone.spin--;
+              lastHit = THINGS[e.type] || '障害物';
+              stats.damageTaken++;
+              stats.combo = 0;
+              stats.justHealCount = 0;
+              stone.invulnTimer = 1.1;
+              stone.speed = Math.max(65, stone.speed * 0.72);
+              stone.vy = Math.max(8, stone.vy);
+              hitstop = 0.05;
+              cam.shake = 14;
+              flashAlpha = 0.35;
+              flashColor = '#f43f5e';
+              sfx.playHitDamage();
+              spawnDebris3D(e.x, botY + e.h * 0.5, STONE_Z, 16, '#f43f5e');
+              const p = project(stone.x, stone.y, STONE_Z);
+              if (p) addPopup(p.x, p.y - 44, '衝突！ 回転 -1', '#f43f5e', 1.22);
+              entities.splice(i, 1);
+              updateHUD();
+              if (stone.spin <= 0) {
+                triggerSink('回転力ゼロ・水没！');
+                return;
+              }
+              continue;
+            }
+          } else if (!e.grazed && dx < halfW + stoneRad + 3.4 && stone.y <= topY + 2.4) {
+            // GRAZE (Near-miss super acceleration!)
+            e.grazed = true;
+            stats.grazes++;
+            const gPts = 260 * (stone.burstTimer > 0 ? 2 : 1);
+            stats.score += gPts;
+            stone.speed = Math.min(STAGES[currentStageIdx].maxSpeed + 140, stone.speed + 14);
+            if (stone.speed > stone.maxSpeedReached) stone.maxSpeedReached = stone.speed;
+            stone.sonicGauge = Math.min(100, stone.sonicGauge + (stone.burstTimer > 0 ? 0 : 12));
+            sfx.playGraze();
+            const p = project(stone.x, stone.y, STONE_Z);
+            if (p) addPopup(p.x, p.y - 54, `すれすれ！ +${gPts}`, '#34d399', 1.1);
+          }
+        }
+      }
+
+      if (e.z < 2.0) entities.splice(i, 1);
+    }
+  }
+
+  function updateFx(dt, visSpeedZ) {
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const r = ripples[i];
+      r.z -= visSpeedZ * dt * 0.85;
+      r.r += (r.maxR - r.r) * Math.min(1, dt * 6.5);
+      r.alpha -= dt * 1.35;
+      if (r.alpha <= 0.02 || r.z < 2) ripples.splice(i, 1);
+    }
+    for (let i = foamPatches.length - 1; i >= 0; i--) {
+      const f = foamPatches[i];
+      f.z -= visSpeedZ * dt * 0.92;
+      f.r += f.grow * dt;
+      f.life -= dt;
+      if (f.life <= 0 || f.z < 2) foamPatches.splice(i, 1);
+    }
+    for (let i = wakePts.length - 1; i >= 0; i--) {
+      const w = wakePts[i];
+      w.z -= visSpeedZ * dt;
+      w.life -= dt;
+      if (w.life <= 0 || w.z < 2) wakePts.splice(i, 1);
+    }
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += (p.vz - visSpeedZ * 0.5) * dt;
+      p.vy -= p.grav * dt;
+      p.life -= dt;
+      if (p.life <= 0 || p.z < 2) particles.splice(i, 1);
+    }
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const p = popups[i];
+      p.y += p.vy * dt;
+      p.vy *= 0.93;
+      p.life -= dt;
+      if (p.life <= 0) popups.splice(i, 1);
+    }
+  }
+
+  /* =========================================================
+     12. HUD UPDATE
+     ========================================================= */
+  function updateHUD() {
+    const stg = STAGES[currentStageIdx];
+    hudDist.textContent = formatNum(stone.dist);
+
+    const kmh = Math.round(stone.speed * 3.6);
+    if (kmh >= 1225) {
+      hudSpeed.textContent = `MACH ${(kmh / 1225).toFixed(2)}`;
+      hudSpeed.style.color = '#fde047';
+    } else {
+      hudSpeed.textContent = `${formatNum(kmh)} km/h`;
+      hudSpeed.style.color = '#94a3b8';
+    }
+
+    hudSkips.textContent = `${stats.skips}回`;
+    hudCombo.textContent = stats.combo >= 2 ? `${stats.combo}連続` : '';
+    hudGraze.textContent = '';
+
+    if (Math.abs(windForce) > 1.2) {
+      windBadge.classList.add('show');
+      windArrow.textContent = windForce > 0 ? '→' : '←';
+      windVal.textContent = `${Math.abs(windForce).toFixed(0)} m/s`;
+    } else {
+      windBadge.classList.remove('show');
+    }
+
+    areaNameLabel.textContent = `第${stg.id + 1}区　${stg.name}`;
+    const toGate = Math.max(0, Math.ceil(stg.end - stone.dist));
+    gateDistLabel.textContent = `${stg.id === 4 ? 'ゴール' : '関門'}まで ${formatNum(toGate)}m`;
+    routeFill.style.width = `${clamp((stone.dist / GOAL_DIST) * 100, 0, 100)}%`;
+
+    if (stone.burstTimer > 0) {
+      sonicTag.textContent = `無敵 ${stone.burstTimer.toFixed(1)}秒`;
+      sonicFill.classList.add('burst');
+      sonicFill.style.width = `${(stone.burstTimer / 6.0) * 100}%`;
+    } else {
+      sonicTag.textContent = `音速ゲージ ${Math.floor(stone.sonicGauge)}%`;
+      sonicFill.classList.remove('burst');
+      sonicFill.style.width = `${stone.sonicGauge}%`;
+    }
+
+    for (let i = 0; i < 3; i++) {
+      orbs[i].classList.toggle('active', i < stone.spin);
+    }
+  }
+
+  /* =========================================================
+     13. PHOTOREALISTIC HIGH-ALTITUDE 3D RENDERING
+     ========================================================= */
+  function draw() {
+    // Sync horizon line with true 3D perspective camera pitch & dynamic FOV
+    horizonY = H * 0.5 - getFocal() * Math.tan(cam.pitch);
+
+    ctx.save();
+    if (cam.shake > 0.2) {
+      ctx.translate((Math.random() - 0.5) * cam.shake * 1.4, (Math.random() - 0.5) * cam.shake * 1.4);
+    }
+
+    drawSky();
+    drawWaterSurface();
+    drawSideBanks();
+    drawRipplesAndWake();
+
+    // Painter's algorithm: sort 3D objects + stone + particles far-to-near
+    const renderList = [];
+    for (const e of entities) renderList.push({ z: e.z, type: 'entity', data: e });
+    for (const p of particles) renderList.push({ z: p.z, type: 'particle', data: p });
+    if (state !== 'TITLE' && state !== 'RESULT') {
+      renderList.push({ z: STONE_Z, type: 'stone', data: null });
+    }
+    renderList.sort((a, b) => b.z - a.z);
+
+    for (const item of renderList) {
+      if (item.type === 'entity') drawEntity3D(item.data);
+      else if (item.type === 'particle') drawParticle3D(item.data);
+      else if (item.type === 'stone') drawStone3D();
+    }
+
+    // Subtle Mach speed lines around edges (no center clutter)
+    if (state === 'PLAYING' && (stone.speed > 320 || stone.burstTimer > 0)) {
+      drawSpeedVignette();
+    }
+
+    // Floating 2D callout popups
+    for (const p of popups) {
+      ctx.save();
+      const t = clamp(p.life / p.maxLife, 0, 1);
+      ctx.globalAlpha = Math.min(1, t * 1.7);
+      ctx.font = `900 ${Math.round(19 * p.scale)}px "Inter", -apple-system, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(4, 8, 18, 0.88)';
+      const hw = ctx.measureText(p.text).width / 2 + 8, px = W > hw * 2 ? clamp(p.x, hw, W - hw) : W / 2;
+      ctx.strokeText(p.text, px, p.y);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, px, p.y);
+      ctx.restore();
+    }
+
+    // Brief tutorial hint for first 2 skips
+    if (state === 'PLAYING' && tutorialSkips < 2) {
+      const wy = waveHeight(stone.x, STONE_Z);
+      const p = project(stone.x, wy, STONE_Z);
+      if (p) {
+        const ttw = predictTimeToWater();
+        const isNow = stone.inSkim || (stone.vy < 2.2 && ttw <= 0.115);
+        ctx.save();
+        ctx.font = '800 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = 'rgba(4,8,18,0.85)';
+        const txt = isNow ? '▼ 今、押す ▼' : '水面の輪に重なる瞬間に押す';
+        ctx.strokeText(txt, p.x, p.y - 86);
+        ctx.fillStyle = isNow ? '#fde047' : '#f8fafc';
+        ctx.fillText(txt, p.x, p.y - 86);
+        ctx.restore();
+      }
+    }
+
+    // Flash overlay
+    if (flashAlpha > 0.01) {
+      ctx.fillStyle = flashColor;
+      ctx.globalAlpha = flashAlpha;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+  }
+
+  function drawSky() {
+    const hY = Math.max(16, horizonY + 8);
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, hY);
+    skyGrad.addColorStop(0, env.skyTop);
+    skyGrad.addColorStop(0.58, env.skyMid);
+    skyGrad.addColorStop(1, env.skyBot);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, hY + 2);
+
+    // Stars (Polar, Stratosphere, Orbital)
+    const starAlpha = currentStageIdx === 4 ? 0.95 : currentStageIdx === 3 ? 0.48 : currentStageIdx === 2 ? 0.42 : 0.14;
+    ctx.fillStyle = '#ffffff';
+    for (const s of stars) {
+      ctx.globalAlpha = starAlpha * (0.55 + 0.45 * Math.sin(time * 2.1 + s.tw));
+      ctx.beginPath();
+      ctx.arc(s.x * W, (s.y / 0.30) * Math.max(22, horizonY), s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Saturn silhouette in Stage 5
+    if (currentStageIdx === 4) {
+      const px = W * 0.72, py = Math.max(28, horizonY * 0.56);
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(-0.2);
+      ctx.strokeStyle = 'rgba(232, 121, 249, 0.38)';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 88, 18, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      const pg = ctx.createLinearGradient(-34, -34, 34, 34);
+      pg.addColorStop(0, '#fde68a');
+      pg.addColorStop(0.6, '#c084fc');
+      pg.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(0, 0, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Offset Sun / Moon disc with soft atmospheric glow (zero flicker!)
+    const sunX = W * env.sunX - cam.x * 1.05;
+    const sunY = Math.max(14, horizonY * 0.52);
+    const sunGlow = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 82);
+    sunGlow.addColorStop(0, env.sunColor);
+    sunGlow.addColorStop(0.28, env.sunGlow);
+    sunGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.save();
+    ctx.globalAlpha = 0.42;
+    ctx.fillStyle = sunGlow;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 82, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.88;
+    ctx.fillStyle = env.sunColor;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, currentStageIdx === 4 ? 10 : 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Soft clouds (Stages 0..3)
+    if (currentStageIdx < 4) {
+      ctx.save();
+      ctx.fillStyle = currentStageIdx === 0 ? 'rgba(255, 200, 165, 0.14)' : 'rgba(220, 235, 250, 0.12)';
+      for (const c of clouds) {
+        const cx = ((c.x + time * c.spd) % 1.3 - 0.15) * W;
+        const cy = (c.y / 0.28) * Math.max(24, horizonY);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, c.w * W * 0.45, Math.max(6, c.h * Math.max(28, horizonY) * 2.0), 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawWaterSurface() {
+    const startY = Math.max(0, horizonY);
+    const causticRgb = colorToRgb(env.caustic);
+    const foamRgb = colorToRgb(env.foam);
+    const skyBotRgb = colorToRgb(env.skyBot);
+
+    // 1. Deep Fresnel water base gradient from horizon to foreground
+    const wGrad = ctx.createLinearGradient(0, startY, 0, H);
+    wGrad.addColorStop(0, env.waterFar);
+    wGrad.addColorStop(0.28, env.waterMid);
+    wGrad.addColorStop(1, env.waterNear);
+    ctx.fillStyle = wGrad;
+    ctx.fillRect(0, startY, W, H - startY + 4);
+
+    // 2. Soft, steady sky-reflection luminescence across the distant water (zero flicker)
+    const sunX = W * env.sunX - cam.x * 1.05;
+    const sheen = ctx.createRadialGradient(sunX, startY + 24, 16, sunX, startY + H * 0.30, W * 0.48);
+    sheen.addColorStop(0, env.sunGlow);
+    sheen.addColorStop(0.55, env.skyBot);
+    sheen.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.save();
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, startY, W, H - startY);
+    ctx.restore();
+
+    // 3. World-locked subsurface caustics & shimmering water texture (near & mid water)
+    const cellSize = 11;
+    const minCellZ = Math.floor((worldZ + 5) / cellSize);
+    const maxCellZ = Math.floor((worldZ + 145) / cellSize);
+    const centerCellX = Math.floor(cam.x / cellSize);
+    ctx.save();
+    for (let cz = maxCellZ; cz >= minCellZ; cz--) {
+      const baseZ = cz * cellSize - worldZ;
+      if (baseZ < 4 || baseZ > 148) continue;
+      const distFade = clamp(1 - (baseZ - 26) / 118, 0, 1);
+      if (distFade <= 0.02) continue;
+      const lookRatio = clamp(cam.y / Math.hypot(cam.y, baseZ), 0.16, 0.85);
+      const colSpan = Math.min(8, Math.ceil(3 + baseZ * 0.045));
+
+      for (let cx = centerCellX - colSpan; cx <= centerCellX + colSpan; cx++) {
+        const h1 = waterHash(cx, cz);
+        const h2 = waterHash(cx + 31, cz - 17);
+        const wx = (cx + 0.15 + h1 * 0.7) * cellSize;
+        const wz = baseZ + (h2 - 0.5) * cellSize * 0.7;
+        if (wz < 3.5) continue;
+
+        const wy = waveHeight(wx, wz);
+        const p = project(wx, wy, wz);
+        if (!p || p.x < -80 || p.x > W + 80 || p.y < startY || p.y > H + 40) continue;
+
+        // Subtle submerged caustic light cell (gives transparent liquid depth)
+        const cRx = (2.1 + h1 * 2.8) * p.scale;
+        const cRy = cRx * lookRatio * 0.72;
+        const pulse = 0.75 + 0.25 * Math.sin(time * 2.4 + h1 * 12.5);
+        ctx.strokeStyle = `rgba(${causticRgb[0]},${causticRgb[1]},${causticRgb[2]},${distFade * 0.15 * pulse})`;
+        ctx.lineWidth = Math.max(1.2, p.scale * 0.14);
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, cRx, cRy, (h2 - 0.5) * 0.6, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Organic surface wavelet crest glint & micro-foam curl
+        if (h2 > 0.34) {
+          const wLen = (1.6 + h2 * 3.0) * p.scale;
+          const wCurve = (0.35 + h1 * 0.45) * p.scale * lookRatio;
+          const bright = clamp(0.08 + (wy / Math.max(0.25, env.waveAmp)) * 0.10, 0.04, 0.22);
+          ctx.strokeStyle = `rgba(${foamRgb[0]},${foamRgb[1]},${foamRgb[2]},${distFade * bright})`;
+          ctx.lineWidth = Math.max(1.1, p.scale * 0.09);
+          ctx.beginPath();
+          ctx.moveTo(p.x - wLen, p.y + wCurve);
+          ctx.quadraticCurveTo(p.x, p.y - wCurve, p.x + wLen, p.y + wCurve * 0.6);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+
+    // 4. World-locked 3D undulating wave swell ribbons (shaded slopes + dark troughs + foam crests)
+    const swellStep = 14;
+    const minWaveIdx = Math.floor((worldZ + 4) / swellStep);
+    const maxWaveIdx = Math.floor((worldZ + 340) / swellStep);
+    const samples = 14;
+
+    ctx.save();
+    for (let wi = maxWaveIdx; wi >= minWaveIdx; wi--) {
+      const zFront = wi * swellStep - worldZ;
+      if (zFront < 3.5 || zFront > 345) continue;
+      const zBack = zFront + swellStep * 0.52;
+      const depthT = clamp(1 - (zFront / 345), 0, 1);
+      const spanX = CHANNEL_HALF + 28 + zFront * 0.32;
+
+      const frontPts = [];
+      const backPts = [];
+      for (let s = 0; s <= samples; s++) {
+        const u = s / samples;
+        const wx = cam.x + (u * 2 - 1) * spanX;
+        const wyF = waveHeight(wx, zFront);
+        const wyB = waveHeight(wx, zBack);
+        const pF = project(wx, wyF, zFront);
+        const pB = project(wx, wyB, zBack);
+        if (pF && pB) {
+          frontPts.push({ x: pF.x, y: pF.y, wy: wyF, wx });
+          backPts.push({ x: pB.x, y: pB.y });
+        }
+      }
+      if (frontPts.length < 3) continue;
+
+      // Filled 3D sunlit wave face / trough ribbon
+      ctx.beginPath();
+      ctx.moveTo(frontPts[0].x, frontPts[0].y);
+      for (let i = 1; i < frontPts.length; i++) ctx.lineTo(frontPts[i].x, frontPts[i].y);
+      for (let i = backPts.length - 1; i >= 0; i--) ctx.lineTo(backPts[i].x, backPts[i].y);
+      ctx.closePath();
+
+      // Alternate softly between sky-lit wave face and shaded deep trough
+      const isLitBand = (wi & 1) === 0;
+      if (isLitBand) {
+        ctx.fillStyle = `rgba(${skyBotRgb[0]},${skyBotRgb[1]},${skyBotRgb[2]},${0.045 + depthT * 0.095})`;
+      } else {
+        ctx.fillStyle = `rgba(2, 10, 22, ${0.07 + depthT * 0.14})`;
+      }
+      ctx.fill();
+
+      // Broken, organic foaming wave-crest segments along the highest wave peaks
+      ctx.lineCap = 'round';
+      for (let i = 0; i < frontPts.length - 1; i++) {
+        const a = frontPts[i];
+        const b = frontPts[i + 1];
+        const avgH = (a.wy + b.wy) * 0.5;
+        if (avgH > env.waveAmp * 0.12) {
+          const crestStrength = clamp((avgH / Math.max(0.2, env.waveAmp)) * depthT, 0, 1);
+          ctx.strokeStyle = `rgba(${foamRgb[0]},${foamRgb[1]},${foamRgb[2]},${0.08 + crestStrength * 0.24})`;
+          ctx.lineWidth = Math.max(1.0, (0.8 + crestStrength * 2.2));
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 5. Soft horizon atmospheric haze seam blending sky into water
+    const haze = ctx.createLinearGradient(0, startY - 12, 0, startY + 38);
+    haze.addColorStop(0, 'rgba(0,0,0,0)');
+    haze.addColorStop(0.35, env.skyBot);
+    haze.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = 0.30;
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, startY - 12, W, 50);
+    ctx.restore();
+  }
+
+  function drawSideBanks() {
+    if (currentStageIdx === 1) return; // Open Pacific Ocean has no side banks
+    const foamRgb = colorToRgb(env.foam);
+    ctx.save();
+    for (const side of [-1, 1]) {
+      const topPts = [];
+      const basePts = [];
+      const reflPts = [];
+
+      for (let z = MAX_DRAW_Z; z >= 4; z -= 18) {
+        const ridgeH = (currentStageIdx === 0 ? 11 : currentStageIdx === 2 ? 4.5 : 3.2) +
+          Math.sin((worldZ + z) * 0.03 + side * 2) * (currentStageIdx === 0 ? 5.5 : 2.0);
+        const wyEdge = waveHeight(side * (CHANNEL_HALF + 2), z);
+        const pTop = project(side * (CHANNEL_HALF + 8), ridgeH, z);
+        const pBot = project(side * (CHANNEL_HALF + 2), wyEdge, z);
+        const pRef = project(side * (CHANNEL_HALF + 2), wyEdge - ridgeH * 0.55, z);
+        if (pTop && pBot) {
+          topPts.push(pTop);
+          basePts.push(pBot);
+          if (pRef) reflPts.push(pRef);
+        }
+      }
+      if (topPts.length < 2) continue;
+
+      // Soft mirrored reflection of the canyon / ice banks on the water
+      if (reflPts.length === basePts.length) {
+        ctx.beginPath();
+        ctx.moveTo(basePts[0].x, basePts[0].y);
+        for (let i = 1; i < basePts.length; i++) ctx.lineTo(basePts[i].x, basePts[i].y);
+        for (let i = reflPts.length - 1; i >= 0; i--) {
+          const wob = Math.sin(time * 3.5 + i * 0.9) * 3.5;
+          ctx.lineTo(reflPts[i].x + wob, reflPts[i].y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = env.bankColor;
+        ctx.globalAlpha = 0.24;
+        ctx.fill();
+      }
+
+      // Main bank silhouette
+      ctx.beginPath();
+      ctx.moveTo(topPts[0].x, topPts[0].y);
+      for (let i = 1; i < topPts.length; i++) ctx.lineTo(topPts[i].x, topPts[i].y);
+      for (let i = basePts.length - 1; i >= 0; i--) ctx.lineTo(basePts[i].x, basePts[i].y);
+      ctx.closePath();
+      ctx.fillStyle = env.bankColor;
+      ctx.globalAlpha = currentStageIdx === 4 ? 0.45 : 0.88;
+      ctx.fill();
+
+      // Lapping whitewater shoreline foam along the bank waterline
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = `rgba(${foamRgb[0]},${foamRgb[1]},${foamRgb[2]},0.38)`;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(basePts[0].x, basePts[0].y);
+      for (let i = 1; i < basePts.length; i++) ctx.lineTo(basePts[i].x, basePts[i].y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawRipplesAndWake() {
+    const foamRgb = colorToRgb(env.foam);
+
+    // 1. Lingering foamy whitewater patches left by skips & skimming
+    for (const f of foamPatches) {
+      const wy = waveHeight(f.x, f.z);
+      const p = project(f.x, wy, f.z);
+      if (!p) continue;
+      const lifeRatio = clamp(f.life / f.maxLife, 0, 1);
+      const rx = f.r * p.scale;
+      const lookRatio = clamp(cam.y / Math.hypot(cam.y, f.z), 0.16, 0.82);
+      const ry = rx * lookRatio * 0.78;
+      ctx.save();
+      ctx.fillStyle = `rgba(${foamRgb[0]},${foamRgb[1]},${foamRgb[2]},${f.alpha * lifeRatio * 0.55})`;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(255,255,255,${f.alpha * lifeRatio * 0.65})`;
+      ctx.lineWidth = Math.max(1, p.scale * 0.08);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 2. Aerial trail & V-shaped surface water wake behind the stone
+    if (wakePts.length > 1) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (let i = 1; i < wakePts.length; i++) {
+        const a = wakePts[i - 1];
+        const b = wakePts[i];
+        const pa = project(a.x, a.y, a.z);
+        const pb = project(b.x, b.y, b.z);
+        if (!pa || !pb) continue;
+        const lifeT = clamp(b.life / 0.42, 0, 1);
+        const alpha = lifeT * (b.burst ? 0.85 : 0.58);
+        ctx.strokeStyle = b.burst
+          ? `hsla(${(time * 420 + i * 16) % 360}, 95%, 65%, ${alpha})`
+          : b.shock
+            ? `rgba(253, 224, 71, ${alpha})`
+            : b.diving
+              ? `rgba(244, 63, 94, ${alpha})`
+              : `rgba(186, 230, 253, ${alpha})`;
+        ctx.lineWidth = Math.max(1.5, (b.burst ? 0.72 : 0.36) * pb.scale * lifeT);
+        ctx.beginPath();
+        ctx.moveTo(pa.x, pa.y);
+        ctx.lineTo(pb.x, pb.y);
+        ctx.stroke();
+
+        // Frothy twin V-wake trails on the water surface when stone skims low
+        if (b.onWater && a.onWater) {
+          const spread = (1 - lifeT) * 2.8 + 0.5;
+          const wyA = waveHeight(a.x, a.z);
+          const wyB = waveHeight(b.x, b.z);
+          for (const s of [-1, 1]) {
+            const wA = project(a.x + s * spread, wyA, a.z);
+            const wB = project(b.x + s * (spread * 0.85), wyB, b.z);
+            if (wA && wB) {
+              ctx.strokeStyle = `rgba(${foamRgb[0]},${foamRgb[1]},${foamRgb[2]},${lifeT * 0.55})`;
+              ctx.lineWidth = Math.max(1.2, pb.scale * 0.16 * lifeT);
+              ctx.beginPath();
+              ctx.moveTo(wA.x, wA.y);
+              ctx.lineTo(wB.x, wB.y);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    // 3. 3D Dual-tone refractive liquid ripples (outer glow + dark trough + bright crest)
+    for (const r of ripples) {
+      const wy = waveHeight(r.x, r.z);
+      const p = project(r.x, wy, r.z);
+      if (!p) continue;
+      const rx = r.r * p.scale;
+      const lookRatio = clamp(cam.y / Math.hypot(cam.y, r.z), 0.16, 0.82);
+      const ry = rx * lookRatio;
+      const a = clamp(r.alpha, 0, 1);
+
+      ctx.save();
+      // Refracted dark trough ring just inside
+      ctx.globalAlpha = a * 0.62;
+      ctx.strokeStyle = 'rgba(0, 10, 24, 0.82)';
+      ctx.lineWidth = r.width + 2.2;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 1.8, rx * 0.96, ry * 0.96, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Primary bright water wave crest
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = r.width;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Secondary trailing inner harmonic ripple
+      if (rx > 10) {
+        ctx.globalAlpha = a * 0.45;
+        ctx.strokeStyle = `rgb(${foamRgb[0]},${foamRgb[1]},${foamRgb[2]})`;
+        ctx.lineWidth = Math.max(1, r.width * 0.55);
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, rx * 0.68, ry * 0.68, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawEntity3D(e) {
+    const wy = waveHeight(e.x, e.z);
+    const fog = clamp(1 - (e.z - 220) / (MAX_DRAW_Z - 200), 0.08, 1);
+    const foamRgb = colorToRgb(env.foam);
+
+    if (e.kind === 'gate') {
+      const pL = project(-CHANNEL_HALF - 4, wy, e.z);
+      const pR = project(CHANNEL_HALF + 4, wy, e.z);
+      const pTopL = project(-CHANNEL_HALF - 4, wy + e.h, e.z);
+      const pTopR = project(CHANNEL_HALF + 4, wy + e.h, e.z);
+      const pCoreL = project(e.coreX - e.coreHalfW, wy, e.z);
+      const pCoreR = project(e.coreX + e.coreHalfW, wy, e.z);
+      const pCoreTopL = project(e.coreX - e.coreHalfW, wy + e.h * 0.72, e.z);
+      const pCoreTopR = project(e.coreX + e.coreHalfW, wy + e.h * 0.72, e.z);
+      if (!pL || !pR || !pTopL || !pTopR || !pCoreL || !pCoreR || !pCoreTopL || !pCoreTopR) return;
+
+      ctx.save();
+      ctx.globalAlpha = fog;
+
+      // Shimmering water reflection of the glowing BREACH CORE below the gate waterline
+      const coreRefH = Math.abs(pCoreL.y - pCoreTopL.y) * 0.55;
+      const coreRefG = ctx.createLinearGradient(pCoreL.x, pCoreL.y, pCoreL.x, pCoreL.y + coreRefH);
+      coreRefG.addColorStop(0, 'rgba(253, 224, 71, 0.34)');
+      coreRefG.addColorStop(0.5, 'rgba(56, 189, 248, 0.18)');
+      coreRefG.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = coreRefG;
+      ctx.fillRect(pCoreL.x, pCoreL.y, pCoreR.x - pCoreL.x, coreRefH);
+
+      // Left & Right solid gate walls
+      ctx.fillStyle = e.color;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(pL.x, pL.y);
+      ctx.lineTo(pCoreL.x, pCoreL.y);
+      ctx.lineTo(pCoreTopL.x, pCoreTopL.y);
+      ctx.lineTo(pTopL.x, pTopL.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(pCoreR.x, pCoreR.y);
+      ctx.lineTo(pR.x, pR.y);
+      ctx.lineTo(pTopR.x, pTopR.y);
+      ctx.lineTo(pCoreTopR.x, pCoreTopR.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Top bridge lintel over breach core
+      ctx.beginPath();
+      ctx.moveTo(pCoreTopL.x, pCoreTopL.y);
+      ctx.lineTo(pCoreTopR.x, pCoreTopR.y);
+      ctx.lineTo(pTopR.x, pTopR.y);
+      ctx.lineTo(pTopL.x, pTopL.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing BREACH CORE weak-point lane
+      const pulse = 0.55 + 0.3 * Math.sin(time * 9);
+      const cg = ctx.createLinearGradient(pCoreL.x, pCoreTopL.y, pCoreL.x, pCoreL.y);
+      cg.addColorStop(0, `rgba(253, 224, 71, ${pulse})`);
+      cg.addColorStop(1, `rgba(56, 189, 248, ${pulse * 0.85})`);
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.moveTo(pCoreL.x, pCoreL.y);
+      ctx.lineTo(pCoreR.x, pCoreR.y);
+      ctx.lineTo(pCoreTopR.x, pCoreTopR.y);
+      ctx.lineTo(pCoreTopL.x, pCoreTopL.y);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      const midX = (pCoreL.x + pCoreR.x) * 0.5;
+      const topY = Math.min(pCoreTopL.y, pCoreTopR.y);
+      ctx.font = `900 ${clamp(Math.round(pCoreL.scale * 1.4), 11, 22)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText('▼ BREACH CORE ▼', midX, topY - 10);
+
+      ctx.restore();
+      return;
+    }
+
+    const pBase = project(e.x, wy + e.y, e.z);
+    if (!pBase) return;
+    const sw = e.w * pBase.scale;
+    const sh = e.h * pBase.scale;
+    if (sw < 2) return;
+
+    ctx.save();
+    ctx.globalAlpha = fog;
+
+    // Perspective vertical foreshortening for high-altitude overhead look
+    const lookRatio = clamp(cam.y / Math.hypot(cam.y, e.z), 0.18, 0.82);
+
+    // Wave-wobbled water reflection + animated lapping waterline foam + drop shadow
+    const pWater = project(e.x, wy, e.z);
+    if (pWater && e.kind !== 'whirlpool') {
+      // Soft sliced water reflection extending downward into the water
+      if (e.kind === 'hazard' && sh > 6) {
+        const refSlices = 4;
+        const refTotalH = Math.min(sh * 0.65, 58);
+        const sliceH = refTotalH / refSlices;
+        ctx.fillStyle = e.color;
+        for (let rs = 0; rs < refSlices; rs++) {
+          const frac = rs / refSlices;
+          const wob = Math.sin(time * 4.2 + rs * 1.4 + e.x * 0.5) * (2.2 + frac * 3.0);
+          const rw = sw * (0.94 - frac * 0.22);
+          ctx.globalAlpha = fog * (0.24 * (1 - frac));
+          ctx.fillRect(pWater.x - rw * 0.5 + wob, pWater.y + rs * sliceH, rw, sliceH * 0.85);
+        }
+        ctx.globalAlpha = fog;
+      }
+
+      const shadowOffX = (env.sunX > 0.5 ? -0.22 : 0.22) * sw;
+      ctx.fillStyle = 'rgba(0, 6, 14, 0.40)';
+      ctx.beginPath();
+      ctx.ellipse(pWater.x + shadowOffX, pWater.y + sw * 0.08, sw * 0.62, sw * 0.54 * lookRatio, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Animated lapping foam ring & expanding water wash around water-bound objects
+      if (e.y <= 0.4) {
+        const washPhase = (time * 1.4 + Math.abs(e.x * 0.37)) % 1;
+        ctx.strokeStyle = `rgba(${foamRgb[0]},${foamRgb[1]},${foamRgb[2]},${0.58})`;
+        ctx.lineWidth = Math.max(1.3, pWater.scale * 0.15);
+        ctx.beginPath();
+        ctx.ellipse(pWater.x, pWater.y, sw * 0.56, sw * 0.50 * lookRatio, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(${foamRgb[0]},${foamRgb[1]},${foamRgb[2]},${(1 - washPhase) * 0.38})`;
+        ctx.lineWidth = Math.max(1.0, pWater.scale * 0.10);
+        ctx.beginPath();
+        ctx.ellipse(
+          pWater.x,
+          pWater.y,
+          sw * (0.58 + washPhase * 0.42),
+          sw * (0.52 + washPhase * 0.42) * lookRatio,
+          0, 0, Math.PI * 2
+        );
+        ctx.stroke();
+      }
+    }
+
+    if (e.kind === 'whirlpool') {
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.75)';
+      ctx.lineWidth = Math.max(1.5, pBase.scale * 0.20);
+      for (let k = 1; k <= 3; k++) {
+        ctx.beginPath();
+        ctx.ellipse(pBase.x, pBase.y, sw * 0.22 * k, sw * 0.22 * k * lookRatio, 0, time * 4 + k, time * 4 + k + Math.PI * 1.4);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (e.kind === 'target') {
+      const g = ctx.createRadialGradient(pBase.x - sw * 0.2, pBase.y - sh * 0.6, 1, pBase.x, pBase.y - sh * 0.5, sw * 0.6);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.5, e.color);
+      g.addColorStop(1, '#064e3b');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(pBase.x, pBase.y - sh * 0.5, sw * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    // Realistic 3D-faceted hazards (Top + Front + Side faces scaled by look-down angle)
+    const topDepth = sw * lookRatio * 0.58;
+    const x0 = pBase.x - sw * 0.5;
+    const y0 = pBase.y - sh;
+
+    if (e.type === 'thunder') {
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = Math.max(2, sw * 0.32);
+      ctx.beginPath();
+      ctx.moveTo(pBase.x, y0);
+      ctx.lineTo(pBase.x + sw * 0.25, y0 + sh * 0.35);
+      ctx.lineTo(pBase.x - sw * 0.25, y0 + sh * 0.65);
+      ctx.lineTo(pBase.x, pBase.y);
+      ctx.stroke();
+    } else if (e.type === 'iceberg' || e.type === 'rock' || e.type === 'boulder') {
+      ctx.fillStyle = e.color;
+      ctx.beginPath();
+      ctx.moveTo(pBase.x, y0);
+      ctx.lineTo(x0 + sw, pBase.y);
+      ctx.lineTo(x0, pBase.y);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = e.topColor || '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(pBase.x, y0);
+      ctx.lineTo(pBase.x + sw * 0.14, pBase.y);
+      ctx.lineTo(x0, pBase.y);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = e.color;
+      ctx.fillRect(x0, y0, sw, sh);
+
+      ctx.fillStyle = e.topColor || '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x0 + sw, y0);
+      ctx.lineTo(x0 + sw * 0.88, y0 - topDepth);
+      ctx.lineTo(x0 + sw * 0.12, y0 - topDepth);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.fillRect(x0 + sw * 0.72, y0, sw * 0.28, sh);
+    }
+
+    ctx.restore();
+  }
+
+  function drawParticle3D(p) {
+    const proj = project(p.x, p.y, p.z);
+    if (!proj) return;
+    const rad = Math.max(1.2, p.r * proj.scale);
+    ctx.save();
+    ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+    ctx.fillStyle = p.color;
+    if (p.debris) {
+      ctx.fillRect(proj.x - rad, proj.y - rad, rad * 2, rad * 2);
+    } else {
+      ctx.beginPath();
+      ctx.arc(proj.x, proj.y, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawStone3D() {
+    const wy = waveHeight(stone.x, STONE_Z);
+    const pStone = project(stone.x, stone.y, STONE_Z);
+    const pShadow = project(stone.x, wy, STONE_Z);
+    if (!pStone || !pShadow) return;
+
+    const hAbove = Math.max(0, stone.y - wy);
+    const ttw = predictTimeToWater();
+    const isJustZone = stone.inSkim || (stone.vy < 2.2 && ttw <= 0.115);
+    const stoneLookRatio = clamp(cam.y / Math.hypot(cam.y, STONE_Z), 0.45, 0.82);
+
+    // 1. Sharp dark contact shadow + Drop-line + Converging Timing Ring on the water surface
+    ctx.save();
+    // Subtle rippled mirror reflection of the stone when skimming close to the water
+    if (hAbove < 4.5) {
+      const refAlpha = clamp((1 - hAbove / 4.5) * 0.28, 0, 0.28);
+      const refOffset = (pShadow.y - pStone.y) * 0.45 + 3;
+      const wobX = Math.sin(time * 9) * 1.8;
+      ctx.fillStyle = `rgba(226, 232, 240, ${refAlpha})`;
+      ctx.beginPath();
+      ctx.ellipse(pShadow.x + wobX, pShadow.y + refOffset, 1.05 * pShadow.scale, 1.05 * pShadow.scale * stoneLookRatio * 0.72, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const shadowAlpha = clamp(0.76 - hAbove * 0.055, 0.22, 0.76);
+    const shadowR = clamp(1.26 - hAbove * 0.06, 0.52, 1.26) * pShadow.scale;
+    ctx.fillStyle = `rgba(0, 6, 14, ${shadowAlpha})`;
+    ctx.beginPath();
+    ctx.ellipse(pShadow.x, pShadow.y, shadowR, shadowR * stoneLookRatio * 0.82, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle vertical altitude guide line connecting stone to its water shadow
+    if (hAbove > 0.25) {
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = isJustZone ? 'rgba(253, 224, 71, 0.72)' : 'rgba(255, 255, 255, 0.30)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pStone.x, pStone.y + 4);
+      ctx.lineTo(pShadow.x, pShadow.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    if (state === 'PLAYING') {
+      // Inner target ring
+      const innerR = 1.52 * pShadow.scale;
+      ctx.strokeStyle = isJustZone ? '#fde047' : 'rgba(255, 255, 255, 0.52)';
+      ctx.lineWidth = isJustZone ? 3.2 : 1.7;
+      ctx.beginPath();
+      ctx.ellipse(pShadow.x, pShadow.y, innerR, innerR * stoneLookRatio * 0.82, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Converging outer ring driven by height
+      const outerR = (1.52 + clamp(hAbove * 0.46, 0, 3.8)) * pShadow.scale;
+      ctx.strokeStyle = isJustZone ? '#38bdf8' : 'rgba(125, 211, 252, 0.62)';
+      ctx.lineWidth = isJustZone ? 2.8 : 1.5;
+      ctx.beginPath();
+      ctx.ellipse(pShadow.x, pShadow.y, outerR, outerR * stoneLookRatio * 0.82, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 2. Realistic 3D Weathered Slate/Basalt Stone (high-altitude overhead proportions)
+    ctx.save();
+    ctx.translate(pStone.x, pStone.y);
+    ctx.rotate(stone.bank);
+
+    if (stone.invulnTimer > 0 && Math.floor(time * 20) % 2 === 0) {
+      ctx.globalAlpha = 0.45;
+    }
+
+    const rx = 1.18 * pStone.scale;
+    const ry = rx * stoneLookRatio * 0.78;
+
+    // Prandtl-Glauert Vapor Cone (Mach 1+ or Sonic Burst)
+    if (stone.burstTimer > 0 || stone.speed >= 340.3) {
+      ctx.save();
+      const coneG = ctx.createRadialGradient(0, 0, rx * 0.6, 0, ry * 0.4, rx * 2.5);
+      coneG.addColorStop(0, stone.burstTimer > 0 ? 'rgba(253, 224, 71, 0.48)' : 'rgba(224, 242, 254, 0.40)');
+      coneG.addColorStop(1, 'rgba(224, 242, 254, 0)');
+      ctx.fillStyle = coneG;
+      ctx.beginPath();
+      ctx.ellipse(0, ry * 0.3, rx * 2.4, ry * 1.9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Dive compression aura
+    if (stone.isHolding && state === 'PLAYING') {
+      ctx.strokeStyle = 'rgba(251, 113, 133, 0.85)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx * 1.35, ry * 1.35, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Lower basalt rim (3D thickness)
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.ellipse(0, ry * 0.22, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Top stone surface gradient
+    const stoneGrad = ctx.createLinearGradient(-rx, -ry, rx, ry);
+    if (stone.burstTimer > 0) {
+      stoneGrad.addColorStop(0, '#ffffff');
+      stoneGrad.addColorStop(0.5, '#fde047');
+      stoneGrad.addColorStop(1, '#f43f5e');
+    } else if (stone.shockwaveTimer > 0) {
+      stoneGrad.addColorStop(0, '#ffffff');
+      stoneGrad.addColorStop(0.6, '#7dd3fc');
+      stoneGrad.addColorStop(1, '#0284c7');
+    } else {
+      stoneGrad.addColorStop(0, '#e2e8f0');
+      stoneGrad.addColorStop(0.5, '#64748b');
+      stoneGrad.addColorStop(1, '#1e293b');
+    }
+    ctx.fillStyle = stoneGrad;
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Rotating mineral glint showing spin velocity
+    const glintX = Math.cos(stone.spinAngle) * rx * 0.55;
+    const glintY = Math.sin(stone.spinAngle) * ry * 0.35;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+    ctx.beginPath();
+    ctx.ellipse(glintX, glintY, rx * 0.26, ry * 0.18, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawSpeedVignette() {
+    const intensity = stone.burstTimer > 0 ? 0.34 : clamp((stone.speed - 320) / 420, 0, 0.22);
+    ctx.save();
+    ctx.strokeStyle = stone.burstTimer > 0 ? `rgba(253, 224, 71, ${intensity})` : `rgba(224, 242, 254, ${intensity})`;
+    ctx.lineWidth = stone.burstTimer > 0 ? 2.2 : 1.3;
+    const cx = W * 0.5, cy = H * 0.28;
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * Math.PI * 2 + Math.sin(time * 2 + i) * 0.03;
+      const r0 = Math.min(W, H) * (0.42 + ((time * 3.5 + i * 0.37) % 0.28));
+      const r1 = r0 + Math.min(W, H) * 0.22;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
+      ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* =========================================================
+     14. RANK EVALUATION, 1200x630 CARD & X SHARE
+     ========================================================= */
+  const RANK_SCORE = [320000, 370000, 400000];
+  const RANK_DIST = [[80000, 'SS'], [55000, 'S'], [35000, 'A'], [22000, 'B'], [12000, 'C'], [6000, 'D'], [2500, 'E']];
+  function evaluateRun() {
+    const dist = Math.floor(stone.dist);
+    const maxKmh = Math.round(stone.maxSpeedReached * 3.6);
+    const maxMach = maxKmh / 1225;
+    const totalJust = stats.godly + stats.perfect;
+    const justRate = stats.skips > 0 ? Math.round((totalJust / stats.skips) * 100) : 0;
+    const stg = STAGES[getStageByDist(dist)];
+
+    // 完走は SSS から。その上は、ぶつからなかったか・どれだけぴったりか・点で決まる
+    let rank = 'F';
+    if (stats.cleared) rank = stats.damageTaken === 0 && justRate >= 95 && stats.score >= RANK_SCORE[2] ? 'Ω-TRUE' : justRate >= 90 && stats.score >= RANK_SCORE[1] ? 'Ω' : stats.score >= RANK_SCORE[0] ? 'X' : 'SSS';
+    else for (const [d, r] of RANK_DIST) if (dist >= d) { rank = r; break; }
+
+    let prefix = '放課後の';
+    if (stats.cleared && stats.damageTaken === 0) prefix = '完全無傷の';
+    else if (stats.grazes >= 15) prefix = '極限回避の';
+    else if (justRate >= 85 && stats.skips >= 15) prefix = '神タイミングの';
+    else if (maxMach >= 2.0) prefix = '音速を裂く';
+    else if (stats.crushes >= 25) prefix = '全破壊の';
+
+    let baseTitle = '川辺の石拾い';
+    if (stats.cleared) baseTitle = '銀河横断ミズキリ神';
+    else if (dist >= 70000) baseTitle = '土星氷環ブレイカー';
+    else if (dist >= 45000) baseTitle = '成層圏の雷鳴石職人';
+    else if (dist >= 25000) baseTitle = '砕氷ミズキリマスター';
+    else if (dist >= 10000) baseTitle = '太平洋を割る水切り師';
+    else if (dist >= 3000) baseTitle = '渓谷の石投げ番長';
+
+    const title = `${prefix}${baseTitle}`;
+    return {
+      dist, skips: stats.skips, godly: stats.godly, justRate,
+      maxKmh, maxMach, maxCombo: stats.maxCombo, grazes: stats.grazes,
+      crushes: stats.crushes, score: stats.score, timeSec: stats.timeSec,
+      cleared: stats.cleared, stg, rank, title
+    };
+  }
+
+  const PLACES = ['川', '太平洋', '氷の海', '雷雲の海', '土星の輪'];
+  const speedText = (d) => d.maxMach >= 1 ? 'マッハ' + d.maxMach.toFixed(2) : formatNum(d.maxKmh) + 'km/h';
+
+  function resultLine(d) {
+    const p = PLACES[d.stg.id];
+    if (d.cleared) return stats.damageTaken === 0 ? '川辺の石が、一度もぶつからずに土星の輪を抜けた。' : '川辺で投げた石が、土星の輪を抜けていった。';
+    if (GOAL_DIST - d.dist < 6000) return '土星の輪を抜けるまで、あと' + formatNum(GOAL_DIST - d.dist) + 'mだった。';
+    if (d.skips < 10) return '投げて数秒で、川に沈んだ。';
+    if (sinkWhy === 'stall') return p + 'で勢いがなくなって、静かに沈んだ。';
+    if (sinkWhy === 'gate') return lastHit + 'に、正面からぶつかった。';
+    return p + 'で、' + (lastHit || '何か') + 'にぶつかって沈んだ。';
+  }
+
+  function buildShareText(d, line) {
+    const n = d.cleared ? 5 : d.stg.id;
+    return [
+      '【SKIP BREAK】水切り100km',
+      line,
+      '',
+      '●'.repeat(n) + (n < 5 ? '×' + '○'.repeat(4 - n) : '') + ' ' + formatNum(d.dist) + 'm',
+      'はねた数 ' + d.skips + '回（人間の世界記録は88回）',
+      '最高 ' + speedText(d) + ' ／ ' + formatNum(d.score) + '点 ／ ランク ' + d.rank,
+      '',
+      '#SKIPBREAK\n#HIMAKAJIRI' + shareTail()
+    ].join('\n');
+  }
+
+  // 結果の画像：川から土星まで、石がはねた跡を1枚の横長の絵にする
+  function buildResultCard(d, line) {
+    const cv = document.createElement('canvas');
+    cv.width = 1200; cv.height = 675;
+    const g = cv.getContext('2d'), JP = '"Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif', NUM = 'Arial, "Helvetica Neue", sans-serif';
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    // 空：左の夕焼けから、右の宇宙へ
+    const sky = g.createLinearGradient(0, 0, 1200, 0);
+    [[0, '#f2793a'], [0.1, '#e8895a'], [0.18, '#4fa3d8'], [0.32, '#2f86c4'], [0.45, '#1e7a86'], [0.58, '#38317a'], [0.72, '#1c1546'], [1, '#04050f']].forEach(([p, c]) => sky.addColorStop(p, c));
+    g.fillStyle = sky; g.fillRect(0, 0, 1200, 675);
+    const gy = (x) => 548 - 250 * Math.pow(clamp((x - 60) / 1080, 0, 1), 1.7); // 水面の高さ
+    for (let i = 0; i < 150; i++) { const x = 700 + rnd() * 500, y = rnd() * 520; g.globalAlpha = clamp((x - 700) / 260, 0, 1) * (0.3 + rnd() * 0.7); g.fillStyle = '#fff'; g.fillRect(x, y, 2, 2); }
+    g.globalAlpha = 1;
+    // 夕日・山・オーロラ・土星
+    g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(66, 470, 44, 0, 7); g.fill();
+    g.fillStyle = '#4a2740'; g.beginPath(); g.moveTo(0, 560); g.lineTo(0, 470); g.lineTo(56, 520); g.lineTo(112, 452); g.lineTo(196, 560); g.fill();
+    g.save(); g.translate(1036, 196); g.rotate(-0.32); const ring = (a, b) => { g.lineWidth = 15; g.strokeStyle = 'rgba(240,214,160,.9)'; g.beginPath(); g.ellipse(0, 0, 124, 30, 0, a, b); g.stroke(); g.lineWidth = 5; g.strokeStyle = 'rgba(200,164,240,.9)'; g.beginPath(); g.ellipse(0, 0, 144, 37, 0, a, b); g.stroke(); };
+    ring(Math.PI, Math.PI * 2); const sg = g.createLinearGradient(-60, -60, 60, 60); sg.addColorStop(0, '#ffe9b8'); sg.addColorStop(1, '#a8743c'); g.fillStyle = sg; g.beginPath(); g.arc(0, 0, 62, 0, 7); g.fill(); ring(0, Math.PI); g.restore();
+    // 水面
+    const sea = g.createLinearGradient(0, 0, 1200, 0); [[0, '#23506b'], [0.18, '#0a4f86'], [0.4, '#0e6b78'], [0.56, '#2b1a63'], [0.75, '#201a55'], [1, '#141233']].forEach(([p, c]) => sea.addColorStop(p, c));
+    g.fillStyle = sea; g.beginPath(); g.moveTo(0, 675); for (let x = 0; x <= 1200; x += 8) g.lineTo(x, gy(x) + Math.sin(x * 0.06) * 3); g.lineTo(1200, 675); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= 1200; x += 8) x ? g.lineTo(x, gy(x) + Math.sin(x * 0.06) * 3) : g.moveTo(x, gy(x)); g.stroke();
+    // 目印の絵：船・氷山・雷
+    g.save(); g.translate(262, gy(262)); g.fillStyle = '#b3282d'; g.beginPath(); g.moveTo(-46, -20); g.lineTo(46, -20); g.lineTo(34, 4); g.lineTo(-36, 4); g.fill(); g.fillStyle = '#f3f4f6'; g.fillRect(-30, -40, 22, 20); g.fillStyle = '#f0a326'; g.fillRect(-4, -34, 16, 14); g.fillStyle = '#3aa1c9'; g.fillRect(14, -34, 16, 14); g.restore();
+    g.save(); g.translate(462, gy(462)); g.fillStyle = '#dff6ff'; g.beginPath(); g.moveTo(-46, 6); g.lineTo(-24, -44); g.lineTo(-6, -26); g.lineTo(12, -62); g.lineTo(48, 6); g.fill(); g.fillStyle = '#9ad8ea'; g.beginPath(); g.moveTo(12, -62); g.lineTo(48, 6); g.lineTo(10, 6); g.fill(); g.restore();
+    g.save(); g.translate(700, gy(700)); g.fillStyle = 'rgba(18,14,48,.85)'; for (const [a, b, r] of [[-36, -150, 24], [0, -162, 32], [38, -150, 25]]) { g.beginPath(); g.arc(a, b, r, 0, 7); g.fill(); } g.fillStyle = '#ffe14d'; g.beginPath(); g.moveTo(4, -132); g.lineTo(-20, -66); g.lineTo(-2, -70); g.lineTo(-14, -4); g.lineTo(24, -84); g.lineTo(5, -80); g.lineTo(22, -132); g.fill(); g.restore();
+    // 石のはねた跡（区間の長さではなく、絵の5等分に合わせる）
+    const xs = [70, 185, 375, 590, 815, 1036], st = d.stg, f = clamp((d.dist - st.start) / (st.end - st.start), 0, 1), xe = d.cleared ? 1036 : xs[st.id] + (xs[st.id + 1] - xs[st.id]) * f;
+    const hops = clamp(Math.min(Math.round(d.skips / 3), Math.round((xe - 70) / 19)), 2, 46), ends = []; let sx = 70; for (let i = 1; i <= hops; i++) ends.push(70 + (xe - 70) * Math.pow(i / hops, 0.92));
+    const yOf = (x) => d.cleared && x > 910 ? gy(910) + (196 - gy(910)) * ((x - 910) / 126) : gy(x);
+    g.lineCap = 'round';
+    for (const [w, c] of [[8, 'rgba(0,0,0,.28)'], [4, '#fff']]) { sx = 70; g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(70, yOf(70)); for (const ex of ends) { const h = Math.max(10, Math.min(64, (ex - sx) * 1.15)); g.quadraticCurveTo((sx + ex) / 2, (yOf(sx) + yOf(ex)) / 2 - h, ex, yOf(ex)); sx = ex; } g.stroke(); }
+    sx = 70; for (const ex of ends.slice(0, -1)) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; if (ex < 910 || !d.cleared) { g.beginPath(); g.ellipse(ex, yOf(ex) + 3, 9, 3, 0, 0, 7); g.stroke(); } }
+    const ey = yOf(xe);
+    if (!d.cleared) { g.strokeStyle = '#fff'; g.lineWidth = 4; for (const a of [-1.1, -0.55, 0, 0.55, 1.1]) { g.beginPath(); g.moveTo(xe + Math.sin(a) * 12, ey - 6 - Math.cos(a) * 6); g.lineTo(xe + Math.sin(a) * 34, ey - 8 - Math.cos(a) * 34); g.stroke(); } }
+    g.fillStyle = '#39424f'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.ellipse(xe, ey + (d.cleared ? 0 : 4), 16, 9, 0.2, 0, 7); g.fill(); g.stroke();
+    // 止まった所の札
+    const tag = d.cleared ? '100km 完走' : formatNum(d.dist) + 'm で水没'; g.font = '900 25px ' + JP; const tw = g.measureText(tag).width + 28, bx = clamp(xe - tw / 2, 20, 1180 - tw), byy = d.cleared ? 300 : ey + 26;
+    g.fillStyle = d.cleared ? '#0f9d58' : '#e0312f'; g.fillRect(bx, byy, tw, 40); g.fillStyle = '#fff'; g.fillText(tag, bx + 14, byy + 29);
+    // 文字
+    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 9; g.fillStyle = '#fff'; g.font = '900 30px ' + JP; g.fillText('SKIP BREAK　水切り100km', 44, 58);
+    g.font = '900 118px ' + NUM; const sk = String(d.skips); g.fillText(sk, 40, 172); const w0 = g.measureText(sk).width; g.font = '900 38px ' + JP; g.fillText('回はねた', 54 + w0, 168);
+    g.font = '700 25px ' + JP; g.fillText('人間の世界記録は88回' + (d.skips > 88 ? '。' + (d.skips - 88) + '回こえた' : ''), 46, 214);
+    fitText(g, line, 46, 268, 32, 900, JP, 760); g.shadowBlur = 0;
+    // 下の表
+    g.fillStyle = 'rgba(4,8,20,.72)'; g.fillRect(0, 597, 1200, 78);
+    [['最高速度', speedText(d)], ['連続ぴったり', d.maxCombo + '回'], ['点', formatNum(d.score)]].forEach(([k, v], i) => { const x = 44 + i * 252; g.fillStyle = '#9fb6cf'; g.font = '700 18px ' + JP; g.fillText(k, x, 624); g.fillStyle = '#fff'; fitText(g, v, x, 657, 29, 900, JP, 230); });
+    g.fillStyle = '#9fb6cf'; g.font = '700 18px ' + JP; g.fillText('ランク', 800, 624); g.fillStyle = '#ffd34d'; fitText(g, d.rank, 800, 660, 38, 900, NUM, 170);
+    g.fillStyle = '#cfe0f2'; g.font = '700 20px ' + JP; g.textAlign = 'right'; g.fillText('ひまかじり', 1160, 645);
+    return cv;
+  }
+
+  function finishRun() {
+    if (state === 'RESULT') return;
+    state = 'RESULT';
+    hud.style.display = 'none';
+
+    const d = evaluateRun();
+    saveBest(d);
+
+    resStatus.textContent = d.cleared ? '100km 完走' : PLACES[d.stg.id] + 'で水没';
+    resStatus.classList.toggle('clear', d.cleared);
+    resRank.textContent = 'ランク ' + d.rank;
+    const put = (id, v) => { document.getElementById(id).textContent = v; };
+    put('rn-dist', formatNum(d.dist) + 'm'); put('rn-skips', d.skips + '回'); put('rn-speed', speedText(d)); put('rn-score', formatNum(d.score));
+    const line = resultLine(d);
+    showShare(line, buildShareText(d, line), buildResultCard(d, line));
+
+    resultOverlay.classList.remove('hidden');
+    resultOverlay.querySelector('.modal').scrollTop = 0;
+  }
+
+  /* =========================================================
+     15. ANIMATION LOOP START
+     ========================================================= */
+  function loop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+    try {
+      if (!paused) update(dt);
+      draw();
+    } catch (err) {
+      console.error('Game loop error:', err);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('load', () => {
+    resize();
+    lastTs = performance.now();
+    requestAnimationFrame(loop);
+  });
+})();
+</script>
+<!-- goatcounter --><script>(function (code, name, host) { if (location.hostname !== host) return; var w = window, d = document, s = d.createElement('script'); w.goatcounter = { path: function () { return location.pathname.replace(/index\.html$/, ''); } }; s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.setAttribute('data-goatcounter', 'https://' + code + '.goatcounter.com/count'); d.head.appendChild(s); if (!name) return; var sec = 0, tm = 0, ev = ['pointerdown', 'keydown', 'touchstart']; var go = function () { if (tm) return; ev.forEach(function (e) { w.removeEventListener(e, go, true); }); tm = setInterval(function () { if (d.visibilityState !== 'visible' || ++sec < 15) return; clearInterval(tm); try { if (w.goatcounter.count) w.goatcounter.count({ path: 'play/' + name, title: 'プレイ：' + d.title, event: true }); } catch (e) { } }, 1000); }; ev.forEach(function (e) { w.addEventListener(e, go, { capture: true, passive: true }); }); })("usami-ayano","short-skip-break","usami-ayano.github.io")</script><!-- /goatcounter -->
+</body>
+</html>

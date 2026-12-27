@@ -55,6 +55,11 @@ html[data-skin=pop] .skin-cool,html[data-skin=cool] .skin-pop{display:none}
 .f-glass{font-family:"Chakra Petch",sans-serif;font-weight:700;font-style:italic;letter-spacing:-.045em}
 .f-glass i{font-style:italic}
 .f-kekkan{font-family:"Klee One","Zen Kaku Gothic New",sans-serif;font-weight:600;letter-spacing:-.02em;-webkit-text-stroke:.022em currentColor}
+.f-touch{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:700;letter-spacing:.01em}
+.f-ippatsu{font-family:"Yusei Magic","Dela Gothic One",sans-serif;font-weight:400;letter-spacing:-.05em;-webkit-text-stroke:.035em currentColor}
+.f-saigo{font-family:"Zen Old Mincho","Yu Mincho","Hiragino Mincho ProN",serif;font-weight:700;letter-spacing:.01em}
+.f-daikon{font-family:"Potta One","Dela Gothic One",sans-serif;font-weight:400;letter-spacing:-.02em}
+.f-vhs{font-family:VT323,"Courier New",monospace;font-weight:400;letter-spacing:.01em;line-height:.82;-webkit-text-stroke:.018em currentColor}
 .f-base{font-family:"Dela Gothic One",sans-serif;font-weight:400}
 
 /* ════════ ポップ：ひまかじりは、お菓子売り場 ════════ */
@@ -252,7 +257,7 @@ html[data-skin=pop] .skin-cool,html[data-skin=cool] .skin-pop{display:none}
 .skin-cool h1 .mk{width:.82em;height:.82em;transition:transform .6s var(--ez)}
 .skin-cool h1 a:hover .mk{transform:rotate(90deg)}
 .skin-cool .now{position:absolute;left:var(--pad);bottom:92px;right:calc(var(--pad) + 300px)}
-.skin-cool .now .face{font-size:190px;text-shadow:0 2px 40px rgba(0,0,0,.35)}
+.skin-cool .now .face{font-size:var(--hz,190px);text-shadow:0 2px 40px rgba(0,0,0,.35)}
 .skin-cool .now p{margin-top:18px;font-weight:700;font-size:clamp(17px,1.5vw,22px)}
 .skin-cool .now.sw>*{animation:up .8s var(--ez) both}
 .skin-cool .now.sw>*:nth-child(2){animation-delay:.07s}.skin-cool .now.sw>*:nth-child(3){animation-delay:.14s}
@@ -483,16 +488,40 @@ const GAMES=[
    catch:'斬った先へ、もう飛んでいる。',text:'高度1万メートルに浮かぶ空の大陸。敵へ瞬間移動して斬り、弾をはじき返し、滑空で次の要塞へ渡る。',
    genre:'高速斬撃FPS',control:'マウス＋キーボード',note:'全20ステージ',
    bg:'#fbfcff',fg:'#df1f43',tx:'#1d1a17',accent:'#ff4a63',key:'glassblink',op:'56% 58%',play:'img/glassblink_play.jpg'},
-  {no:8,url:'/kekkan/',title:'欠陥住宅',lines:['欠陥','住宅'],face:'kekkan',fs:24,sub:'罠だらけの家を検査する',isNew:true,
+  {no:8,url:'/kekkan/',title:'欠陥住宅',lines:['欠陥','住宅'],face:'kekkan',fs:24,sub:'罠だらけの家を検査する',
    catch:'夢のマイホーム、罠つき。',text:'設計図の中の検査員になって、罠だらけの家を歩く。紙の上の2Dだったはずの図面が、とつぜん3Dの部屋になる。',
    genre:'罠アクション',control:'キーボード・タッチ',note:'全22面',
    bg:'#17407f',fg:'#ffffff',tx:'#e3edff',accent:'#ff6a48',key:'kekkan',op:'66% 45%',play:'img/kekkan_play.jpg'},
+  {no:9,url:'/sawaranaide/',title:'さわらないでください。',lines:['さわらないで','ください。'],face:'touch',fs:14.6,sub:'夜の美術館をぬける落書き',
+   catch:'夜の美術館、罠だらけ。',text:'額からこぼれた落書きが、いろいろな絵の中を通って自分の絵へ帰る。油絵、墨、点描。面が変わるたびに、絵の描き方がまるごと変わる。',
+   genre:'2D罠アクション',control:'キーボード・タッチ',note:'罠 約60種',
+   bg:'#1d5a46',fg:'#ffe7ad',tx:'#fbf4e2',accent:'#ff8a3c',key:'sawaranaide',op:'39% 82%',play:'img/sawaranaide_play.jpg'},
+  {no:10,url:'/ippatsudori/',title:'一発撮り',lines:['一発','撮り'],face:'ippatsu',fs:31,sub:'崩れる工場を走りぬける',
+   catch:'崩れる前に、外へ。',text:'崩れていく工場を、走って抜け出す。壁も床も建物も、目の前で壊れていく。一度も失敗しないで最後まで行けたら「一発撮り」。',
+   genre:'一人称3Dアクション',control:'マウス＋キーボード・タッチ',note:'全18ステージ',
+   bg:'#1b1613',fg:'#ff4a2c',tx:'#f3e9d8',accent:'#ff4a2c',key:'ippatsudori',op:'44% 46%',play:'img/ippatsudori_play.jpg'},
+  {no:11,url:'/saigonokatae/',title:'最後の方へ',lines:['最後の','方へ'],face:'saigo',fs:27,sub:'明かりをぜんぶ消して帰る',
+   catch:'消すたび、帰り道が暗くなる。',text:'閉館後の会館に、最後のひとり。だれもいない館内を歩き、明かりをぜんぶ消して帰る。敵も、制限時間もない。',
+   genre:'一人称3D探索',control:'マウス＋キーボード・タッチ',note:'忘れ物 12個',
+   bg:'#e4dabf',fg:'#2a2622',tx:'#3d372e',accent:'#ffd587',key:'saigonokatae',op:'62% 40%',play:'img/saigonokatae_play.jpg'},
+  {no:12,url:'/tsukeppanashi/',title:'つけっぱなし。',lines:['つけっ','ぱなし。'],fs:23.5,sub:'テレビの中を走るねずみ',
+   catch:'テレビの中は、罠だらけ。',text:'おおみそかの夜。寝ているおじいさんのかわりに、テレビを消しに行く。天気予報、料理、クイズ、時代劇。番組が変わるたびに、罠も変わる。',
+   genre:'2D罠アクション',control:'キーボード・タッチ',note:'全12番組',
+   bg:'#7d3a1c',fg:'#ffe04a',tx:'#fff1dc',accent:'#ffc62e',key:'tsukeppanashi',op:'46% 46%',play:'img/tsukeppanashi_play.jpg'},
+  {no:13,url:'/orosarete/',title:'千両大根',lines:['千両大根'],face:'daikon',fs:21,hz:118,sub:'大根役者の、通し芝居',
+   catch:'舞台の仕掛けが、ぜんぶ罠。',text:'本物の大根が、舞台に立ってしまった。せり、廻り舞台、どんでん返し。動きだす大道具をかわして、最後の幕まで走りぬける。',
+   genre:'長編罠アクション',control:'キーボード・タッチ',note:'全7幕',
+   bg:'#a5c23e',fg:'#35100f',accent:'#c3dc52',key:'orosarete',op:'40% 42%',play:'img/orosarete_play.jpg'},
+  {no:14,url:'/liminal-drift/',title:'LIMINAL DRIFT',lines:['LIMINAL','DRIFT'],face:'vhs',fs:28,sub:'だれもいない場所を、ただ歩く',isNew:true,
+   catch:'出口の先も、まだ中。',text:'だれもいないオフィスを抜けると、プール。その先は、夜の住宅街。敵も制限時間もなく、どこまでも続く空っぽの場所を、ただ歩く。',
+   genre:'一人称3D徘徊',control:'マウス＋キーボード',note:'全15階層',
+   bg:'#a5d9dc',fg:'#0a2b31',accent:'#6fdbe2',key:'liminaldrift',op:'46% 40%',play:'img/liminaldrift_play.jpg'},
 ];
 // url：'/リポジトリ名/'（大文字・小文字も GitHub のとおりに）。頭の / があるので、このページをどのリポジトリに置いても usami-ayano.github.io/リポジトリ名/ に飛ぶ
 // 絵：img/key/<key>_wide.jpg（1600×1000）。play は実際のプレイ画面（16:10、なければ省く）。op は絵のどこを中心に見せるか
 // カード：bg=カードの色／fg=字の色／tx=説明の字の色（省くと fg）。lines と fs は、共有カードの画像（ogp.png）の袋だけで使う題字の改行と大きさ
 // face：題字の書体（下の FACES の名前。省くと Dela Gothic One）。accent：クール版の線と幕の色
-const FACES={oshi:'Zen+Kaku+Gothic+New:wght@900',shotgun:'Anton',shateki:'Yuji+Boku',ao:'M+PLUS+1p:wght@900',xray:'Shippori+Mincho+B1:wght@800',haten:'Reggae+One',glass:'Chakra+Petch:ital,wght@1,700',kekkan:'Klee+One:wght@600'};
+const FACES={oshi:'Zen+Kaku+Gothic+New:wght@700;900',shotgun:'Anton',shateki:'Yuji+Boku',ao:'M+PLUS+1p:wght@900',xray:'Shippori+Mincho+B1:wght@800',haten:'Reggae+One',glass:'Chakra+Petch:ital,wght@1,700',kekkan:'Klee+One:wght@600',touch:'Zen+Kaku+Gothic+New:wght@700;900',ippatsu:'Yusei+Magic',saigo:'Zen+Old+Mincho:wght@700',daikon:'Potta+One',vhs:'VT323'};
 // ショートゲーム（short/ の中）への入口。ゲームを足すのは short/index.html のほう。c=飴の色、op・zm=丸の中に見せる所と大きさ
 const SHORTS=[
   {dir:'tornado-ef12',title:'暴走トルネード！EF12',c:'#f26a1b',op:'41% 34%',zm:1.25},
@@ -502,6 +531,11 @@ const SHORTS=[
   {dir:'reactor-drop',title:'REACTOR DROP',c:'#0d8f8a',op:'45% 70%',zm:1.3},
   {dir:'inverted-breaker',title:'INVERTED BREAKER',c:'#4d8a14',op:'50% 90%',zm:1.4},
   {dir:'line-slice',title:'LINE SLICE // 斬界',c:'#c22672',op:'50% 55%',zm:1.3},
+  {dir:'magnet-snap',title:'MAGNET SNAP Ω',c:'#c4305f',op:'52% 50%',zm:1.5},
+  {dir:'skip-break',title:'SKIP BREAK',c:'#2560c9',op:'50% 70%',zm:1.4},
+  {dir:'umbrella-storm',title:'ビニール傘タイフーン',c:'#0f8ba6',op:'34% 62%',zm:1.7},
+  {dir:'rail-sketch-express',title:'RAIL SKETCH EXPRESS',c:'#a3389a',op:'26% 52%',zm:1.5},
+  {dir:'peel-max',title:'PEEL MAX',c:'#b9780f',op:'74% 40%',zm:1.35},
 ];
 const NEXT=true; // 「つぎの1本、制作中」を出すかどうか
 // ─────────────────────────────────────────────────────────────
@@ -571,7 +605,7 @@ document.querySelectorAll('[data-short-n]').forEach(e=>{e.textContent=SHORTS.len
      </div></div>${g.isNew?`<span class="new">${burst('#ff5b3a')}<span>NEW</span></span>`:''}</a>`;}).join('');
   $('p-count').textContent=GAMES.length;
   if(!NEXT){$('p-soon').remove();P.querySelector('.omake').style.gridTemplateColumns='minmax(0,1fr)';}
-  $('p-candy').style.setProperty('--n',SHORTS.length);
+  $('p-candy').style.setProperty('--n',SHORTS.length>8?Math.ceil(SHORTS.length/2):SHORTS.length);   // 9本からは2段にする
   $('p-candy').innerHTML=SHORTS.map(s=>`<a href="short/${s.dir}/${IX}" style="--c:${s.c};--op:${s.op||'50% 50%'};--zm:${s.zm||1.3}"><span class="cdy"><i><img src="short/img/${s.dir}.jpg" alt="" width="1152" height="720" loading="lazy"></i></span><span>${s.title}</span></a>`).join('');
   $('p-links').innerHTML=list.map(g=>`<li><a href="${g.url}">${g.title}</a></li>`).join('')+`<li><a href="short/${IX}">ショートゲーム</a></li>`;
 
@@ -623,7 +657,7 @@ document.querySelectorAll('[data-short-n]').forEach(e=>{e.textContent=SHORTS.len
   const load=i=>{const p=pics[i%pics.length];if(!p.src)p.src=p.dataset.src;};
   function show(i){if(i===cur)return;cur=i;const g=list[i];load(i);
     pics.forEach((p,k)=>p.classList.toggle('on',k===i));idx.forEach((a,k)=>a.classList.toggle('on',k===i));
-    now.style.setProperty('--ac',g.accent);
+    now.style.setProperty('--ac',g.accent);now.style.setProperty('--hz',(g.hz||190)+'px');   // hz：大きな題名の字の上限。絵の顔にかぶる時だけ小さくする
     now.innerHTML=`<div>${face(g,1).replace('class="face','class="face solo')}</div><p>${g.catch}</p><a class="play" href="${g.url}" data-title="${g.title}">あそぶ${arrow}</a>`;
     fit(now);now.classList.remove('sw');void now.offsetWidth;now.classList.add('sw');setTimeout(()=>load(i+1),900);}
   idx.forEach((a,i)=>{a.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')show(i);});a.addEventListener('focus',()=>{if(a.matches(':focus-visible'))show(i);});
@@ -675,5 +709,6 @@ document.querySelectorAll('[data-short-n]').forEach(e=>{e.textContent=SHORTS.len
   });
 })();
 </script>
+<!-- goatcounter --><script>(function (code, name, host) { if (location.hostname !== host) return; var w = window, d = document, s = d.createElement('script'); w.goatcounter = { path: function () { return location.pathname.replace(/index\.html$/, ''); } }; s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.setAttribute('data-goatcounter', 'https://' + code + '.goatcounter.com/count'); d.head.appendChild(s); if (!name) return; var sec = 0, tm = 0, ev = ['pointerdown', 'keydown', 'touchstart']; var go = function () { if (tm) return; ev.forEach(function (e) { w.removeEventListener(e, go, true); }); tm = setInterval(function () { if (d.visibilityState !== 'visible' || ++sec < 15) return; clearInterval(tm); try { if (w.goatcounter.count) w.goatcounter.count({ path: 'play/' + name, title: 'プレイ：' + d.title, event: true }); } catch (e) { } }, 1000); }; ev.forEach(function (e) { w.addEventListener(e, go, { capture: true, passive: true }); }); })("usami-ayano",null,"usami-ayano.github.io")</script><!-- /goatcounter -->
 </body>
 </html>

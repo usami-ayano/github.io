@@ -1,0 +1,3979 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PEEL MAX // 限界！保護フィルム剥がし</title>
+<meta name="description" content="流れてくる品物の保護フィルムを、破らずにはがすアクション。はしをつかんで引き、張りぐあいを保って一気にはがす約5分の仕事。ブラウザですぐ遊べます（PC・スマホ）。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PEEL MAX">
+<meta property="og:description" content="流れてくる品物の保護フィルムを、破らずにはがすアクション。はしをつかんで引き、張りぐあいを保って一気にはがす約5分の仕事。ブラウザですぐ遊べます（PC・スマホ）。">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://usami-ayano.github.io/github.io/short/peel-max/">
+<link rel="canonical" href="https://usami-ayano.github.io/github.io/short/peel-max/">
+<meta property="og:image" content="https://usami-ayano.github.io/github.io/short/peel-max/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PEEL MAXの画面">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="favicon.png">
+<script>
+// 投稿文に付けるURL。公開先が決まっていなければ、いま開いているページのURLを使う
+function shareTail() {
+  const h = location.hostname, open = /^https?:$/.test(location.protocol) && h.includes('.') && !/^[\d.]+$/.test(h) && !h.startsWith('[') && !/\.(local|localhost|test|internal|lan)$/.test(h);
+  const url = "https://usami-ayano.github.io/github.io/short/peel-max/" || (open ? location.origin + location.pathname.replace(/index\.html$/, '') : '');
+  return url ? '\n' + url : '';
+}
+</script>
+<style>
+  :root {
+    --bg: #dce4ee;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --accent: #0ea5e9;
+    --gold: #f59e0b;
+    --danger: #ef4444;
+    --mint: #10b981;
+    --panel: rgba(255, 255, 255, 0.86);
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  }
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+  #gameCanvas.grabbing {
+    cursor: grabbing;
+  }
+
+  /* Top HUD */
+  #hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .hud-pill {
+    background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(241,245,249,0.88));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 14px;
+    padding: 6px 12px;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    display: flex;
+    flex-direction: column;
+    min-width: 74px;
+  }
+  .hud-label {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    line-height: 1.1;
+  }
+  .hud-val {
+    font-size: 19px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+  .hud-val.gold { color: #d97706; }
+  .hud-val.accent { color: #0284c7; }
+  .hud-val.danger { color: #dc2626; }
+  .hud-val.overclock { color: #db2777; }
+
+  #phaseBarTrack {
+    width: 100%;
+    height: 4px;
+    background: rgba(15, 23, 42, 0.12);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 3px;
+  }
+  #phaseBarFill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0ea5e9, #f59e0b);
+    transition: width 0.1s linear;
+  }
+  #phaseBarFill.overclock {
+    background: linear-gradient(90deg, #f59e0b, #ec4899, #8b5cf6);
+  }
+
+  #livesBox {
+    display: flex;
+    gap: 4px;
+    margin-top: 3px;
+  }
+  .life-dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 4px;
+    background: #10b981;
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,0.18);
+    transition: transform 0.2s, background 0.2s;
+  }
+  .life-dot.lost {
+    background: #cbd5e1;
+    transform: scale(0.75);
+    box-shadow: none;
+  }
+
+  .hud-btn {
+    pointer-events: auto;
+    border: 1px solid rgba(15, 23, 42, 0.1);
+    background: var(--panel);
+    backdrop-filter: blur(8px);
+    color: var(--ink);
+    border-radius: 10px;
+    height: 40px;
+    min-width: 40px;
+    padding: 0 10px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .hud-btn:active { transform: scale(0.95); }
+
+  /* Bottom Overdrive Bar & Button */
+  #overdriveWrap {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(380px, 88vw);
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+  }
+  #odTrack {
+    width: 100%;
+    height: 10px;
+    background: rgba(15, 23, 42, 0.16);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.8);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+  }
+  #odFill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0ea5e9, #38bdf8, #f59e0b);
+    transition: width 0.08s linear;
+  }
+  #odFill.ready, #odFill.active {
+    background: linear-gradient(90deg, #f59e0b, #ec4899, #8b5cf6, #06b6d4);
+    background-size: 200% 100%;
+    animation: shimmer 0.7s linear infinite;
+  }
+  @keyframes shimmer {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+  }
+  #btnOverdrive {
+    pointer-events: auto;
+    border: none;
+    border-radius: 999px;
+    padding: 8px 20px;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: #475569;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    cursor: default;
+    transition: transform 0.12s, box-shadow 0.15s, background 0.15s;
+  }
+  #btnOverdrive.ready {
+    color: #ffffff;
+    background: linear-gradient(135deg, #f59e0b, #ec4899);
+    border-color: rgba(255,255,255,0.8);
+    box-shadow: 0 6px 20px rgba(236, 72, 153, 0.45);
+    cursor: pointer;
+    animation: pulseBtn 0.9s ease-in-out infinite;
+  }
+  #btnOverdrive.active {
+    color: #ffffff;
+    background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+    border-color: rgba(255,255,255,0.8);
+    box-shadow: 0 6px 20px rgba(14, 165, 233, 0.45);
+  }
+  @keyframes pulseBtn {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+
+  /* Overlay Modals */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.52);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 30;
+  }
+  .overlay.hidden {
+    display: none;
+    pointer-events: none;
+  }
+
+  .card {
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    border-radius: 24px;
+    width: min(510px, 95vw);
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 24px 22px;
+    box-shadow: 0 28px 70px rgba(15, 23, 42, 0.34), inset 0 1px 0 rgba(255, 255, 255, 1);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    text-align: center;
+  }
+  .badge-top {
+    display: inline-block;
+    background: linear-gradient(135deg, #e0f2fe, #fef3c7);
+    color: #0369a1;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(24px, 5.8vw, 32px);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.18;
+    color: var(--ink);
+  }
+  .subtitle {
+    margin: 6px 0 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .rules-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 12px 14px;
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #334155;
+    margin-bottom: 16px;
+  }
+  .rules-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .rules-row:last-child { margin-bottom: 0; }
+  .rules-ico {
+    font-size: 13px;
+    font-weight: 900;
+    color: #0284c7;
+    flex-shrink: 0;
+    width: 22px;
+    text-align: center;
+  }
+
+  .btn-primary {
+    width: 100%;
+    border: none;
+    border-radius: 14px;
+    padding: 14px 20px;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: #ffffff;
+    background: linear-gradient(135deg, #0284c7, #0ea5e9 55%, #38bdf8);
+    box-shadow: 0 10px 24px rgba(14, 165, 233, 0.35);
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(14, 165, 233, 0.42); }
+  .btn-primary:active { transform: translateY(1px); }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .btn-x {
+    border: none;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-weight: 900;
+    color: #fff;
+    background: #0f172a;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-x:hover { background: #1e293b; }
+  .btn-dl {
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    background: #f8fafc;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-dl:hover { background: #f1f5f9; }
+
+  /* Result specific */
+  .rank-hero {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin: 6px 0 12px;
+  }
+  .rank-badge {
+    min-width: 84px;
+    height: 84px;
+    padding: 0 12px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: 900;
+    color: #fff;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    box-shadow: 0 10px 24px rgba(99, 102, 241, 0.35);
+    letter-spacing: -0.02em;
+  }
+  .rank-badge.god {
+    background: linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6);
+    box-shadow: 0 10px 28px rgba(236, 72, 153, 0.4);
+    font-size: 22px;
+  }
+  .rank-meta {
+    text-align: left;
+  }
+  .result-title-tag {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+  .result-epithet {
+    font-size: 19px;
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .result-score-big {
+    font-size: 25px;
+    font-weight: 900;
+    color: #0284c7;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0 14px;
+  }
+  .stat-cell {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 8px 6px;
+  }
+  .stat-k {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .stat-v {
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  #shareCardPreview {
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 12px;
+    display: block;
+    box-shadow: 0 4px 12px rgba(15,23,42,0.08);
+  }
+  .best-note {
+    font-size: 12px;
+    font-weight: 800;
+    color: #059669;
+    margin-top: 8px;
+    min-height: 16px;
+  }
+
+  @media (max-width: 600px) {
+    #hud { padding: 8px 10px; }
+    .hud-pill { padding: 5px 8px; min-width: 60px; }
+    .hud-val { font-size: 15px; }
+    .card { padding: 18px 14px; }
+    #overdriveWrap { bottom: 10px; }
+  }
+
+  :root { --k-bg: #ffffff; --k-fg: #0f172a; --k-ac: #0284c7; --k-on: #ffffff; --k-line: #cbd5e1; }
+  .touch .k-only { display: none !important; }
+  html:not(.touch) .t-only { display: none !important; }
+  #k-pause { position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center; background: rgba(2, 6, 16, 0.66); }
+  #k-pause.on { display: flex; }
+  #k-pause > div { width: min(320px, 86vw); padding: 24px 22px; text-align: center; border-radius: 16px; background: var(--k-bg); color: var(--k-fg); border: 1px solid var(--k-line); }
+  #k-pause b { display: block; font-size: 24px; margin-bottom: 14px; letter-spacing: 0.06em; }
+  #k-pause button { display: block; width: 100%; min-height: 46px; margin-top: 10px; border-radius: 10px; border: 1px solid var(--k-line); background: transparent; color: var(--k-fg); font-family: inherit; font-size: 15px; font-weight: 800; line-height: 1.2; cursor: pointer; }
+  #k-pause #k-resume { background: var(--k-ac); color: var(--k-on); border-color: transparent; }
+  #k-pause-btn { pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  #k-pause-btn i { width: 4px; height: 14px; background: currentColor; }
+  .k-act { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }
+  .k-act button { min-height: 44px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--k-line); background: transparent; color: var(--k-fg); font-family: inherit; font-size: 14px; font-weight: 800; line-height: 1.2; cursor: pointer; }
+  .k-act .k-x { background: var(--k-fg); color: var(--k-bg); border-color: transparent; }
+  .k-act .k-go { background: var(--k-ac); color: var(--k-on); border-color: transparent; }
+  .k-act button:active { transform: translateY(1px); }
+  #k-note { min-height: 17px; margin: 8px 0; font-size: 12px; line-height: 1.45; color: var(--k-fg); opacity: 0.8; text-align: center; }
+  #k-line { margin: 4px 0 8px; font-size: 16px; font-weight: 800; line-height: 1.5; color: var(--k-fg); text-align: center; }
+  #k-img { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; border: 1px solid var(--k-line); }
+
+  #k-pause-btn i { width: 4px; height: 13px; }
+  @media (max-width: 600px) {
+    .hud-group { gap: 5px; }
+    .hud-pill { min-width: 0; }
+    .hud-btn { height: 36px; min-width: 38px; padding: 0 8px; }
+    .hud-group:last-child { justify-content: flex-end; }
+  }
+  @media (max-width: 420px) {
+    .overlay { padding: 10px; } #startOverlay .card { padding: 16px 14px; } #startOverlay h1 { font-size: 22px; } #startOverlay .rules-box { margin: 10px 0; padding: 10px; font-size: 12.5px; line-height: 1.5; }
+    #btnStart { position: sticky; bottom: 0; }
+  }
+  /* 背の低い画面：説明を2列にして、開始ボタンは必ず見える所に置く */
+  @media (max-height: 520px) {
+    .overlay { padding: 8px; }
+    .card { width: min(720px, 96vw); max-height: 96vh; max-height: 96dvh; padding: 12px 16px; border-radius: 16px; }
+    .badge-top, .subtitle { display: none; }
+    h1 { font-size: 21px; }
+    h1 br { display: none; }
+    .rules-box { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 8px 0; padding: 8px 10px; font-size: 12px; line-height: 1.45; }
+    .rules-row { margin: 0; }
+    #btnStart { position: sticky; bottom: 0; padding: 11px; }
+    #hud { padding: 5px 10px; }
+    .hud-pill { padding: 4px 9px; }
+    .hud-val { font-size: 15px; }
+    #overdriveWrap { bottom: 5px; gap: 3px; }
+    #odTrack { height: 7px; }
+    #btnOverdrive { padding: 5px 18px; font-size: 12px; }
+    #k-img { width: 60%; margin: 0 auto; }
+  }
+  .card { max-height: 92dvh; }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- Top HUD -->
+<div id="hud">
+  <div class="hud-group">
+    <div class="hud-pill">
+      <span class="hud-label">SCORE</span>
+      <span class="hud-val accent" id="hudScore">0</span>
+    </div>
+    <div class="hud-pill">
+      <span class="hud-label">TIME</span>
+      <span class="hud-val" id="hudTime">5:00</span>
+    </div>
+    <div class="hud-pill">
+      <span class="hud-label">PHASE</span>
+      <span class="hud-val gold" id="hudPhase">1/6</span>
+      <div id="phaseBarTrack"><div id="phaseBarFill"></div></div>
+    </div>
+  </div>
+  <div class="hud-group">
+    <div class="hud-pill">
+      <span class="hud-label">COMBO</span>
+      <span class="hud-val gold" id="hudCombo">0</span>
+    </div>
+    <div class="hud-pill">
+      <span class="hud-label">LIFE</span>
+      <div id="livesBox">
+        <div class="life-dot"></div>
+        <div class="life-dot"></div>
+        <div class="life-dot"></div>
+        <div class="life-dot"></div>
+      </div>
+    </div>
+    <button id="k-pause-btn" class="hud-btn" type="button" title="一時停止 (P)" aria-label="一時停止"><i></i><i></i></button>
+    <button class="hud-btn" id="btnMute" type="button" title="サウンド切替">🔊</button>
+  </div>
+</div>
+
+<!-- Bottom Overdrive Control -->
+<div id="overdriveWrap">
+  <div id="odTrack"><div id="odFill"></div></div>
+  <button id="btnOverdrive">STATIC OVERDRIVE 0%</button>
+</div>
+
+<!-- Start Modal -->
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="badge-top">新品をつくる仕事</div>
+    <h1>限界！保護フィルム剥がし<br><span style="color:#ef4444;font-size:0.74em;">PEEL MAX</span></h1>
+    <p class="subtitle">流れてくる品物のフィルムを、破らずにはがす。約5分。</p>
+    <div class="rules-box">
+      <div class="rules-row"><span class="rules-ico">1</span><span><b>はしをつかんで、矢印の向きに引く</b>。張りぐあいを<b>黄色の所</b>に保つと、気持ちよくはがれる。</span></div>
+      <div class="rules-row"><span class="rules-ico">2</span><span>引きすぎて<b>100%</b>になると破れる。封印シールは、先に押してはずす。</span></div>
+      <div class="rules-row"><span class="rules-ico">3</span><span>はがす前に流れていったら失敗。<b>4台で終わり</b>。とちゅうでラインが2本、3本にふえる。</span></div>
+      <div class="rules-row"><span class="rules-ico">4</span><span><b>STATIC OVERDRIVE</b>：100%になったら<span class="k-only"><b>[SPACE]</b>か</span>下のボタンで発動（6.5秒間ちぎれず、レーンも半分の速さ）。<span class="k-only">Pで一時停止。</span></span></div>
+    </div>
+    <button class="btn-primary" id="btnStart">シフト開始</button>
+    <div class="best-note" id="startBest"></div>
+  </div>
+</div>
+
+<div id="k-pause"><div><b>一時停止中</b><button id="k-resume" type="button">つづける<span class="k-only"> (P)</span></button><button id="k-restart" type="button">最初から</button></div></div>
+
+<!-- Result Modal -->
+<div class="overlay hidden" id="resultOverlay">
+  <div class="card">
+    <div class="badge-top" id="resBadge">SHIFT FINISHED</div>
+    <div class="rank-hero">
+      <div class="rank-badge" id="resRank">S</div>
+      <div class="rank-meta">
+        <div class="result-title-tag">称号</div>
+        <div class="result-epithet" id="resEpithet">神ペリ職人</div>
+        <div class="result-score-big" id="resScore">0</div>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-cell"><div class="stat-k">ピカピカ新品</div><div class="stat-v" id="resDevices">0台</div></div>
+      <div class="stat-cell"><div class="stat-k">総剥離面積</div><div class="stat-v" id="resArea">0.00㎡</div></div>
+      <div class="stat-cell"><div class="stat-k">最大連鎖</div><div class="stat-v" id="resMaxCombo">0</div></div>
+      <div class="stat-cell"><div class="stat-k">神ペリ率</div><div class="stat-v" id="resGodRate">0%</div></div>
+      <div class="stat-cell"><div class="stat-k">気泡プチプチ</div><div class="stat-v" id="resBubbles">0個</div></div>
+      <div class="stat-cell"><div class="stat-k">ちぎれ回数</div><div class="stat-v" id="resTears">0回</div></div>
+    </div>
+
+    <div id="k-line"></div>
+      <div class="k-act">
+        <button id="k-x" class="k-x" type="button">𝕏 に投稿</button>
+        <button id="btnRetry" class="k-go" type="button">もう一度<span class="k-only"> (R)</span></button>
+        <button id="k-copy" type="button">結果をコピー</button>
+        <button id="k-save" type="button">画像を保存</button>
+      </div>
+      <div id="k-note"></div>
+      <img id="k-img" alt="結果の画像">
+    <div class="best-note" id="resBestNote"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // CONSTANTS & PHASE SCHEDULE (V5 MULTI-LANE: 1->2->3 LANES + SPEED TIERS)
+  // =========================================================================
+  const TOTAL_SHIFT_SEC = 300; // 5:00
+  const MAX_LIVES = 4;
+  const SWEET_MIN = 0.50;
+  const SWEET_MAX = 0.81;
+  const LIMIT_MIN = 0.82;
+  const LIMIT_MAX = 0.96;
+  const FINISH_ZONE_RATIO = 0.84;
+  const QUICK_LINK_WINDOW = 1.3;
+  const OVERDRIVE_DURATION = 6.5;
+  const BEST_KEY = 'peel_max_v5_multilane_best';
+
+  const PHASES = [
+    {
+      id: 1, name: '1-LANE WARMUP', speed: 56, spawnGap: 2.15, maxOnBelt: 3, timeRate: 1.55, boss: null,
+      lanes: [
+        { tag: 'STANDARD', mult: 1.0, theme: 'normal' }
+      ]
+    },
+    {
+      id: 2, name: '2-LANE EXPANSION', speed: 64, spawnGap: 1.75, maxOnBelt: 4, timeRate: 1.50, boss: null,
+      lanes: [
+        { tag: 'LANE 1', mult: 1.0, theme: 'normal' },
+        { tag: 'FAST x1.30', mult: 1.30, theme: 'fast' }
+      ]
+    },
+    {
+      id: 3, name: 'DUAL TURBO & SEAL', speed: 74, spawnGap: 1.50, maxOnBelt: 5, timeRate: 1.50, boss: null,
+      lanes: [
+        { tag: 'FAST x1.15', mult: 1.15, theme: 'fast' },
+        { tag: 'HYPER x1.42', mult: 1.42, theme: 'hyper' }
+      ]
+    },
+    {
+      id: 4, name: 'MID-BOSS: 8K TV → DUAL HYPER', speed: 80, spawnGap: 1.40, maxOnBelt: 5, timeRate: 1.45, boss: 'BOSS_8KTV',
+      lanes: [
+        { tag: 'FAST x1.18', mult: 1.18, theme: 'fast' },
+        { tag: 'HYPER x1.45', mult: 1.45, theme: 'hyper' }
+      ]
+    },
+    {
+      id: 5, name: '3-LANE HYPER FACTORY', speed: 86, spawnGap: 1.18, maxOnBelt: 6, timeRate: 1.45, boss: null,
+      lanes: [
+        { tag: 'LANE 1', mult: 1.0, theme: 'normal' },
+        { tag: 'HYPER x1.48', mult: 1.48, theme: 'hyper' },
+        { tag: 'FAST x1.22', mult: 1.22, theme: 'fast' }
+      ]
+    },
+    {
+      id: 6, name: 'FINAL BOSS: THE MONOLITH', speed: 94, spawnGap: 1.05, maxOnBelt: 7, timeRate: 0.0, boss: 'BOSS_MONOLITH',
+      lanes: [
+        { tag: 'FAST x1.20', mult: 1.20, theme: 'fast' },
+        { tag: 'HYPER x1.55', mult: 1.55, theme: 'hyper' },
+        { tag: 'FAST x1.25', mult: 1.25, theme: 'fast' }
+      ]
+    }
+  ];
+
+  const OVERCLOCK_LANES = [
+    { tag: 'FAST x1.25', mult: 1.25, theme: 'fast' },
+    { tag: 'HYPER x1.60', mult: 1.60, theme: 'hyper' },
+    { tag: 'FAST x1.30', mult: 1.30, theme: 'fast' }
+  ];
+
+  // Film Material Profiles (Smooth & Forgiving Original Peeling Feel)
+  const FILM_TYPES = {
+    standard: {
+      name: 'CLEAR BLUE',
+      fill: 'rgba(56, 189, 248, 0.34)',
+      edge: 'rgba(14, 165, 233, 0.92)',
+      curl: 'rgba(125, 211, 252, 0.84)',
+      tab: '#0284c7',
+      safeSpeed: 315,
+      responsiveness: 2.95,
+      angleSensitivity: 0.90,
+      tensionDecay: 1.60,
+      scoreMult: 1.0
+    },
+    inner: {
+      name: 'OPTICAL CLEAR',
+      fill: 'rgba(241, 245, 249, 0.44)',
+      edge: 'rgba(148, 163, 184, 0.96)',
+      curl: 'rgba(255, 255, 255, 0.90)',
+      tab: '#475569',
+      safeSpeed: 340,
+      responsiveness: 3.10,
+      angleSensitivity: 0.82,
+      tensionDecay: 1.68,
+      scoreMult: 1.25
+    },
+    delicate: {
+      name: 'ULTRA THIN PINK',
+      fill: 'rgba(244, 114, 182, 0.36)',
+      edge: 'rgba(236, 72, 153, 0.94)',
+      curl: 'rgba(249, 168, 212, 0.86)',
+      tab: '#db2777',
+      safeSpeed: 235,
+      responsiveness: 2.75,
+      angleSensitivity: 1.25,
+      tensionDecay: 1.40,
+      scoreMult: 1.75
+    },
+    tough: {
+      name: 'HEAVY DUTY',
+      fill: 'rgba(250, 204, 21, 0.38)',
+      edge: 'rgba(217, 119, 6, 0.96)',
+      curl: 'rgba(253, 224, 71, 0.88)',
+      tab: '#d97706',
+      safeSpeed: 395,
+      responsiveness: 2.65,
+      angleSensitivity: 0.72,
+      tensionDecay: 1.75,
+      scoreMult: 1.5
+    },
+    security: {
+      name: 'SECURITY SEAL',
+      fill: 'rgba(239, 68, 68, 0.42)',
+      edge: 'rgba(245, 158, 11, 0.98)',
+      curl: 'rgba(252, 165, 165, 0.90)',
+      tab: '#dc2626',
+      safeSpeed: 330,
+      responsiveness: 2.95,
+      angleSensitivity: 0.85,
+      tensionDecay: 1.60,
+      scoreMult: 1.7
+    },
+    gold: {
+      name: 'GOLD SEAL',
+      fill: 'rgba(251, 191, 36, 0.44)',
+      edge: 'rgba(245, 158, 11, 1.0)',
+      curl: 'rgba(254, 240, 138, 0.92)',
+      tab: '#b45309',
+      safeSpeed: 350,
+      responsiveness: 3.05,
+      angleSensitivity: 0.95,
+      tensionDecay: 1.70,
+      scoreMult: 2.4
+    }
+  };
+
+  // Safe Storage Helpers
+  function safeGetBest() {
+    try {
+      return Number(window.localStorage.getItem(BEST_KEY) || 0) || 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+  function safeSetBest(val) {
+    try {
+      window.localStorage.setItem(BEST_KEY, String(val));
+    } catch (_) {}
+  }
+
+  // =========================================================================
+  // PROCEDURAL WEB AUDIO ENGINE (SANDBOX-SAFE)
+  // =========================================================================
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = (() => { try { return localStorage.getItem('peel_max_muted') === '1'; } catch (e) { return false; } })();
+      this.out = null;
+      this.peelGain = null;
+      this.peelFilter = null;
+      this.noiseBuffer = null;
+    }
+
+    init() {
+      try {
+        if (this.ctx) {
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return;
+        }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.out = this.ctx.createDynamicsCompressor(); this.out.threshold.value = -16; this.out.knee.value = 14; this.out.ratio.value = 10; this.out.attack.value = 0.002; this.out.release.value = 0.18; this.out.connect(this.ctx.destination);
+
+        const sr = this.ctx.sampleRate;
+        const len = sr * 2;
+        const buf = this.ctx.createBuffer(1, len, sr);
+        const data = buf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + w * 0.029;
+          b1 = 0.985 * b1 + w * 0.032;
+          b2 = 0.950 * b2 + w * 0.048;
+          const crackle = (Math.random() < 0.015) ? (Math.random() * 1.4 - 0.7) : 0;
+          data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2) * 0.58 + w * 0.35 + crackle));
+        }
+        this.noiseBuffer = buf;
+
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 520;
+
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1400;
+        bp.Q.value = 2.4;
+
+        const gain = this.ctx.createGain();
+        gain.gain.value = 0.0001;
+
+        src.connect(hp);
+        hp.connect(bp);
+        bp.connect(gain);
+        gain.connect(this.out);
+        src.start();
+
+        this.peelFilter = bp;
+        this.peelGain = gain;
+      } catch (_) {}
+    }
+
+    setPeel(speedNorm, tension, inSweet, inLimit, overdrive) {
+      try {
+        if (!this.ctx || !this.peelGain || this.muted) {
+          if (this.peelGain && this.ctx) {
+            this.peelGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.02);
+          }
+          return;
+        }
+        const now = this.ctx.currentTime;
+        if (speedNorm <= 0.02) {
+          this.peelGain.gain.setTargetAtTime(0.0001, now, 0.03);
+          return;
+        }
+        const vol = Math.min(0.25, 0.045 + speedNorm * 0.14 + (inLimit ? 0.06 : (inSweet ? 0.03 : 0)));
+        const freq = 920 + speedNorm * 1250 + tension * 1850 + (overdrive ? 700 : 0);
+        this.peelGain.gain.setTargetAtTime(vol, now, 0.02);
+        this.peelFilter.frequency.setTargetAtTime(Math.min(5400, freq), now, 0.025);
+      } catch (_) {}
+    }
+
+    stopPeel() {
+      try {
+        if (this.peelGain && this.ctx) {
+          this.peelGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.02);
+        }
+      } catch (_) {}
+    }
+
+    playGrab() {
+      try {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(660, now + 0.04);
+        g.gain.setValueAtTime(0.09, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.connect(g);
+        g.connect(this.out);
+        osc.start(now);
+        osc.stop(now + 0.05);
+      } catch (_) {}
+    }
+
+    playPop(combo = 0) {
+      try {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(700 + Math.min(420, combo * 40), now);
+        osc.frequency.exponentialRampToValueAtTime(185, now + 0.055);
+        g.gain.setValueAtTime(0.2, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.connect(g);
+        g.connect(this.out);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      } catch (_) {}
+    }
+
+    playSealSnap() {
+      try {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1180, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.045);
+        g.gain.setValueAtTime(0.22, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(g);
+        g.connect(this.out);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      } catch (_) {}
+    }
+
+    playPeelComplete(tier, combo = 0) {
+      try {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const isLimit = tier === 'LIMIT';
+        const isGod = tier === 'GOD' || isLimit;
+
+        if (this.noiseBuffer) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const f = this.ctx.createBiquadFilter();
+          f.type = 'bandpass';
+          f.frequency.setValueAtTime(1600, now);
+          f.frequency.exponentialRampToValueAtTime(5000, now + 0.09);
+          f.Q.value = 1.6;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(isLimit ? 0.22 : 0.17, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          src.connect(f);
+          f.connect(g);
+          g.connect(this.out);
+          src.start(now, Math.random() * 0.5, 0.12);
+        }
+
+        const semitones = Math.min(14, combo % 15);
+        const root = 523.25 * Math.pow(2, semitones / 12);
+        const notes = isLimit
+          ? [root, root * 1.25, root * 1.5, root * 2.0, root * 2.5]
+          : (isGod ? [root, root * 1.25, root * 1.5, root * 2.0] : [root, root * 1.25]);
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = isGod ? 'triangle' : 'sine';
+          const t0 = now + idx * 0.028;
+          osc.frequency.setValueAtTime(freq, t0);
+          g.gain.setValueAtTime(isGod ? 0.13 : 0.10, t0);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + (isGod ? 0.28 : 0.18));
+          osc.connect(g);
+          g.connect(this.out);
+          osc.start(t0);
+          osc.stop(t0 + 0.30);
+        });
+      } catch (_) {}
+    }
+
+    playBootChime(isGold) {
+      try {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const freqs = isGold ? [659.25, 880, 1174.66, 1567.98] : [783.99, 1046.5];
+        freqs.forEach((f, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          const t = now + i * 0.05;
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.11, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.30);
+          osc.connect(g);
+          g.connect(this.out);
+          osc.start(t);
+          osc.stop(t + 0.32);
+        });
+      } catch (_) {}
+    }
+
+    playTear() {
+      try {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        if (this.noiseBuffer) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const f = this.ctx.createBiquadFilter();
+          f.type = 'bandpass';
+          f.frequency.setValueAtTime(950, now);
+          f.frequency.exponentialRampToValueAtTime(240, now + 0.18);
+          f.Q.value = 1.2;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.30, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
+          src.connect(f);
+          f.connect(g);
+          g.connect(this.out);
+          src.start(now, 0, 0.22);
+        }
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(68, now + 0.16);
+        g.gain.setValueAtTime(0.14, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+        osc.connect(g);
+        g.connect(this.out);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      } catch (_) {}
+    }
+
+    playOverdrive() {
+      try {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        [440, 554.37, 659.25, 880, 1108.73, 1318.5].forEach((f, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          const t = now + i * 0.04;
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.13, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+          osc.connect(g);
+          g.connect(this.out);
+          osc.start(t);
+          osc.stop(t + 0.45);
+        });
+      } catch (_) {}
+    }
+
+    playBossWarning() {
+      try {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        [220, 311.13, 220, 311.13].forEach((f, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          const t = now + i * 0.11;
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.11, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.10);
+          osc.connect(g);
+          g.connect(this.out);
+          osc.start(t);
+          osc.stop(t + 0.11);
+        });
+      } catch (_) {}
+    }
+
+    playMiss() {
+      try {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        [210, 140].forEach((f, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          const t = now + i * 0.12;
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.14, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          osc.connect(g);
+          g.connect(this.out);
+          osc.start(t);
+          osc.stop(t + 0.24);
+        });
+      } catch (_) {}
+    }
+  }
+
+  const sfx = new SoundEngine();
+
+  // =========================================================================
+  // POLYLINE GEOMETRY & STRIP BUILDER
+  // =========================================================================
+  function buildStripGeometry(strip) {
+    const pts = strip.points;
+    const segLens = [];
+    const cumLen = [0];
+    let total = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const d = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+      segLens.push(d);
+      total += d;
+      cumLen.push(total);
+    }
+    strip.segLens = segLens;
+    strip.cumLen = cumLen;
+    strip.totalLen = Math.max(1, total);
+    strip.areaCm2 = (strip.totalLen * strip.width) / 48;
+  }
+
+  function sampleStrip(strip, s) {
+    const clamped = Math.max(0, Math.min(strip.totalLen, s));
+    const pts = strip.points;
+    let idx = 0;
+    while (idx < strip.segLens.length - 1 && clamped > strip.cumLen[idx + 1]) {
+      idx++;
+    }
+    const segLen = Math.max(0.001, strip.segLens[idx]);
+    const localS = clamped - strip.cumLen[idx];
+    const t = localS / segLen;
+    const p0 = pts[idx];
+    const p1 = pts[idx + 1];
+    const x = p0.x + (p1.x - p0.x) * t;
+    const y = p0.y + (p1.y - p0.y) * t;
+    let tx = (p1.x - p0.x) / segLen;
+    let ty = (p1.y - p0.y) / segLen;
+
+    let nearCorner = false;
+    const cornerBlend = 20;
+    if (idx > 0 && localS < cornerBlend) {
+      nearCorner = true;
+      const prevLen = Math.max(0.001, strip.segLens[idx - 1]);
+      const ptx = (pts[idx].x - pts[idx - 1].x) / prevLen;
+      const pty = (pts[idx].y - pts[idx - 1].y) / prevLen;
+      const w = localS / cornerBlend;
+      tx = ptx * (1 - w) + tx * w;
+      ty = pty * (1 - w) + ty * w;
+      const m = Math.hypot(tx, ty) || 1;
+      tx /= m; ty /= m;
+    } else if (idx < strip.segLens.length - 1 && (segLen - localS) < cornerBlend) {
+      nearCorner = true;
+    }
+
+    return { x, y, tx, ty, segIdx: idx, nearCorner };
+  }
+
+  function createStrip(points, width, typeKey, layer, options = {}) {
+    const strip = {
+      points,
+      width,
+      typeKey,
+      profile: FILM_TYPES[typeKey],
+      layer,
+      s: 0,
+      peeled: false,
+      tension: 0,
+      sweetTime: 0,
+      limitTime: 0,
+      activeTime: 0,
+      hadTear: false,
+      jagged: false,
+      bubbles: [],
+      stickyZone: options.stickyZone || null,
+      isTapSeal: !!options.isTapSeal
+    };
+    buildStripGeometry(strip);
+
+    if (options.bubbleCount && options.bubbleCount > 0) {
+      for (let i = 0; i < options.bubbleCount; i++) {
+        const ratio = 0.22 + (i + 0.5) * (0.62 / options.bubbleCount) + (Math.random() - 0.5) * 0.05;
+        const bs = Math.max(22, Math.min(strip.totalLen - 18, strip.totalLen * ratio));
+        const sp = sampleStrip(strip, bs);
+        const nx = -sp.ty, ny = sp.tx;
+        const offset = (Math.random() - 0.5) * (strip.width * 0.5);
+        strip.bubbles.push({
+          s: bs,
+          lx: sp.x + nx * offset,
+          ly: sp.y + ny * offset,
+          r: 7 + Math.random() * 4.5,
+          popped: false
+        });
+      }
+    }
+    return strip;
+  }
+
+  // =========================================================================
+  // GADGET & BOSS FACTORY
+  // =========================================================================
+  let nextGadgetId = 1;
+
+  function makeBoss(bossType, x, y) {
+    const isMonolith = bossType === 'BOSS_MONOLITH';
+    const g = {
+      id: nextGadgetId++,
+      kind: bossType,
+      isBoss: true,
+      isGold: isMonolith,
+      laneIdx: 0,
+      laneMult: 1.0,
+      x, y,
+      w: isMonolith ? 290 : 310,
+      h: isMonolith ? 216 : 196,
+      bodyColor: isMonolith ? '#451a03' : '#0f172a',
+      rimColor: isMonolith ? '#fbbf24' : '#38bdf8',
+      screenColor: '#020617',
+      strips: [],
+      done: false,
+      doneTimer: 0,
+      shineProgress: 0,
+      perfect: true,
+      label: isMonolith ? 'THE MONOLITH (GOLD)' : 'MEGA 8K OLED TV',
+      speedBoost: 0,
+      bossMaxTime: isMonolith ? 38 : 30,
+      bossTimer: isMonolith ? 38 : 30,
+      centerLocked: false
+    };
+
+    if (!isMonolith) {
+      // MEGA 8K OLED TV: 4 layered/curved strips + top tamper-evident seal
+      g.strips.push(createStrip([{ x: -124, y: 0 }, { x: 124, y: 0 }], 118, 'inner', 0, {
+        bubbleCount: 4,
+        stickyZone: { startRatio: 0.34, endRatio: 0.64 }
+      }));
+      g.strips.push(createStrip([{ x: -120, y: -62 }, { x: 120, y: -62 }, { x: 120, y: 62 }], 44, 'delicate', 1, { bubbleCount: 3 }));
+      g.strips.push(createStrip([{ x: 120, y: 62 }, { x: -120, y: 62 }], 44, 'tough', 1, {
+        bubbleCount: 2,
+        stickyZone: { startRatio: 0.38, endRatio: 0.62 }
+      }));
+      g.strips.push(createStrip([{ x: 0, y: -76 }, { x: 0, y: 76 }], 42, 'security', 2, { isTapSeal: true }));
+    } else {
+      // THE MONOLITH (GOLD): 5 strips across 3 layers with delicate & sticky challenges
+      g.strips.push(createStrip([{ x: -116, y: 0 }, { x: 116, y: 0 }], 132, 'gold', 0, {
+        bubbleCount: 5,
+        stickyZone: { startRatio: 0.32, endRatio: 0.66 }
+      }));
+      g.strips.push(createStrip([{ x: -112, y: -68 }, { x: 112, y: -68 }], 48, 'delicate', 1, {
+        bubbleCount: 3,
+        stickyZone: { startRatio: 0.40, endRatio: 0.62 }
+      }));
+      g.strips.push(createStrip([{ x: 112, y: 68 }, { x: -112, y: 68 }], 48, 'gold', 1, {
+        bubbleCount: 3,
+        stickyZone: { startRatio: 0.38, endRatio: 0.60 }
+      }));
+      g.strips.push(createStrip([{ x: -64, y: -78 }, { x: -64, y: 78 }], 38, 'security', 2, { isTapSeal: true }));
+      g.strips.push(createStrip([{ x: 64, y: 78 }, { x: 64, y: -78 }], 38, 'security', 2, { isTapSeal: true }));
+    }
+    return g;
+  }
+
+  function makeGadget(phaseId, x, y, laneIdx = 0, laneMult = 1.0, isOverclock = false) {
+    const roll = Math.random();
+    const isHyper = laneMult >= 1.4;
+    let kind = 'PHONE';
+
+    if (isHyper) {
+      // High-speed Hyper lane: brisk, high-stakes gadgets (fair yet intense!)
+      if (isOverclock) {
+        kind = roll < 0.36 ? 'GOLD_CONSOLE' : (roll < 0.68 ? 'DELICATE_SLATE' : 'SEAL_BOX');
+      } else if (phaseId <= 3) {
+        kind = roll < 0.34 ? 'WATCH' : (roll < 0.68 ? 'PHONE' : 'SEAL_BOX');
+      } else {
+        kind = roll < 0.28 ? 'DELICATE_SLATE' : (roll < 0.56 ? 'SEAL_BOX' : (roll < 0.80 ? 'PHONE' : 'HANDHELD'));
+      }
+    } else if (isOverclock) {
+      kind = roll < 0.38 ? 'GOLD_CONSOLE' : (roll < 0.70 ? 'TRIPLE_STACK' : 'ZIGZAG_PAD');
+    } else if (phaseId === 1) {
+      kind = roll < 0.40 ? 'PHONE' : (roll < 0.68 ? 'WATCH' : 'HANDHELD');
+    } else if (phaseId === 2) {
+      kind = roll < 0.32 ? 'TABLET_L' : (roll < 0.64 ? 'CAMERA_U' : 'DELICATE_SLATE');
+    } else if (phaseId === 3) {
+      kind = roll < 0.36 ? 'ZIGZAG_PAD' : (roll < 0.72 ? 'SEAL_BOX' : 'DOUBLE_PHONE');
+    } else if (phaseId === 4) {
+      kind = roll < 0.34 ? 'LAPTOP_STICKY' : (roll < 0.68 ? 'ZIGZAG_PAD' : 'DELICATE_SLATE');
+    } else if (phaseId === 5) {
+      kind = roll < 0.34 ? 'TRIPLE_STACK' : (roll < 0.66 ? 'MONITOR_CROSS' : 'LAPTOP_STICKY');
+    } else {
+      kind = roll < 0.42 ? 'GOLD_CONSOLE' : (roll < 0.74 ? 'TRIPLE_STACK' : 'MONITOR_CROSS');
+    }
+
+    const g = {
+      id: nextGadgetId++,
+      kind,
+      isBoss: false,
+      isGold: false,
+      laneIdx,
+      laneMult,
+      x, y,
+      w: 140,
+      h: 210,
+      bodyColor: '#1e293b',
+      rimColor: '#94a3b8',
+      screenColor: '#0f172a',
+      strips: [],
+      done: false,
+      doneTimer: 0,
+      shineProgress: 0,
+      perfect: true,
+      label: kind,
+      speedBoost: 0
+    };
+
+    const pickDir = () => (Math.random() < 0.5 ? 1 : -1);
+    const bubble = (n) => (phaseId >= 2 || isOverclock ? n : (Math.random() < 0.45 ? 1 : 0));
+
+    switch (kind) {
+      case 'PHONE': {
+        g.w = 114; g.h = 202;
+        g.bodyColor = '#1e293b'; g.rimColor = '#cbd5e1'; g.screenColor = '#090d16';
+        const up = Math.random() < 0.5;
+        g.strips.push(createStrip(
+          [up ? { x: 0, y: 76 } : { x: 0, y: -76 }, up ? { x: 0, y: -76 } : { x: 0, y: 76 }],
+          88, 'standard', 0, { bubbleCount: bubble(2) }
+        ));
+        break;
+      }
+      case 'WATCH': {
+        g.w = 114; g.h = 130;
+        g.bodyColor = '#334155'; g.rimColor = '#e2e8f0'; g.screenColor = '#0b1120';
+        const d = pickDir();
+        g.strips.push(createStrip([{ x: -40 * d, y: 0 }, { x: 40 * d, y: 0 }], 76, 'standard', 0, { bubbleCount: bubble(1) }));
+        break;
+      }
+      case 'HANDHELD': {
+        g.w = 224; g.h = 116;
+        g.bodyColor = '#0f172a'; g.rimColor = '#38bdf8'; g.screenColor = '#08101c';
+        const d = pickDir();
+        g.strips.push(createStrip([{ x: -70 * d, y: 0 }, { x: 70 * d, y: 0 }], 80, 'standard', 0, { bubbleCount: bubble(2) }));
+        break;
+      }
+      case 'TABLET_L': {
+        g.w = 198; g.h = 164;
+        g.bodyColor = '#334155'; g.rimColor = '#cbd5e1'; g.screenColor = '#0f172a';
+        const flip = pickDir();
+        g.strips.push(createStrip(
+          [{ x: -70 * flip, y: 50 }, { x: 62 * flip, y: 50 }, { x: 62 * flip, y: -54 }],
+          52, phaseId >= 4 ? 'tough' : 'standard', 0, { bubbleCount: 3 }
+        ));
+        break;
+      }
+      case 'CAMERA_U': {
+        g.w = 194; g.h = 150;
+        g.bodyColor = '#18181b'; g.rimColor = '#71717a'; g.screenColor = '#09090b';
+        g.strips.push(createStrip(
+          [{ x: -62, y: -44 }, { x: -62, y: 42 }, { x: 62, y: 42 }, { x: 62, y: -44 }],
+          40, phaseId >= 6 ? 'delicate' : 'standard', 0, { bubbleCount: 3 }
+        ));
+        break;
+      }
+      case 'SEAL_BOX': {
+        g.w = 204; g.h = 156;
+        g.bodyColor = '#1e293b'; g.rimColor = '#f59e0b'; g.screenColor = '#0f172a';
+        g.strips.push(createStrip([{ x: -78, y: 0 }, { x: 78, y: 0 }], 96, phaseId >= 4 ? 'delicate' : 'inner', 0, {
+          bubbleCount: 2,
+          stickyZone: phaseId >= 4 ? { startRatio: 0.40, endRatio: 0.60 } : null
+        }));
+        g.strips.push(createStrip([{ x: 0, y: -62 }, { x: 0, y: 62 }], 38, 'security', 1, { isTapSeal: true }));
+        break;
+      }
+      case 'ZIGZAG_PAD': {
+        g.w = 214; g.h = 168;
+        g.bodyColor = '#0f172a'; g.rimColor = '#38bdf8'; g.screenColor = '#020617';
+        const flip = pickDir();
+        // Clean S/Z-step 2-corner path (zero self-overlap, crisp steering test)
+        g.strips.push(createStrip([
+          { x: -78 * flip, y: -48 },
+          { x: 0, y: -48 },
+          { x: 0, y: 48 },
+          { x: 78 * flip, y: 48 }
+        ], 42, phaseId >= 4 ? 'delicate' : 'standard', 0, {
+          bubbleCount: 3,
+          stickyZone: { startRatio: 0.36, endRatio: 0.64 }
+        }));
+        break;
+      }
+      case 'TRIPLE_STACK': {
+        g.w = 136; g.h = 214;
+        g.bodyColor = '#1e1b4b'; g.rimColor = '#f472b6'; g.screenColor = '#09090b';
+        // 3-layer flagship stack: Top Tap Seal -> Mid Delicate Pink -> Inner Sticky Film
+        g.strips.push(createStrip([{ x: 0, y: 80 }, { x: 0, y: -80 }], 92, 'inner', 0, {
+          bubbleCount: 2,
+          stickyZone: { startRatio: 0.36, endRatio: 0.64 }
+        }));
+        g.strips.push(createStrip([{ x: 0, y: -80 }, { x: 0, y: 80 }], 96, 'delicate', 1, { bubbleCount: 2 }));
+        g.strips.push(createStrip([{ x: -48, y: 0 }, { x: 48, y: 0 }], 36, 'security', 2, { isTapSeal: true }));
+        break;
+      }
+      case 'DOUBLE_PHONE': {
+        g.w = 122; g.h = 212;
+        g.bodyColor = '#0f172a'; g.rimColor = '#38bdf8'; g.screenColor = '#020617';
+        g.strips.push(createStrip([{ x: 0, y: 80 }, { x: 0, y: -80 }], 90, 'inner', 0, { bubbleCount: 2 }));
+        g.strips.push(createStrip([{ x: 0, y: -80 }, { x: 0, y: 80 }], 94, 'standard', 1, { bubbleCount: 2 }));
+        break;
+      }
+      case 'DELICATE_SLATE': {
+        g.w = 194; g.h = 146;
+        g.bodyColor = '#4c1d95'; g.rimColor = '#f472b6'; g.screenColor = '#1e1b4b';
+        const d = pickDir();
+        g.strips.push(createStrip([{ x: -74 * d, y: 0 }, { x: 74 * d, y: 0 }], 94, 'delicate', 0, { bubbleCount: 3 }));
+        break;
+      }
+      case 'LAPTOP_STICKY': {
+        g.w = 236; g.h = 162;
+        g.bodyColor = '#334155'; g.rimColor = '#f59e0b'; g.screenColor = '#0b1120';
+        const d = pickDir();
+        g.strips.push(createStrip([{ x: -94 * d, y: 0 }, { x: 94 * d, y: 0 }], 108, 'tough', 0, {
+          bubbleCount: 3,
+          stickyZone: { startRatio: 0.36, endRatio: 0.64 }
+        }));
+        break;
+      }
+      case 'MONITOR_CROSS': {
+        g.w = 244; g.h = 168;
+        g.bodyColor = '#0f172a'; g.rimColor = '#94a3b8'; g.screenColor = '#020617';
+        g.strips.push(createStrip([{ x: -98, y: 0 }, { x: 98, y: 0 }], 108, 'inner', 0, {
+          bubbleCount: 3,
+          stickyZone: { startRatio: 0.40, endRatio: 0.62 }
+        }));
+        g.strips.push(createStrip([{ x: 0, y: -64 }, { x: 0, y: 64 }], 54, 'tough', 1, { bubbleCount: 1 }));
+        break;
+      }
+      case 'GOLD_CONSOLE': {
+        g.w = 240; g.h = 164;
+        g.bodyColor = '#78350f'; g.rimColor = '#fbbf24'; g.screenColor = '#1c1917';
+        g.isGold = true;
+        g.strips.push(createStrip(
+          [{ x: -90, y: 40 }, { x: 90, y: 40 }, { x: 90, y: -42 }],
+          52, 'gold', 0, { bubbleCount: 3 }
+        ));
+        g.strips.push(createStrip(
+          [{ x: -88, y: -22 }, { x: 88, y: -22 }],
+          64, 'gold', 1, { bubbleCount: 2, stickyZone: { startRatio: 0.40, endRatio: 0.58 } }
+        ));
+        break;
+      }
+    }
+    return g;
+  }
+
+  // =========================================================================
+  // CANVAS & ROBUST RESIZE
+  // =========================================================================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let W = 800;
+  let H = 600;
+  let DPR = 1;
+  let GSCALE = 1;
+  let HUD_H = 84;
+
+  function resize() {
+    const rawW = window.innerWidth || document.documentElement.clientWidth || 800;
+    const rawH = window.innerHeight || document.documentElement.clientHeight || 600;
+    W = Math.max(320, rawW);
+    H = Math.max(320, rawH);
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    GSCALE = Math.max(0.68, Math.min(1.0, Math.min(W / 760, H / 560)));
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    HUD_H = document.getElementById('hud').offsetHeight + (W < 600 && H > 540 ? 44 : 4);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function getActiveLaneSpecs() {
+    if (state.overclockRush) return OVERCLOCK_LANES;
+    const ph = PHASES[state.phaseIdx] || PHASES[0];
+    return ph.lanes;
+  }
+
+  function getBeltBounds() {
+    const topHudH = HUD_H;
+    const botHudH = H < 520 ? 48 : 74;
+    const availH = Math.max(200, H - topHudH - botHudH);
+    const specs = getActiveLaneSpecs();
+    const count = specs.length;
+    const totalH = count === 1
+      ? Math.min(340, Math.max(210, availH * 0.78))
+      : Math.min(availH * 0.96, count === 2 ? 440 : 540);
+    const top = topHudH + (availH - totalH) * 0.5;
+    const bottom = top + totalH;
+    const centerY = (top + bottom) * 0.5;
+    const dangerX = Math.max(54, Math.min(110, W * 0.10));
+    const gap = count === 1 ? 0 : (count === 2 ? 12 : 8);
+    const laneH = (totalH - gap * (count - 1)) / count;
+
+    const lanes = specs.map((sp, idx) => {
+      const lt = top + idx * (laneH + gap);
+      return {
+        idx,
+        top: lt,
+        bottom: lt + laneH,
+        centerY: lt + laneH * 0.5,
+        height: laneH,
+        tag: sp.tag,
+        mult: sp.mult,
+        theme: sp.theme
+      };
+    });
+
+    return { top, bottom, centerY, height: totalH, dangerX, lanes };
+  }
+
+  function getGadgetScale(g) {
+    const belt = getBeltBounds();
+    if (g && g.isBoss) {
+      return Math.max(0.60, Math.min(1.0, Math.min(GSCALE, (belt.height * 0.78) / 220)));
+    }
+    const count = belt.lanes.length;
+    const laneH = belt.lanes[0] ? belt.lanes[0].height : belt.height;
+    const maxByLane = (laneH * (count === 1 ? 0.80 : 0.84)) / 216;
+    const cap = count === 1 ? 1.0 : (count === 2 ? 0.78 : 0.60);
+    return Math.max(0.34, Math.min(cap, GSCALE, maxByLane));
+  }
+
+  // =========================================================================
+  // GAME STATE
+  // =========================================================================
+  const state = {
+    mode: 'TITLE',
+    elapsed: 0,
+    timeLeft: TOTAL_SHIFT_SEC,
+    phaseIdx: 0,
+    phaseProgress: 0,
+    overclockRush: false,
+    score: 0,
+    combo: 0,
+    maxCombo: 0,
+    quickLinks: 0,
+    maxQuickLink: 0,
+    lastStripCompleteTime: -99,
+    lives: MAX_LIVES,
+    devicesPolished: 0,
+    cleanStreakForLife: 0,
+    totalAreaCm2: 0,
+    stripsTotal: 0,
+    godPeels: 0,
+    limitPeels: 0,
+    bubblesPopped: 0,
+    tears: 0,
+    bossesCleared: 0,
+    overdriveGauge: 0,
+    overdriveTimeLeft: 0,
+    overdrivesUsed: 0,
+    beltOffsets: [0, 0, 0],
+    spawnTimer: 0.2,
+    bannerTimer: 0,
+    bannerText: '',
+    bannerIsBoss: false,
+    hitstopTimer: 0,
+    shakeTimer: 0,
+    shakeMag: 0,
+    redFlash: 0,
+    gadgets: [],
+    scraps: [],
+    particles: [],
+    rings: [],
+    floats: [],
+    drag: null,
+    completed: false,
+    shipped: 0
+  };
+
+  // =========================================================================
+  // EFFECTS
+  // =========================================================================
+  function spawnParticles(x, y, count, color, speedMin = 40, speedMax = 220, size = 4, kind = 'dot') {
+    for (let i = 0; i < count; i++) {
+      if (state.particles.length > 260) break;
+      const a = Math.random() * Math.PI * 2;
+      const sp = speedMin + Math.random() * (speedMax - speedMin);
+      const maxLife = kind === 'star' ? (0.48 + Math.random() * 0.35) : (0.32 + Math.random() * 0.34);
+      state.particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - (kind === 'star' ? 15 : 25),
+        life: maxLife,
+        maxLife,
+        color,
+        kind,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 8,
+        size: size * (0.65 + Math.random() * 0.8)
+      });
+    }
+  }
+
+  function spawnSparkles(x, y, spreadW, spreadH, count = 8, color = '#ffffff') {
+    for (let i = 0; i < count; i++) {
+      if (state.particles.length > 260) break;
+      const maxLife = 0.52 + Math.random() * 0.38;
+      state.particles.push({
+        x: x + (Math.random() - 0.5) * spreadW,
+        y: y + (Math.random() - 0.5) * spreadH,
+        vx: (Math.random() - 0.5) * 28,
+        vy: -18 - Math.random() * 34,
+        life: maxLife,
+        maxLife,
+        color,
+        kind: 'star',
+        rot: Math.random() * Math.PI,
+        vrot: (Math.random() - 0.5) * 4,
+        size: 6 + Math.random() * 7
+      });
+    }
+  }
+
+  function spawnRing(x, y, maxR, color, lineW = 5) {
+    if (state.rings.length > 16) state.rings.shift();
+    state.rings.push({ x, y, r: 10, maxR, color, lineW, life: 0.34, maxLife: 0.34 });
+  }
+
+  // 点の文字が重ならないように、先に出ている文字の上へずらす。同じ言葉は新しいほうだけ残す
+  function floatSpot(list, x, y, text, size, vy) {
+    const w = (t, s) => { let n = 0; for (const c of String(t)) n += c > '\u2fff' ? 1 : 0.64; return n * s; };
+    const head = String(text).replace(/[+x×][\d,. ]+.*$/, ''), mine = w(text, size);
+    for (let i = list.length - 1; i >= 0; i--) { const p = list[i], ps = p.fs || p.size; if (Math.abs(p.x - x) < (mine + w(p.text, ps)) / 2 && Math.abs(p.y - y) < size * 6 && String(p.text).replace(/[+x×][\d,. ]+.*$/, '') === head) list.splice(i, 1); }
+    const near = (d, p) => Math.abs(d) < ((p.fs || p.size) + size) * 0.56;
+    for (let n = 0; n < 5; n++) {
+      const p = list.find(p => Math.abs(p.x - x) < (mine + w(p.text, p.fs || p.size)) / 2 + 4 && (near(p.y - y, p) || near(p.y + p.vy * 0.24 - y - vy * 0.24, p)));
+      if (!p) return y; y = p.y - ((p.fs || p.size) + size) * 0.58;
+    }
+    list.splice(0, Math.max(0, list.length - 3));
+    return y;
+  }
+  function spawnFloat(x, y, text, color = '#0f172a', size = 20) {
+    if (state.floats.length > 26) state.floats.shift();
+    state.floats.push({ x, y: floatSpot(state.floats, x, y, text, size, -42), vy: -42, text, color, size, life: 0.92, maxLife: 0.92 });
+  }
+
+  function spawnFlyingScrap(x, y, vx, vy, width, len, color, edgeColor, scale = GSCALE) {
+    if (state.scraps.length > 22) state.scraps.shift();
+    state.scraps.push({
+      x, y, vx, vy,
+      rot: Math.random() * Math.PI,
+      vrot: (Math.random() - 0.5) * 9,
+      w: Math.min(130, Math.max(24, len * scale)),
+      h: Math.min(100, Math.max(24, width * scale)),
+      color, edgeColor,
+      life: 0.8, maxLife: 0.8
+    });
+  }
+
+  function triggerShake(mag, dur = 0.2) {
+    state.shakeMag = Math.max(state.shakeMag, mag);
+    state.shakeTimer = Math.max(state.shakeTimer, dur);
+  }
+
+  function getTopUnpeeledLayer(gadget) {
+    let maxL = -1;
+    for (const st of gadget.strips) {
+      if (!st.peeled && st.layer > maxL) maxL = st.layer;
+    }
+    return maxL;
+  }
+
+  // =========================================================================
+  // OVERDRIVE ACTIVATION (MANUAL & CLUTCH AUTO-SAVE)
+  // =========================================================================
+  function activateOverdrive(isClutch = false) {
+    if (state.mode !== 'PLAYING') return false;
+    if (state.overdriveGauge < 100 || state.overdriveTimeLeft > 0) return false;
+
+    state.overdriveTimeLeft = OVERDRIVE_DURATION;
+    state.overdrivesUsed++;
+    sfx.playOverdrive();
+    triggerShake(8, 0.3);
+    spawnRing(W * 0.5, getBeltBounds().centerY, 220, '#f59e0b', 7);
+
+    // Pop all visible bubbles immediately for satisfying burst!
+    for (const g of state.gadgets) {
+      if (g.done) continue;
+      const sc = getGadgetScale(g);
+      if (isClutch && !g.isBoss) {
+        g.x = Math.min(W * 0.78, g.x + 125 * GSCALE);
+      }
+      for (const st of g.strips) {
+        if (st.peeled) continue;
+        for (const b of st.bubbles) {
+          if (!b.popped) {
+            b.popped = true;
+            state.bubblesPopped++;
+            state.score += 200;
+            spawnParticles(g.x + b.lx * sc, g.y + b.ly * sc, 6, '#38bdf8', 40, 160, 3);
+          }
+        }
+      }
+    }
+
+    spawnFloat(
+      W * 0.5,
+      getBeltBounds().top + 22,
+      isClutch ? 'CLUTCH OVERDRIVE! 自動で救済' : 'STATIC OVERDRIVE! 6.5秒間ちぎれない',
+      '#d97706',
+      24
+    );
+    syncHUD(true);
+    return true;
+  }
+
+  // =========================================================================
+  // POINTER INPUT (WINDOW-ATTACHED MOVE/UP SO DRAGGING NEVER STICKS)
+  // =========================================================================
+  function getCanvasPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    };
+  }
+
+  function tryGrabStrip(px, py, pointerId) {
+    let best = null;
+    let bestScore = Infinity;
+
+    for (let i = state.gadgets.length - 1; i >= 0; i--) {
+      const g = state.gadgets[i];
+      if (g.done) continue;
+      const sc = getGadgetScale(g);
+      const topL = getTopUnpeeledLayer(g);
+      for (const st of g.strips) {
+        if (st.peeled || st.layer !== topL) continue;
+        if (st.isTapSeal) {
+          const mid = sampleStrip(st, st.totalLen * 0.5);
+          const mx = g.x + mid.x * sc;
+          const my = g.y + mid.y * sc;
+          const dSeal = Math.hypot(px - mx, py - my);
+          if (dSeal < Math.max(48, st.width * 1.15 * sc)) {
+            sfx.playSealSnap();
+            spawnParticles(mx, my, 16, '#ef4444', 60, 240, 4);
+            spawnRing(mx, my, 52, '#f59e0b', 4);
+            spawnFloat(mx, my - 16, '封印解除!', '#dc2626', 18);
+            completeStrip(g, st, 0, -240);
+            return true;
+          }
+          continue;
+        }
+        const front = sampleStrip(st, st.s);
+        const fx = g.x + front.x * sc;
+        const fy = g.y + front.y * sc;
+        const tabX = fx - front.tx * 16 * sc;
+        const tabY = fy - front.ty * 16 * sc;
+
+        const dMin = Math.min(Math.hypot(px - tabX, py - tabY), Math.hypot(px - fx, py - fy));
+        const grabR = Math.max(48, st.width * 0.78 * sc);
+
+        if (dMin < grabR && dMin < bestScore) {
+          bestScore = dMin;
+          best = { gadget: g, strip: st };
+        } else {
+          const probeS = Math.min(st.totalLen, st.s + Math.min(55, (st.totalLen - st.s) * 0.35));
+          const mid = sampleStrip(st, probeS);
+          const dMid = Math.hypot(px - (g.x + mid.x * sc), py - (g.y + mid.y * sc));
+          if (dMid < Math.max(36, st.width * 0.62 * sc) && (dMid + 16) < bestScore) {
+            bestScore = dMid + 16;
+            best = { gadget: g, strip: st };
+          }
+        }
+      }
+    }
+
+    if (best) {
+      state.drag = {
+        pointerId,
+        gadget: best.gadget,
+        strip: best.strip,
+        mx: px,
+        my: py,
+        prevMx: px,
+        prevMy: py
+      };
+      canvas.classList.add('grabbing');
+      sfx.playGrab();
+
+      // Check Quick Link window (1.4s)
+      if ((state.elapsed - state.lastStripCompleteTime) <= QUICK_LINK_WINDOW) {
+        state.lastStripCompleteTime = -99;
+        state.quickLinks++;
+        state.maxQuickLink = Math.max(state.maxQuickLink, state.quickLinks);
+        const qBonus = 260 + state.quickLinks * 65;
+        state.score += qBonus;
+        advancePhaseProgress(1.5);
+        spawnFloat(px, py - 24, `QUICK LINK x${state.quickLinks}! +${qBonus}`, '#0284c7', 17);
+      } else if (state.lastStripCompleteTime > -99) {
+        state.quickLinks = 0;
+        state.lastStripCompleteTime = -99;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state.mode !== 'PLAYING' || paused) return;
+    sfx.init();
+    if (state.drag && state.drag.pointerId !== e.pointerId) return;
+    const pos = getCanvasPos(e);
+    tryGrabStrip(pos.x, pos.y, e.pointerId);
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!state.drag || state.drag.pointerId !== e.pointerId) return;
+    const pos = getCanvasPos(e);
+    state.drag.mx = pos.x;
+    state.drag.my = pos.y;
+  });
+
+  function releaseDrag(e) {
+    if (!state.drag) return;
+    if (e && e.pointerId !== undefined && state.drag.pointerId !== e.pointerId) return;
+    state.drag = null;
+    canvas.classList.remove('grabbing');
+    sfx.stopPeel();
+  }
+
+  window.addEventListener('pointerup', releaseDrag);
+  window.addEventListener('pointercancel', releaseDrag);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && state.mode === 'PLAYING' && !paused) {
+      e.preventDefault();
+      activateOverdrive(false);
+    }
+  });
+
+  // =========================================================================
+  // PHASE & GAMEPLAY LOGIC
+  // =========================================================================
+  function enterPhase(idx) {
+    const prevLanes = (PHASES[state.phaseIdx] || PHASES[0]).lanes.length;
+    state.phaseIdx = idx;
+    state.phaseProgress = 0;
+    const ph = PHASES[idx];
+    const belt = getBeltBounds();
+    const newLanes = ph.lanes.length;
+
+    // Update existing gadgets' lane speeds/indices smoothly on lane expansion
+    for (const g of state.gadgets) {
+      if (!g.done && !g.isBoss) {
+        g.laneIdx = Math.min(newLanes - 1, g.laneIdx || 0);
+        g.laneMult = ph.lanes[g.laneIdx].mult;
+      }
+    }
+
+    if (ph.boss) {
+      state.bannerText = `⚠ PHASE ${ph.id}/6 // ${ph.name}`;
+      state.bannerIsBoss = true;
+      state.bannerTimer = 3.2;
+      sfx.playBossWarning();
+      state.gadgets.push(makeBoss(ph.boss, W + 170 * GSCALE, belt.centerY));
+    } else if (newLanes > prevLanes) {
+      state.bannerText = `PHASE ${ph.id}/6 // ${newLanes}レーン拡張！${ph.name}`;
+      state.bannerIsBoss = true;
+      state.bannerTimer = 3.0;
+      sfx.playOverdrive();
+      triggerShake(6, 0.25);
+    } else {
+      state.bannerText = `PHASE ${ph.id}/6 // ${ph.name}`;
+      state.bannerIsBoss = false;
+      state.bannerTimer = 2.2;
+      sfx.playBootChime(false);
+    }
+    syncHUD(true);
+  }
+
+  function advancePhaseProgress(amount) {
+    if (state.overclockRush) return;
+    if (state.gadgets.some(g => !g.done && g.isBoss)) return;
+    const ph = PHASES[state.phaseIdx];
+    if (ph.id === 6) return;
+    state.phaseProgress += amount;
+    if (state.phaseProgress >= 100 && state.phaseIdx < PHASES.length - 1) {
+      enterPhase(state.phaseIdx + 1);
+    }
+  }
+
+  function startGame() {
+    sfx.init();
+    resize();
+
+    state.mode = 'PLAYING';
+    state.elapsed = 0;
+    state.timeLeft = TOTAL_SHIFT_SEC;
+    state.phaseIdx = 0;
+    state.phaseProgress = 0;
+    state.overclockRush = false;
+    state.score = 0;
+    state.combo = 0;
+    state.maxCombo = 0;
+    state.quickLinks = 0;
+    state.maxQuickLink = 0;
+    state.lastStripCompleteTime = -99;
+    state.lives = MAX_LIVES;
+    state.devicesPolished = 0;
+    state.cleanStreakForLife = 0;
+    state.totalAreaCm2 = 0;
+    state.stripsTotal = 0;
+    state.godPeels = 0;
+    state.limitPeels = 0;
+    state.bubblesPopped = 0;
+    state.tears = 0;
+    state.bossesCleared = 0;
+    state.overdriveGauge = 0;
+    state.overdriveTimeLeft = 0;
+    state.overdrivesUsed = 0;
+    state.beltOffsets = [0, 0, 0];
+    state.spawnTimer = 0.2;
+    state.bannerTimer = 2.2;
+    state.bannerText = 'PHASE 1/6 // 1-LANE WARMUP';
+    state.bannerIsBoss = false;
+    state.hitstopTimer = 0;
+    state.shakeTimer = 0;
+    state.shakeMag = 0;
+    state.redFlash = 0;
+    state.gadgets = [];
+    state.scraps = [];
+    state.particles = [];
+    state.rings = [];
+    state.floats = [];
+    state.drag = null;
+    state.completed = false;
+    state.shipped = 0;
+
+    document.getElementById('startOverlay').classList.add('hidden');
+    document.getElementById('resultOverlay').classList.add('hidden');
+
+    // Immediately spawn first gadget right in front of the player
+    const belt = getBeltBounds();
+    state.gadgets.push(makeGadget(1, W * 0.64, belt.lanes[0].centerY, 0, belt.lanes[0].mult, false));
+    syncHUD(true);
+  }
+
+  function spawnNextGadget() {
+    const belt = getBeltBounds();
+    const ph = PHASES[state.phaseIdx];
+    const active = state.gadgets.filter(g => !g.done);
+    if (active.some(g => g.isBoss)) return;
+    const maxCap = state.overclockRush ? 7 : ph.maxOnBelt;
+    if (active.length >= maxCap) return;
+
+    // Pick the lane with the most open space on the right edge (spreads traffic naturally!)
+    const laneRightmost = belt.lanes.map(() => -9999);
+    for (const g of active) {
+      const li = Math.max(0, Math.min(belt.lanes.length - 1, g.laneIdx || 0));
+      const sc = getGadgetScale(g);
+      laneRightmost[li] = Math.max(laneRightmost[li], g.x + g.w * 0.5 * sc);
+    }
+
+    // Score each lane with tiny randomness so spawns don't become rigid alternating patterns
+    let chosenIdx = 0;
+    let bestMetric = Infinity;
+    for (let li = 0; li < belt.lanes.length; li++) {
+      const metric = laneRightmost[li] + Math.random() * 90;
+      if (metric < bestMetric) {
+        bestMetric = metric;
+        chosenIdx = li;
+      }
+    }
+
+    const lane = belt.lanes[chosenIdx];
+    const tmpScale = getGadgetScale({ isBoss: false });
+    let spawnX = W + 115 * tmpScale;
+    const minGap = 185 * tmpScale;
+    if (laneRightmost[chosenIdx] > spawnX - minGap) {
+      spawnX = laneRightmost[chosenIdx] + minGap;
+    }
+
+    const jitterY = belt.lanes.length === 1 ? (Math.random() * 2 - 1) * Math.max(6, (lane.height - 210 * tmpScale) * 0.25) : 0;
+    state.gadgets.push(makeGadget(ph.id, spawnX, lane.centerY + jitterY, chosenIdx, lane.mult, state.overclockRush));
+  }
+
+  function completeStrip(gadget, strip, pullVx, pullVy) {
+    strip.peeled = true;
+    strip.s = strip.totalLen;
+    state.stripsTotal++;
+    state.totalAreaCm2 += strip.areaCm2;
+    state.lastStripCompleteTime = state.elapsed;
+
+    const od = state.overdriveTimeLeft > 0;
+    const sweetRatio = strip.activeTime > 0.04 ? (strip.sweetTime / strip.activeTime) : 0;
+    const limitRatio = strip.activeTime > 0.04 ? (strip.limitTime / strip.activeTime) : 0;
+
+    let tier = 'NORMAL';
+    if (od || (!strip.hadTear && limitRatio >= 0.26)) {
+      tier = 'LIMIT';
+      state.limitPeels++;
+      state.godPeels++;
+      state.combo++;
+    } else if (!strip.hadTear && (sweetRatio + limitRatio) >= 0.42) {
+      tier = 'GOD';
+      state.godPeels++;
+      state.combo++;
+    } else if (!strip.hadTear) {
+      state.combo++;
+    } else {
+      state.combo = Math.max(1, state.combo);
+    }
+    state.maxCombo = Math.max(state.maxCombo, state.combo);
+
+    const basePts = Math.round(strip.areaCm2 * 13 * strip.profile.scoreMult);
+    const comboMult = 1 + Math.min(4.5, state.combo * 0.13);
+    const tierMult = tier === 'LIMIT' ? 2.4 : (tier === 'GOD' ? 1.75 : 1.0);
+    const linkMult = 1 + Math.min(1.0, state.quickLinks * 0.15);
+    const laneBonus = (!gadget.isBoss && gadget.laneMult >= 1.40) ? 1.45 : ((!gadget.isBoss && gadget.laneMult >= 1.15) ? 1.20 : 1.0);
+    const ocMult = state.overclockRush ? 2.0 : 1.0;
+    const pts = Math.round(basePts * comboMult * tierMult * linkMult * laneBonus * ocMult);
+    state.score += pts;
+
+    // Balanced hybrid phase progression
+    advancePhaseProgress(3.4 + (tier === 'LIMIT' || tier === 'GOD' ? 1.8 : 0));
+
+    // Overdrive gauge fill
+    if (!od) {
+      state.overdriveGauge = Math.min(100, state.overdriveGauge + (tier === 'LIMIT' ? 18 : (tier === 'GOD' ? 12 : 6)));
+    }
+
+    const sc = getGadgetScale(gadget);
+    const endPt = sampleStrip(strip, strip.totalLen);
+    const wx = gadget.x + endPt.x * sc;
+    const wy = gadget.y + endPt.y * sc;
+
+    const spMag = Math.hypot(pullVx, pullVy) || 1;
+    const launchSpeed = Math.max(290, Math.min(720, spMag * 1.1));
+    spawnFlyingScrap(
+      wx, wy,
+      (pullVx / spMag) * launchSpeed,
+      (pullVy / spMag) * launchSpeed - 90,
+      strip.width,
+      strip.totalLen * 0.72,
+      strip.profile.curl,
+      strip.profile.edge,
+      sc
+    );
+
+    // Finish Flick: 22ms crisp hit-stop + shockwave ring
+    state.hitstopTimer = 0.022;
+    spawnRing(wx, wy, tier === 'LIMIT' ? 92 : 60, tier === 'LIMIT' ? '#ec4899' : (tier === 'GOD' ? '#f59e0b' : '#38bdf8'), 4.5);
+    spawnParticles(wx, wy, tier === 'LIMIT' ? 24 : (tier === 'GOD' ? 16 : 10), tier === 'LIMIT' ? '#f59e0b' : '#38bdf8', 75, 310, 4.5, 'spark');
+    spawnParticles(wx, wy, tier === 'LIMIT' ? 10 : (tier === 'GOD' ? 6 : 3), tier === 'LIMIT' ? '#fde047' : '#ffffff', 40, 180, 7, 'star');
+    sfx.playPeelComplete(tier, state.combo);
+
+    const laneTag = laneBonus >= 1.4 ? ' HYPER!' : '';
+    if (tier === 'LIMIT') {
+      spawnFloat(wx, wy - 20, `LIMIT EDGE!${laneTag} +${pts}`, '#db2777', 22);
+      triggerShake(4.5, 0.14);
+    } else if (tier === 'GOD') {
+      spawnFloat(wx, wy - 18, `神ペリ!${laneTag} +${pts}`, '#d97706', 20);
+      triggerShake(2.8, 0.10);
+    } else {
+      spawnFloat(wx, wy - 14, `PEEL!${laneTag} +${pts}`, '#0284c7', 17);
+    }
+
+    state.drag = null;
+    canvas.classList.remove('grabbing');
+    sfx.stopPeel();
+
+    // Check if gadget is completely peeled
+    if (gadget.strips.every(st => st.peeled)) {
+      gadget.done = true;
+      gadget.doneTimer = 0;
+      gadget.shineProgress = 0;
+      state.devicesPolished++;
+
+      let devBonus = Math.round(((gadget.isGold ? 2500 : 500) + state.combo * 30) * laneBonus);
+      if (state.overclockRush) devBonus *= 2;
+
+      if (gadget.isBoss) {
+        state.bossesCleared++;
+        if (gadget.kind === 'BOSS_8KTV') {
+          devBonus += 15000;
+          if (state.lives < MAX_LIVES) state.lives = Math.min(MAX_LIVES, state.lives + 1);
+          spawnFloat(gadget.x, gadget.y - 60, '8K TV開封! +15000 & LIFE+1!', '#10b981', 23);
+          state.bannerText = 'PHASE 4/6 // DUAL HYPER LINE RESUMED!';
+          state.bannerIsBoss = false;
+          state.bannerTimer = 2.2;
+        } else {
+          devBonus += 35000;
+          state.overclockRush = true;
+          state.phaseProgress = 100;
+          state.bannerText = 'OVERCLOCK RUSH // 3-LANE HYPER x2 FRENZY!';
+          state.bannerIsBoss = true;
+          state.bannerTimer = 3.5;
+          spawnFloat(gadget.x, gadget.y - 60, 'MONOLITH撃破! 3-LANE OVERCLOCK突入！', '#d97706', 24);
+        }
+        triggerShake(10, 0.35);
+        spawnRing(gadget.x, gadget.y, 175, '#fbbf24', 8);
+      } else {
+        spawnFloat(
+          gadget.x,
+          gadget.y - gadget.h * 0.42 * sc,
+          gadget.isGold ? `GOLD SHINY! +${devBonus}` : `ピカピカ! +${devBonus}`,
+          gadget.isGold ? '#b45309' : '#059669',
+          19
+        );
+      }
+
+      state.score += devBonus;
+      sfx.playBootChime(gadget.isGold || gadget.isBoss);
+      spawnParticles(gadget.x, gadget.y, gadget.isGold || gadget.isBoss ? 28 : 14, gadget.isGold ? '#fbbf24' : '#10b981', 80, 310, 4.8, 'spark');
+      spawnSparkles(gadget.x, gadget.y, gadget.w * sc * 0.9, gadget.h * sc * 0.9, gadget.isGold || gadget.isBoss ? 14 : 8, gadget.isGold ? '#fef08a' : '#ffffff');
+
+      // Life recovery on long clean streak (22 devices)
+      if (gadget.perfect && !gadget.isBoss) {
+        state.cleanStreakForLife++;
+        if (state.lives < MAX_LIVES && state.cleanStreakForLife >= 22) {
+          state.lives = Math.min(MAX_LIVES, state.lives + 1);
+          state.cleanStreakForLife = 0;
+          spawnFloat(gadget.x, gadget.y - 54, 'LIFE +1 RECOVERED!', '#10b981', 19);
+        }
+      } else if (!gadget.perfect) {
+        state.cleanStreakForLife = 0;
+      }
+    }
+  }
+
+  function tearStrip(gadget, strip, pullVx, pullVy) {
+    strip.hadTear = true;
+    strip.jagged = true;
+    strip.tension = 0;
+    gadget.perfect = false;
+    state.tears++;
+    state.combo = 0;
+    state.quickLinks = 0;
+    state.cleanStreakForLife = 0;
+    state.redFlash = 0.28;
+    triggerShake(9, 0.25);
+    sfx.playTear();
+    const sc = getGadgetScale(gadget);
+    const pt = sampleStrip(strip, strip.s);
+    const wx = gadget.x + pt.x * sc;
+    const wy = gadget.y + pt.y * sc;
+
+    const spMag = Math.hypot(pullVx, pullVy) || 1;
+    spawnFlyingScrap(
+      wx, wy,
+      (pullVx / spMag) * 320,
+      (pullVy / spMag) * 320 - 80,
+      strip.width,
+      Math.max(26, strip.s * 0.5),
+      strip.profile.curl,
+      '#ef4444',
+      sc
+    );
+    spawnParticles(wx, wy, 18, '#ef4444', 60, 260, 4.5);
+    spawnFloat(wx, wy - 20, 'ビリッ!! 端切れ残り！', '#dc2626', 21);
+
+    if (strip.totalLen - strip.s < 22) {
+      completeStrip(gadget, strip, pullVx, pullVy);
+      return;
+    }
+
+    state.drag = null;
+    canvas.classList.remove('grabbing');
+    sfx.stopPeel();
+  }
+
+  function update(dt) {
+    if (state.mode !== 'PLAYING') {
+      for (let i = 0; i < 3; i++) {
+        state.beltOffsets[i] = (state.beltOffsets[i] + 34 * dt) % 144;
+      }
+      if (state.shakeTimer > 0) state.shakeTimer -= dt;
+      if (state.redFlash > 0) state.redFlash = Math.max(0, state.redFlash - dt * 1.4);
+      updateEffects(dt);
+      return;
+    }
+
+    if (state.hitstopTimer > 0) {
+      state.hitstopTimer -= dt;
+      return;
+    }
+
+    state.elapsed += dt;
+    state.timeLeft = Math.max(0, TOTAL_SHIFT_SEC - state.elapsed);
+
+    if (state.timeLeft <= 0) {
+      state.completed = true;
+      finishGame();
+      return;
+    }
+
+    const ph = PHASES[state.phaseIdx];
+    const hasBoss = state.gadgets.some(g => !g.done && g.isBoss);
+    if (!state.overclockRush && !hasBoss && ph.timeRate > 0) {
+      advancePhaseProgress(ph.timeRate * dt);
+    }
+
+    if (state.bannerTimer > 0) state.bannerTimer -= dt;
+    if (state.shakeTimer > 0) {
+      state.shakeTimer -= dt;
+      if (state.shakeTimer <= 0) state.shakeMag = 0;
+    }
+    if (state.redFlash > 0) state.redFlash = Math.max(0, state.redFlash - dt * 1.4);
+
+    if (state.overdriveTimeLeft > 0) {
+      state.overdriveTimeLeft -= dt;
+      state.overdriveGauge = Math.max(0, (state.overdriveTimeLeft / OVERDRIVE_DURATION) * 100);
+      if (state.overdriveTimeLeft <= 0) {
+        state.overdriveTimeLeft = 0;
+        state.overdriveGauge = 0;
+      }
+    }
+
+    const belt = getBeltBounds();
+    const curPh = PHASES[state.phaseIdx];
+    const widthScale = Math.max(0.66, Math.min(1.08, W / 960));
+    const odSlow = state.overdriveTimeLeft > 0 ? 0.48 : 1.0;
+    const baseSpeed = state.overclockRush ? 106 : curPh.speed;
+    let beltSpeed = baseSpeed * widthScale * odSlow;
+
+    // Gentle catch-up glide ONLY when no unpeeled gadget is in main workspace
+    const activeGadgets = state.gadgets.filter(g => !g.done);
+    const hasInWorkspace = activeGadgets.some(g => g.x < W * 0.86);
+    if (activeGadgets.length > 0 && !hasInWorkspace && !state.drag) {
+      beltSpeed *= 1.85;
+    }
+
+    // Advance each lane's conveyor offset at its own lane multiplier!
+    for (let li = 0; li < belt.lanes.length; li++) {
+      state.beltOffsets[li] = (state.beltOffsets[li] + beltSpeed * belt.lanes[li].mult * dt) % 144;
+    }
+
+    // Multi-lane paced spawning
+    state.spawnTimer -= dt;
+    if (activeGadgets.length === 0) {
+      state.spawnTimer = Math.min(state.spawnTimer, 0.18);
+    }
+    if (state.spawnTimer <= 0) {
+      spawnNextGadget();
+      state.spawnTimer = state.overclockRush ? 0.92 : curPh.spawnGap;
+    }
+
+    // Update gadgets
+    for (let i = state.gadgets.length - 1; i >= 0; i--) {
+      const g = state.gadgets[i];
+      const sc = getGadgetScale(g);
+      if (g.done) {
+        g.doneTimer += dt;
+        g.shineProgress = Math.min(1, g.doneTimer / 0.42);
+        if (g.doneTimer > 0.36) {
+          g.speedBoost += 1700 * dt;
+          g.y -= g.speedBoost * dt * 0.45;
+          g.x -= (beltSpeed * (g.laneMult || 1) + g.speedBoost * 0.30) * dt;
+        } else {
+          g.x -= beltSpeed * 0.20 * dt;
+        }
+        if (g.y < -260 || g.x < -360) state.gadgets.splice(i, 1);
+      } else if (g.isBoss) {
+        const targetX = W * 0.52;
+        g.y += (belt.centerY - g.y) * Math.min(1, dt * 8);
+        if (!g.centerLocked) {
+          g.x -= Math.max(beltSpeed * 2.2, 270 * widthScale) * dt;
+          if (g.x <= targetX) {
+            g.x = targetX;
+            g.centerLocked = true;
+          }
+        } else {
+          g.bossTimer -= dt * (state.overdriveTimeLeft > 0 ? 0.5 : 1.0);
+          if (g.bossTimer <= 0) {
+            if (state.drag && state.drag.gadget === g) releaseDrag();
+            state.gadgets.splice(i, 1);
+            state.lives--;
+            state.shipped++;
+            state.combo = 0;
+            state.quickLinks = 0;
+            state.redFlash = 0.45;
+            triggerShake(12, 0.32);
+            sfx.playMiss();
+            spawnFloat(W * 0.5, g.y, 'BOSS TIME UP! LIFE -1', '#dc2626', 23);
+            if (state.lives <= 0) {
+              state.lives = 0;
+              finishGame();
+              return;
+            }
+            if (state.phaseIdx < PHASES.length - 1) enterPhase(state.phaseIdx + 1);
+            else state.overclockRush = true;
+          }
+        }
+        for (const st of g.strips) {
+          if (!state.drag || state.drag.strip !== st) {
+            st.tension = Math.max(0, st.tension - 2.2 * dt);
+          }
+        }
+      } else {
+        const lane = belt.lanes[Math.min(belt.lanes.length - 1, g.laneIdx || 0)];
+        g.laneMult = lane.mult;
+        // Smoothly glide vertically if lane layout expanded
+        if (belt.lanes.length > 1) {
+          g.y += (lane.centerY - g.y) * Math.min(1, dt * 8);
+        }
+        const isBeingPeeled = state.drag && state.drag.gadget === g;
+        g.x -= beltSpeed * g.laneMult * (isBeingPeeled ? 0.48 : 1.0) * dt;
+
+        for (const st of g.strips) {
+          if (!state.drag || state.drag.strip !== st) {
+            st.tension = Math.max(0, st.tension - 2.2 * dt);
+          }
+        }
+
+        // Check left shipping limit
+        if (g.x + g.w * 0.42 * sc < belt.dangerX) {
+          // Clutch Auto-Save if Overdrive is 100% ready!
+          if (state.overdriveGauge >= 100 && state.overdriveTimeLeft <= 0) {
+            activateOverdrive(true);
+            continue;
+          }
+          if (state.drag && state.drag.gadget === g) releaseDrag();
+          state.gadgets.splice(i, 1);
+          state.lives--;
+          state.shipped++;
+          state.combo = 0;
+          state.quickLinks = 0;
+          state.cleanStreakForLife = 0;
+          state.redFlash = 0.42;
+          triggerShake(12, 0.32);
+          sfx.playMiss();
+          spawnFloat(belt.dangerX + 55, g.y, '剥がし忘れ出荷! LIFE -1', '#dc2626', 21);
+          if (state.lives <= 0) {
+            state.lives = 0;
+            finishGame();
+            return;
+          }
+        }
+      }
+    }
+
+    // Update active peeling drag
+    if (state.drag) {
+      const { gadget, strip } = state.drag;
+      if (gadget.done || strip.peeled) {
+        releaseDrag();
+      } else {
+        const sc = getGadgetScale(gadget);
+        const od = state.overdriveTimeLeft > 0;
+        const prof = strip.profile;
+        const front = sampleStrip(strip, strip.s);
+        const fx = gadget.x + front.x * sc;
+        const fy = gadget.y + front.y * sc;
+
+        const dx = state.drag.mx - fx;
+        const dy = state.drag.my - fy;
+        const pullDist = Math.hypot(dx, dy);
+
+        const forwardPull = (dx * front.tx + dy * front.ty) / sc;
+        const sidePull = Math.abs(dx * (-front.ty) + dy * front.tx) / sc;
+
+        const ratio = strip.s / strip.totalLen;
+        const inSticky = strip.stickyZone && ratio >= strip.stickyZone.startRatio && ratio <= strip.stickyZone.endRatio;
+
+        if (forwardPull > 4) {
+          const stickySlow = (inSticky && !od) ? 0.56 : 1.0;
+          const tierBoost = strip.tension >= LIMIT_MIN ? 1.55 : (strip.tension >= SWEET_MIN ? 1.28 : 1.0);
+          const odBoost = od ? 1.95 : 1.0;
+          const finishBoost = ratio >= FINISH_ZONE_RATIO ? 1.20 : 1.0;
+          let peelSpeed = forwardPull * prof.responsiveness * stickySlow * tierBoost * odBoost * finishBoost;
+          peelSpeed = Math.min(peelSpeed, od ? 820 : 540);
+
+          strip.s += peelSpeed * dt;
+          strip.activeTime += dt;
+
+          const speedFactor = peelSpeed / (prof.safeSpeed * (inSticky ? 0.64 : 1.0));
+          const alignErr = pullDist > 24 ? ((sidePull * sc) / pullDist) : 0;
+          const cornerForgive = front.nearCorner ? 0.42 : 1.0;
+          const anglePenalty = Math.max(0, alignErr - 0.22) * prof.angleSensitivity * cornerForgive * 2.0;
+
+          if (od) {
+            strip.tension = 0.90; // Locked in LIMIT EDGE!
+          } else {
+            const riseRate = (speedFactor * 1.12 + anglePenalty) * (inSticky ? 1.35 : 1.0);
+            if (riseRate > 0.68) {
+              strip.tension += (riseRate - 0.52) * 1.42 * dt;
+            } else {
+              strip.tension = Math.max(0.15, strip.tension - prof.tensionDecay * 0.56 * dt);
+            }
+          }
+
+          const inLimit = strip.tension >= LIMIT_MIN && strip.tension <= LIMIT_MAX;
+          const inSweet = strip.tension >= SWEET_MIN && strip.tension < LIMIT_MIN;
+
+          if (inLimit) {
+            strip.limitTime += dt;
+            if (Math.random() < 0.72) {
+              spawnParticles(fx, fy, 1, Math.random() < 0.5 ? '#38bdf8' : '#fbbf24', 65, 200, 3.8, 'spark');
+            }
+          } else if (inSweet) {
+            strip.sweetTime += dt;
+            if (Math.random() < 0.42) {
+              spawnParticles(fx, fy, 1, '#f59e0b', 35, 130, 3.2, 'dot');
+            }
+          }
+
+          // Pop air bubbles
+          for (const b of strip.bubbles) {
+            if (!b.popped && strip.s >= b.s) {
+              b.popped = true;
+              state.bubblesPopped++;
+              const bPts = (180 + state.combo * 15) * (state.overclockRush ? 2 : 1);
+              state.score += bPts;
+              if (!od) strip.tension = Math.max(0.32, strip.tension - 0.25);
+              const bx = gadget.x + b.lx * sc;
+              const by = gadget.y + b.ly * sc;
+              sfx.playPop(state.combo);
+              spawnParticles(bx, by, 10, '#38bdf8', 50, 190, 3.5);
+              spawnFloat(bx, by - 12, `プチッ! +${bPts}`, '#0284c7', 16);
+            }
+          }
+
+          sfx.setPeel(Math.min(1, peelSpeed / 380), strip.tension, inSweet, inLimit, od);
+
+          const pvx = (state.drag.mx - state.drag.prevMx) / Math.max(0.008, dt) + front.tx * 220;
+          const pvy = (state.drag.my - state.drag.prevMy) / Math.max(0.008, dt) + front.ty * 220;
+
+          if (strip.s >= strip.totalLen) {
+            completeStrip(gadget, strip, pvx, pvy);
+          } else if (!od && strip.tension >= 1.0) {
+            tearStrip(gadget, strip, pvx, pvy);
+          }
+        } else {
+          strip.tension = Math.max(0, strip.tension - prof.tensionDecay * dt);
+          sfx.setPeel(0, strip.tension, false, false, od);
+        }
+
+        if (state.drag) {
+          state.drag.prevMx = state.drag.mx;
+          state.drag.prevMy = state.drag.my;
+        }
+      }
+    }
+
+    updateEffects(dt);
+    syncHUD(false);
+  }
+
+  function updateEffects(dt) {
+    // Update scraps, particles, rings, floats
+    for (let i = state.scraps.length - 1; i >= 0; i--) {
+      const sc = state.scraps[i];
+      sc.life -= dt;
+      sc.vx *= Math.pow(0.28, dt);
+      sc.vy = sc.vy * Math.pow(0.35, dt) + 220 * dt;
+      sc.x += sc.vx * dt;
+      sc.y += sc.vy * dt;
+      sc.rot += sc.vrot * dt;
+      if (sc.life <= 0) state.scraps.splice(i, 1);
+    }
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += (p.vrot || 0) * dt;
+      p.vy += (p.kind === 'star' ? 28 : 260) * dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.rings.length - 1; i >= 0; i--) {
+      const rg = state.rings[i];
+      rg.life -= dt;
+      rg.r = rg.maxR * (1 - Math.max(0, rg.life / rg.maxLife));
+      if (rg.life <= 0) state.rings.splice(i, 1);
+    }
+    for (let i = state.floats.length - 1; i >= 0; i--) {
+      const f = state.floats[i];
+      f.life -= dt;
+      f.y += f.vy * dt;
+      if (f.life <= 0) state.floats.splice(i, 1);
+    }
+  }
+
+  // =========================================================================
+  // HUD UPDATES (CACHED TO PREVENT DOM THRASHING)
+  // =========================================================================
+  const hudEls = {
+    score: document.getElementById('hudScore'),
+    time: document.getElementById('hudTime'),
+    phase: document.getElementById('hudPhase'),
+    phaseFill: document.getElementById('phaseBarFill'),
+    combo: document.getElementById('hudCombo'),
+    lives: Array.from(document.querySelectorAll('.life-dot')),
+    odFill: document.getElementById('odFill'),
+    btnOd: document.getElementById('btnOverdrive')
+  };
+  const lastHud = {};
+
+  function formatTime(sec) {
+    const s = Math.max(0, Math.ceil(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}:${r < 10 ? '0' : ''}${r}`;
+  }
+
+  function syncHUD(force) {
+    const scoreStr = state.score.toLocaleString();
+    if (force || lastHud.score !== scoreStr) {
+      hudEls.score.textContent = scoreStr;
+      lastHud.score = scoreStr;
+    }
+
+    const timeStr = formatTime(state.timeLeft);
+    if (force || lastHud.time !== timeStr) {
+      hudEls.time.textContent = timeStr;
+      hudEls.time.className = 'hud-val' + (state.timeLeft <= 20 ? ' danger' : '');
+      lastHud.time = timeStr;
+    }
+
+    const laneCount = getActiveLaneSpecs().length;
+    const phaseStr = state.overclockRush ? `OC ${laneCount}L` : `${state.phaseIdx + 1}/6 · ${laneCount}L`;
+    const phasePct = state.overclockRush ? 100 : Math.min(100, Math.round(state.phaseProgress));
+    if (force || lastHud.phase !== phaseStr || lastHud.phasePct !== phasePct) {
+      hudEls.phase.textContent = phaseStr;
+      hudEls.phase.className = 'hud-val ' + (state.overclockRush ? 'overclock' : 'gold');
+      hudEls.phaseFill.style.width = `${phasePct}%`;
+      hudEls.phaseFill.classList.toggle('overclock', state.overclockRush);
+      lastHud.phase = phaseStr;
+      lastHud.phasePct = phasePct;
+    }
+
+    const comboStr = state.combo > 0 ? `${state.combo}x` : '0';
+    if (force || lastHud.combo !== comboStr) {
+      hudEls.combo.textContent = comboStr;
+      lastHud.combo = comboStr;
+    }
+
+    if (force || lastHud.lives !== state.lives) {
+      hudEls.lives.forEach((dot, i) => {
+        dot.classList.toggle('lost', i >= state.lives);
+      });
+      lastHud.lives = state.lives;
+    }
+
+    const odPct = Math.round(state.overdriveGauge);
+    const odAct = state.overdriveTimeLeft > 0;
+    const odReady = !odAct && state.overdriveGauge >= 100;
+    if (force || lastHud.odPct !== odPct || lastHud.odAct !== odAct || lastHud.odReady !== odReady) {
+      hudEls.odFill.style.width = `${odPct}%`;
+      hudEls.odFill.classList.toggle('active', odAct);
+      hudEls.odFill.classList.toggle('ready', odReady);
+      hudEls.btnOd.classList.toggle('active', odAct);
+      hudEls.btnOd.classList.toggle('ready', odReady);
+      if (odAct) {
+        hudEls.btnOd.textContent = `OVERDRIVE ACTIVE (${state.overdriveTimeLeft.toFixed(1)}s)`;
+      } else if (odReady) {
+        hudEls.btnOd.textContent = touchMode ? 'OVERDRIVE READY! タップ' : 'OVERDRIVE READY! [SPACE]';
+      } else {
+        hudEls.btnOd.textContent = `STATIC OVERDRIVE ${odPct}%`;
+      }
+      lastHud.odPct = odPct;
+      lastHud.odAct = odAct;
+      lastHud.odReady = odReady;
+    }
+  }
+
+  // =========================================================================
+  // RENDERING (V5.5 STUDIO GRAPHICS)
+  // =========================================================================
+  function roundRect(c, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.arcTo(x + w, y, x + w, y + h, rr);
+    c.arcTo(x + w, y + h, x, y + h, rr);
+    c.arcTo(x, y + h, x, y, rr);
+    c.arcTo(x, y, x + w, y, rr);
+    c.closePath();
+  }
+
+  function drawFourPointStar(c, x, y, r, rot) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(rot);
+    c.beginPath();
+    const inner = r * 0.22;
+    for (let i = 0; i < 8; i++) {
+      const ang = (i * Math.PI) / 4;
+      const rad = i % 2 === 0 ? r : inner;
+      const px = Math.cos(ang) * rad;
+      const py = Math.sin(ang) * rad;
+      if (i === 0) c.moveTo(px, py);
+      else c.lineTo(px, py);
+    }
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+
+  function drawBackground(belt) {
+    // 1. Studio Cleanroom Ambient Backdrop with overhead softbox lighting
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    if (state.overclockRush) {
+      bgGrad.addColorStop(0, '#fffbeb');
+      bgGrad.addColorStop(0.5, '#fef3c7');
+      bgGrad.addColorStop(1, '#fde68a');
+    } else {
+      bgGrad.addColorStop(0, '#f8fafc');
+      bgGrad.addColorStop(0.5, '#e6edf5');
+      bgGrad.addColorStop(1, '#d3dde9');
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Overhead studio spotlight glow
+    const spot = ctx.createRadialGradient(W * 0.52, belt.centerY, 30, W * 0.52, belt.centerY, Math.max(W, H) * 0.65);
+    spot.addColorStop(0, state.overclockRush ? 'rgba(254, 240, 138, 0.45)' : 'rgba(255, 255, 255, 0.72)');
+    spot.addColorStop(1, 'rgba(15, 23, 42, 0.06)');
+    ctx.fillStyle = spot;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle architectural cleanroom grid + intersection dots
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.032)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x < W; x += 48) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (let y = 0; y < H; y += 48) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+
+    // 2. Machined Aluminum Conveyor Chassis Housing
+    const railH = 14;
+    ctx.save();
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.16)';
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(0, belt.top - railH, W, belt.height + railH * 2);
+    ctx.restore();
+
+    const drawRail = (ry) => {
+      const rGrad = ctx.createLinearGradient(0, ry, 0, ry + railH);
+      rGrad.addColorStop(0, '#f8fafc');
+      rGrad.addColorStop(0.25, '#cbd5e1');
+      rGrad.addColorStop(0.7, '#94a3b8');
+      rGrad.addColorStop(1, '#475569');
+      ctx.fillStyle = rGrad;
+      ctx.fillRect(0, ry, W, railH);
+
+      // Machined rivets along aluminum rail
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+      for (let rx = 28; rx < W; rx += 96) {
+        ctx.beginPath();
+        ctx.arc(rx, ry + railH * 0.5, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+    drawRail(belt.top - railH);
+    drawRail(belt.bottom);
+
+    // 3. Individual Conveyor Lanes (Matte Industrial Belt + Metallic Slats + LED Strips)
+    for (const lane of belt.lanes) {
+      const off = state.beltOffsets[lane.idx] || 0;
+      const isHyper = lane.theme === 'hyper';
+      const isFast = lane.theme === 'fast';
+
+      // Deep recessed belt surface with subtle overhead sheen
+      const bGrad = ctx.createLinearGradient(0, lane.top, 0, lane.bottom);
+      if (isHyper) {
+        bGrad.addColorStop(0, '#3b0764');
+        bGrad.addColorStop(0.14, '#500724');
+        bGrad.addColorStop(0.5, '#6b1038');
+        bGrad.addColorStop(0.86, '#4c0519');
+        bGrad.addColorStop(1, '#270312');
+      } else if (isFast) {
+        bGrad.addColorStop(0, '#27272a');
+        bGrad.addColorStop(0.14, '#3a2a14');
+        bGrad.addColorStop(0.5, '#473318');
+        bGrad.addColorStop(0.86, '#332412');
+        bGrad.addColorStop(1, '#1f170c');
+      } else {
+        bGrad.addColorStop(0, '#1e293b');
+        bGrad.addColorStop(0.14, '#2d3b4e');
+        bGrad.addColorStop(0.5, '#38485e');
+        bGrad.addColorStop(0.86, '#273447');
+        bGrad.addColorStop(1, '#172030');
+      }
+      ctx.fillStyle = bGrad;
+      ctx.fillRect(0, lane.top, W, lane.height);
+
+      // Soft top-light specular reflection across belt center
+      const sheen = ctx.createLinearGradient(0, lane.top, 0, lane.bottom);
+      sheen.addColorStop(0, 'rgba(255,255,255,0)');
+      sheen.addColorStop(0.42, 'rgba(255,255,255,0.06)');
+      sheen.addColorStop(0.58, 'rgba(255,255,255,0.02)');
+      sheen.addColorStop(1, 'rgba(0,0,0,0.18)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(0, lane.top, W, lane.height);
+
+      // 3D beveled moving conveyor slats (dark groove + bright edge)
+      for (let x = -(off % 48); x < W + 48; x += 48) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        ctx.fillRect(x, lane.top + 3, 2, lane.height - 6);
+        ctx.fillStyle = isHyper
+          ? 'rgba(244, 114, 182, 0.14)'
+          : (isFast ? 'rgba(251, 191, 36, 0.13)' : 'rgba(148, 163, 184, 0.12)');
+        ctx.fillRect(x + 2, lane.top + 3, 1.5, lane.height - 6);
+      }
+
+      // Luminous directional flow chevrons embedded in belt
+      const chevH = Math.min(20, lane.height * 0.23);
+      ctx.fillStyle = isHyper
+        ? 'rgba(244, 114, 182, 0.15)'
+        : (isFast ? 'rgba(251, 191, 36, 0.14)' : 'rgba(56, 189, 248, 0.10)');
+      for (let x = -off; x < W + 144; x += 144) {
+        const cy = lane.centerY;
+        ctx.beginPath();
+        ctx.moveTo(x + 12, cy - chevH);
+        ctx.lineTo(x - 10, cy);
+        ctx.lineTo(x + 12, cy + chevH);
+        ctx.lineTo(x + 22, cy + chevH);
+        ctx.lineTo(x + 0, cy);
+        ctx.lineTo(x + 22, cy - chevH);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Neon LED side guide strips per lane
+      const ledColor = isHyper ? '#f43f5e' : (isFast ? '#f59e0b' : '#38bdf8');
+      ctx.fillStyle = ledColor;
+      ctx.globalAlpha = 0.78;
+      ctx.fillRect(0, lane.top, W, 2.5);
+      ctx.fillRect(0, lane.bottom - 2.5, W, 2.5);
+      ctx.globalAlpha = 1;
+
+      // Sleek speed badge on right edge
+      ctx.save();
+      const badgeW = isHyper ? 110 : (isFast ? 96 : 80);
+      const bx = W - badgeW - 10;
+      const by = lane.top + 8;
+      roundRect(ctx, bx, by, badgeW, 21, 999);
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.72)';
+      ctx.fill();
+      ctx.strokeStyle = ledColor;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = isHyper ? '#fda4af' : (isFast ? '#fde68a' : '#bae6fd');
+      ctx.font = '900 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(isHyper ? lane.tag : lane.tag, bx + badgeW / 2, by + 11);
+      ctx.restore();
+    }
+
+    // 4. Shipping Limit Optical Laser Scanner Gate (Left Edge)
+    const dangerGrad = ctx.createLinearGradient(0, 0, belt.dangerX + 26, 0);
+    dangerGrad.addColorStop(0, 'rgba(220, 38, 38, 0.28)');
+    dangerGrad.addColorStop(0.78, 'rgba(239, 68, 68, 0.14)');
+    dangerGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    ctx.fillStyle = dangerGrad;
+    ctx.fillRect(0, belt.top, belt.dangerX + 26, belt.height);
+
+    // Subtle warning zebra hatch inside danger zone
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, belt.top, belt.dangerX, belt.height);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.14)';
+    ctx.lineWidth = 8;
+    for (let y = belt.top - belt.dangerX; y < belt.bottom + belt.dangerX; y += 22) {
+      ctx.beginPath();
+      ctx.moveTo(-10, y);
+      ctx.lineTo(belt.dangerX + 10, y + belt.dangerX * 0.7);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Glowing red scanner beam
+    ctx.save();
+    ctx.shadowColor = '#ef4444';
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(belt.dangerX, belt.top);
+    ctx.lineTo(belt.dangerX, belt.bottom);
+    ctx.stroke();
+    ctx.strokeStyle = '#fecaca';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(belt.dangerX, belt.top);
+    ctx.lineTo(belt.dangerX, belt.bottom);
+    ctx.stroke();
+    ctx.restore();
+
+    // Scanner emitters top & bottom
+    for (const ey of [belt.top - 7, belt.bottom + 7]) {
+      ctx.fillStyle = '#1e293b';
+      roundRect(ctx, belt.dangerX - 9, ey - 5, 18, 10, 3);
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(belt.dangerX, ey, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.save();
+    ctx.translate(belt.dangerX - 18, belt.centerY);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = 'rgba(254, 202, 202, 0.88)';
+    ctx.font = '900 10.5px sans-serif';
+    ctx.letterSpacing = '0.12em';
+    ctx.textAlign = 'center';
+    ctx.fillText('SHIPPING LIMIT', 0, 0);
+    ctx.restore();
+
+    // 5. Overdrive Active Plasma Frame & Speed Lines
+    if (state.overdriveTimeLeft > 0) {
+      const pulse = 0.5 + 0.5 * Math.sin(state.elapsed * 16);
+      ctx.save();
+      const frameGrad = ctx.createLinearGradient(0, 0, W, H);
+      frameGrad.addColorStop(0, `rgba(245, 158, 11, ${0.42 + pulse * 0.25})`);
+      frameGrad.addColorStop(0.5, `rgba(236, 72, 153, ${0.42 + pulse * 0.25})`);
+      frameGrad.addColorStop(1, `rgba(14, 165, 233, ${0.42 + pulse * 0.25})`);
+      ctx.strokeStyle = frameGrad;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, W - 10, H - 10);
+      ctx.restore();
+    }
+  }
+
+  function drawGadgetBody(g) {
+    const sc = getGadgetScale(g);
+    ctx.save();
+    ctx.translate(g.x, g.y);
+    ctx.scale(sc, sc);
+
+    const x = -g.w / 2;
+    const y = -g.h / 2;
+    const rad = g.kind === 'WATCH' ? 30 : (g.kind === 'HANDHELD' ? 24 : 18);
+
+    // 1. Hardware side appendages (watch lugs/crown, phone buttons, camera dials)
+    if (g.kind === 'WATCH') {
+      // Matte fluoroelastomer watch band stubs
+      const bandW = g.w * 0.52;
+      const bandGrad = ctx.createLinearGradient(-bandW / 2, 0, bandW / 2, 0);
+      bandGrad.addColorStop(0, '#1e293b');
+      bandGrad.addColorStop(0.5, '#334155');
+      bandGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = bandGrad;
+      roundRect(ctx, -bandW / 2, y - 16, bandW, 20, 6);
+      ctx.fill();
+      roundRect(ctx, -bandW / 2, y + g.h - 4, bandW, 20, 6);
+      ctx.fill();
+      // Knurled Digital Crown + Side Button
+      ctx.fillStyle = '#cbd5e1';
+      roundRect(ctx, x + g.w - 2, -22, 9, 22, 3.5);
+      ctx.fill();
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(x + g.w + 4, -19, 2, 16);
+      ctx.fillStyle = '#94a3b8';
+      roundRect(ctx, x + g.w - 2, 8, 6, 18, 2.5);
+      ctx.fill();
+    } else if (g.kind === 'PHONE' || g.kind === 'DOUBLE_PHONE' || g.kind === 'TRIPLE_STACK') {
+      ctx.fillStyle = g.rimColor;
+      roundRect(ctx, x - 3, -46, 4, 18, 2); ctx.fill();
+      roundRect(ctx, x - 3, -22, 4, 24, 2); ctx.fill();
+      roundRect(ctx, x + g.w - 1, -30, 4, 30, 2); ctx.fill();
+    } else if (g.kind === 'CAMERA_U') {
+      // Top shutter button, mode dial & viewfinder hump
+      ctx.fillStyle = '#27272a';
+      roundRect(ctx, -36, y - 10, 72, 14, 5); ctx.fill();
+      ctx.fillStyle = '#a1a1aa';
+      roundRect(ctx, x + 22, y - 7, 26, 9, 3); ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      roundRect(ctx, x + g.w - 44, y - 7, 18, 9, 3); ctx.fill();
+    }
+
+    // 2. Ground Contact Shadow + 3D Metallic Thickness Extrusion
+    ctx.save();
+    ctx.shadowColor = 'rgba(2, 6, 23, 0.45)';
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 11;
+    roundRect(ctx, x, y + 4, g.w, g.h, rad);
+    ctx.fillStyle = g.isGold ? '#713f12' : '#0f172a';
+    ctx.fill();
+    ctx.restore();
+
+    // 3. Brushed Metallic Bezel Frame (Titanium / Aluminum / Gold)
+    const rimGrad = ctx.createLinearGradient(x, y, x + g.w, y + g.h);
+    if (g.isGold) {
+      rimGrad.addColorStop(0, '#fef08a');
+      rimGrad.addColorStop(0.28, '#f59e0b');
+      rimGrad.addColorStop(0.55, '#fef9c3');
+      rimGrad.addColorStop(0.82, '#b45309');
+      rimGrad.addColorStop(1, '#fde047');
+    } else if (g.kind === 'DELICATE_SLATE' || g.kind === 'TRIPLE_STACK') {
+      rimGrad.addColorStop(0, '#fbcfe8');
+      rimGrad.addColorStop(0.4, '#ec4899');
+      rimGrad.addColorStop(0.7, '#a855f7');
+      rimGrad.addColorStop(1, '#f472b6');
+    } else {
+      rimGrad.addColorStop(0, '#f8fafc');
+      rimGrad.addColorStop(0.32, g.rimColor);
+      rimGrad.addColorStop(0.65, '#64748b');
+      rimGrad.addColorStop(1, '#e2e8f0');
+    }
+    roundRect(ctx, x, y, g.w, g.h, rad);
+    ctx.fillStyle = rimGrad;
+    ctx.fill();
+
+    // Inner chamfered chassis body
+    roundRect(ctx, x + 3.5, y + 3.5, g.w - 7, g.h - 7, Math.max(8, rad - 3));
+    const bodyGrad = ctx.createLinearGradient(x, y, x, y + g.h);
+    bodyGrad.addColorStop(0, g.bodyColor);
+    bodyGrad.addColorStop(1, '#090d16');
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+
+    // 4. OLED Glass Screen Panel
+    const isHandheld = g.kind === 'HANDHELD';
+    const sx = x + (isHandheld ? 36 : 9);
+    const sw = g.w - (isHandheld ? 72 : 18);
+    const sy = y + 9;
+    const sh = g.h - 18;
+    const sRad = g.kind === 'WATCH' ? 20 : 10;
+
+    roundRect(ctx, sx, sy, sw, sh, sRad);
+    const sGrad = ctx.createLinearGradient(sx, sy, sx + sw, sy + sh);
+    if (g.isGold) {
+      sGrad.addColorStop(0, '#1c1917');
+      sGrad.addColorStop(0.5, '#292524');
+      sGrad.addColorStop(1, '#0c0a09');
+    } else {
+      sGrad.addColorStop(0, '#162033');
+      sGrad.addColorStop(0.45, g.screenColor);
+      sGrad.addColorStop(1, '#020617');
+    }
+    ctx.fillStyle = sGrad;
+    ctx.fill();
+
+    // 5. Device-Specific Physical Controls & Details
+    if (isHandheld) {
+      // Left D-Pad + Thumbstick
+      ctx.fillStyle = '#334155';
+      roundRect(ctx, x + 10, -24, 18, 6, 2); ctx.fill();
+      roundRect(ctx, x + 16, -30, 6, 18, 2); ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(x + 19, 16, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.6; ctx.stroke();
+      // Right ABXY glowing buttons + Thumbstick
+      const bx = x + g.w - 19;
+      const btns = [
+        { dx: 0, dy: -28, c: '#38bdf8' },
+        { dx: 8, dy: -20, c: '#f43f5e' },
+        { dx: 0, dy: -12, c: '#10b981' },
+        { dx: -8, dy: -20, c: '#f59e0b' }
+      ];
+      for (const b of btns) {
+        ctx.fillStyle = b.c;
+        ctx.beginPath(); ctx.arc(bx + b.dx, b.dy, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(bx, 16, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.6; ctx.stroke();
+    } else if (g.kind === 'LAPTOP_STICKY') {
+      // Bottom metallic hinge accent + top webcam dot
+      ctx.fillStyle = '#94a3b8';
+      roundRect(ctx, -34, y + g.h - 6, 68, 3, 1.5); ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(0, sy + 4, 2, 0, Math.PI * 2); ctx.fill();
+    } else if (g.kind === 'MONITOR_CROSS' || g.kind === 'BOSS_8KTV') {
+      // Bottom power indicator LED
+      ctx.fillStyle = g.done ? '#10b981' : '#38bdf8';
+      ctx.beginPath(); ctx.arc(0, y + g.h - 4.5, 2.6, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 6. Clipped Screen Interior: Unboxing Boot Wallpaper + Specular Glass Glare
+    ctx.save();
+    roundRect(ctx, sx, sy, sw, sh, sRad);
+    ctx.clip();
+
+    // Subtle standby brand watermark on screen before full peel
+    if (!g.done) {
+      if (g.isGold) {
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.24)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(14, 0); ctx.lineTo(0, 18); ctx.lineTo(-14, 0); ctx.closePath(); ctx.stroke();
+      } else if (g.isBoss) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.font = '900 34px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('8K OLED', 0, 0);
+      }
+    } else {
+      // UNBOXING BOOT! Vibrant OLED screen lights up when completely peeled!
+      const bootA = Math.min(1, g.doneTimer * 4.2);
+      ctx.globalAlpha = bootA;
+      const wall = ctx.createLinearGradient(sx, sy, sx + sw, sy + sh);
+      if (g.isGold) {
+        wall.addColorStop(0, '#78350f');
+        wall.addColorStop(0.45, '#f59e0b');
+        wall.addColorStop(1, '#fef08a');
+      } else if (g.kind === 'DELICATE_SLATE' || g.kind === 'TRIPLE_STACK') {
+        wall.addColorStop(0, '#4c1d95');
+        wall.addColorStop(0.5, '#db2777');
+        wall.addColorStop(1, '#38bdf8');
+      } else {
+        wall.addColorStop(0, '#0284c7');
+        wall.addColorStop(0.5, '#6366f1');
+        wall.addColorStop(1, '#10b981');
+      }
+      ctx.fillStyle = wall;
+      ctx.fillRect(sx, sy, sw, sh);
+
+      // Luminous aurora wave inside screen
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.beginPath();
+      ctx.ellipse(0, sy + sh * 0.72, sw * 0.7, sh * 0.35, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crisp "HELLO / READY" boot UI motif
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `900 ${Math.max(12, Math.min(24, sw * 0.2))}px -apple-system, sans-serif`;
+      ctx.fillText(g.isGold ? '★ GOLD ★' : (g.kind === 'WATCH' ? '10:09' : 'HELLO'), 0, -2);
+      ctx.globalAlpha = 1;
+    }
+
+    // Dynamic Island / Notch on phones (drawn above wallpaper)
+    if (g.kind === 'PHONE' || g.kind === 'DOUBLE_PHONE' || g.kind === 'TRIPLE_STACK') {
+      roundRect(ctx, -18, sy + 6, 36, 9, 4.5);
+      ctx.fillStyle = '#020617';
+      ctx.fill();
+      ctx.fillStyle = '#1e3a8a';
+      ctx.beginPath(); ctx.arc(10, sy + 10.5, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(10.6, sy + 9.9, 0.9, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Permanent studio glass specular reflection (shifts softly with X position!)
+    const glareShift = ((g.x / Math.max(1, W)) - 0.5) * sw * 0.45;
+    const glassGlare = ctx.createLinearGradient(sx + glareShift, sy, sx + sw * 0.75 + glareShift, sy + sh * 0.85);
+    glassGlare.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+    glassGlare.addColorStop(0.35, 'rgba(255, 255, 255, 0.05)');
+    glassGlare.addColorStop(0.36, 'rgba(255, 255, 255, 0)');
+    glassGlare.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = glassGlare;
+    ctx.fillRect(sx, sy, sw, sh);
+
+    // Sweeping "KIRAN!" high-intensity finish shine when peeled
+    if (g.done) {
+      const p = g.shineProgress;
+      const sweepX = sx - sw * 0.45 + p * (sw * 2.0);
+      const shineGrad = ctx.createLinearGradient(sweepX - 42, sy, sweepX + 42, sy + sh * 0.45);
+      shineGrad.addColorStop(0, 'rgba(255,255,255,0)');
+      shineGrad.addColorStop(0.45, g.isGold ? 'rgba(254,240,138,0.95)' : 'rgba(255,255,255,0.92)');
+      shineGrad.addColorStop(0.55, '#ffffff');
+      shineGrad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = shineGrad;
+      ctx.fillRect(sx, sy, sw, sh);
+    }
+    ctx.restore();
+
+    // Subtle glossy inner rim stroke on screen glass
+    roundRect(ctx, sx, sy, sw, sh, sRad);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // 7. Boss Nameplate & Luminous Timer Bar
+    if (g.isBoss && !g.done) {
+      const bw = g.w * 0.88;
+      const frac = Math.max(0, g.bossTimer / g.bossMaxTime);
+      roundRect(ctx, -bw / 2 - 8, y - 34, bw + 16, 28, 10);
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.85)';
+      ctx.fill();
+      ctx.strokeStyle = g.isGold ? '#fbbf24' : '#38bdf8';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = g.isGold ? '#fde047' : '#bae6fd';
+      ctx.font = '900 11.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`⚠ ${g.label} (${Math.max(0, g.bossTimer).toFixed(1)}s)`, 0, y - 20);
+
+      roundRect(ctx, -bw / 2, y - 14, bw, 5, 2.5);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.fill();
+      roundRect(ctx, -bw / 2, y - 14, bw * frac, 5, 2.5);
+      ctx.fillStyle = frac < 0.25 ? '#ef4444' : (g.isGold ? '#f59e0b' : '#38bdf8');
+      ctx.fill();
+    }
+
+    // 8. Proximity Warning Pulse near Shipping Limit
+    const belt = getBeltBounds();
+    if (!g.done && !g.isBoss && g.x - g.w * 0.5 * sc < belt.dangerX + 115) {
+      const pulse = 0.5 + 0.5 * Math.sin(state.elapsed * 24);
+      roundRect(ctx, x - 4, y - 4, g.w + 8, g.h + 8, rad + 3);
+      ctx.strokeStyle = `rgba(239, 68, 68, ${0.42 + pulse * 0.55})`;
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function buildRemainingPathPoints(strip) {
+    const front = sampleStrip(strip, strip.s);
+    const rem = [{ x: front.x, y: front.y }];
+    for (let i = front.segIdx + 1; i < strip.points.length; i++) {
+      rem.push(strip.points[i]);
+    }
+    return { front, rem };
+  }
+
+  function drawStrip(g, strip, available, isDragged) {
+    if (strip.peeled) return;
+    const { front, rem } = buildRemainingPathPoints(strip);
+    if (rem.length < 2) return;
+
+    const sc = getGadgetScale(g);
+    const prof = strip.profile;
+    const od = state.overdriveTimeLeft > 0;
+    const tension = strip.tension;
+    const inLimit = isDragged && (od || (tension >= LIMIT_MIN && tension <= LIMIT_MAX));
+    const inSweet = isDragged && !inLimit && tension >= SWEET_MIN && tension < LIMIT_MIN;
+    const inDanger = isDragged && !od && tension > LIMIT_MAX;
+
+    ctx.save();
+    ctx.translate(g.x, g.y);
+    ctx.scale(sc, sc);
+
+    // Subtle danger vibration when close to tearing
+    if (inDanger) {
+      const vib = (tension - LIMIT_MAX) * 24;
+      ctx.translate((Math.random() - 0.5) * vib, (Math.random() - 0.5) * vib);
+    }
+
+    // 1. Unpeeled translucent film ribbon with realistic optical gloss & prism edge
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(rem[0].x, rem[0].y);
+    for (let i = 1; i < rem.length; i++) ctx.lineTo(rem[i].x, rem[i].y);
+    ctx.strokeStyle = prof.fill;
+    ctx.lineWidth = strip.width;
+    ctx.stroke();
+
+    // Subtle frosted sheen overlay across unpeeled film so peeled glass looks unmistakably clearer
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = Math.max(4, strip.width - 8);
+    ctx.stroke();
+
+    // Diagonal moving studio reflection bands across film surface
+    ctx.save();
+    for (let i = 0; i < rem.length - 1; i++) {
+      const a = rem[i], b = rem[i + 1];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const ang = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.rotate(ang);
+      const sheenShift = ((g.x * 0.35) % Math.max(40, d));
+      const fGrad = ctx.createLinearGradient(0, -strip.width * 0.5, d, strip.width * 0.5);
+      fGrad.addColorStop(0, 'rgba(255,255,255,0.03)');
+      fGrad.addColorStop(Math.max(0.05, Math.min(0.85, sheenShift / Math.max(60, d))), 'rgba(255,255,255,0.22)');
+      fGrad.addColorStop(1, 'rgba(255,255,255,0.02)');
+      ctx.fillStyle = fGrad;
+      ctx.fillRect(0, -strip.width * 0.48, d, strip.width * 0.96);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Crisp luminous outer border + subtle prismatic highlight
+    ctx.strokeStyle = inDanger ? 'rgba(239,68,68,0.98)' : (inLimit ? 'rgba(236,72,153,0.98)' : (inSweet ? 'rgba(245,158,11,0.98)' : prof.edge));
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash(available ? [] : [6, 5]);
+    for (let i = 0; i < rem.length - 1; i++) {
+      const a = rem[i], b = rem[i + 1];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const nx = -dy / d * (strip.width * 0.5);
+      const ny = dx / d * (strip.width * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(a.x + nx, a.y + ny); ctx.lineTo(b.x + nx, b.y + ny);
+      ctx.moveTo(a.x - nx, a.y - ny); ctx.lineTo(b.x - nx, b.y - ny);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // 2. Sticky Caution Band (if present)
+    if (strip.stickyZone) {
+      const s0 = Math.max(strip.s, strip.totalLen * strip.stickyZone.startRatio);
+      const s1 = strip.totalLen * strip.stickyZone.endRatio;
+      if (s1 > s0 + 2) {
+        const p0 = sampleStrip(strip, s0);
+        const p1 = sampleStrip(strip, s1);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.36)';
+        ctx.lineWidth = strip.width - 4;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(254, 202, 202, 0.78)';
+        ctx.lineWidth = 2;
+        const steps = Math.max(2, Math.floor((s1 - s0) / 14));
+        for (let k = 0; k <= steps; k++) {
+          const sp = sampleStrip(strip, s0 + (s1 - s0) * (k / steps));
+          const nx = -sp.ty * (strip.width * 0.42);
+          const ny = sp.tx * (strip.width * 0.42);
+          ctx.beginPath();
+          ctx.moveTo(sp.x - nx - sp.tx * 5, sp.y - ny - sp.ty * 5);
+          ctx.lineTo(sp.x + nx + sp.tx * 5, sp.y + ny + sp.ty * 5);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    // 3. Directional chevrons
+    if (available && !strip.isTapSeal) {
+      const spacing = 36;
+      const animShift = (state.elapsed * 52) % spacing;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      for (let d = strip.s + 18 + animShift; d < strip.totalLen - 10; d += spacing) {
+        const sp = sampleStrip(strip, d);
+        const nx = -sp.ty, ny = sp.tx;
+        const sz = 7;
+        ctx.beginPath();
+        ctx.moveTo(sp.x - sp.tx * sz + nx * sz, sp.y - sp.ty * sz + ny * sz);
+        ctx.lineTo(sp.x + sp.tx * sz * 0.5, sp.y + sp.ty * sz * 0.5);
+        ctx.lineTo(sp.x - sp.tx * sz - nx * sz, sp.y - sp.ty * sz - ny * sz);
+        ctx.stroke();
+      }
+    }
+
+    // 4. Air bubbles (3D glossy air pockets with rim refraction & double highlight)
+    for (const b of strip.bubbles) {
+      if (b.popped) continue;
+      ctx.save();
+      // Subtle cast shadow under bubble dome
+      ctx.beginPath();
+      ctx.arc(b.lx + 1.5, b.ly + 2, b.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+      ctx.fill();
+
+      // Translucent radial dome
+      const bGrad = ctx.createRadialGradient(b.lx - b.r * 0.3, b.ly - b.r * 0.3, b.r * 0.1, b.lx, b.ly, b.r);
+      bGrad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+      bGrad.addColorStop(0.5, 'rgba(186, 230, 253, 0.45)');
+      bGrad.addColorStop(0.85, 'rgba(56, 189, 248, 0.35)');
+      bGrad.addColorStop(1, 'rgba(244, 114, 182, 0.42)');
+      ctx.beginPath();
+      ctx.arc(b.lx, b.ly, b.r, 0, Math.PI * 2);
+      ctx.fillStyle = bGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Crisp specular highlight dots
+      ctx.beginPath();
+      ctx.arc(b.lx - b.r * 0.32, b.ly - b.r * 0.32, b.r * 0.28, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(b.lx + b.r * 0.32, b.ly + b.r * 0.34, b.r * 0.13, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 5. 3D Curled Rolled-Back Film Flap & Specular Peel Crease
+    const nx = -front.ty, ny = front.tx;
+    const hw = strip.width * 0.5;
+    const flapLen = isDragged ? Math.min(54, 20 + strip.s * 0.30) : Math.min(28, 12 + strip.s * 0.16);
+
+    if (!strip.isTapSeal) {
+      // Slight natural lateral sway toward pointer when dragging
+      let swayX = 0, swayY = 0;
+      if (isDragged && state.drag) {
+        const lmx = (state.drag.mx - g.x) / sc;
+        const lmy = (state.drag.my - g.y) / sc;
+        const sideDelta = (lmx - front.x) * nx + (lmy - front.y) * ny;
+        const clampedSide = Math.max(-14, Math.min(14, sideDelta * 0.18));
+        swayX = nx * clampedSide;
+        swayY = ny * clampedSide;
+      }
+
+      ctx.save();
+      // Soft drop shadow cast by lifted film flap onto surface below
+      ctx.beginPath();
+      ctx.moveTo(front.x - nx * hw, front.y - ny * hw);
+      ctx.lineTo(front.x + nx * hw, front.y + ny * hw);
+      ctx.lineTo(front.x + nx * hw + front.tx * (flapLen + 6) + swayX + 4, front.y + ny * hw + front.ty * (flapLen + 6) + swayY + 6);
+      ctx.lineTo(front.x - nx * hw + front.tx * (flapLen + 6) + swayX + 4, front.y - ny * hw + front.ty * (flapLen + 6) + swayY + 6);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.22)';
+      ctx.fill();
+
+      // Gently curved glossy PET film flap
+      const tipX = front.x + front.tx * flapLen + swayX;
+      const tipY = front.y + front.ty * flapLen + swayY;
+      const midX = front.x + front.tx * (flapLen * 0.52) + swayX * 0.4;
+      const midY = front.y + front.ty * (flapLen * 0.52) + swayY * 0.4;
+      const tipHw = hw * 0.94;
+
+      ctx.beginPath();
+      ctx.moveTo(front.x - nx * hw, front.y - ny * hw);
+      ctx.lineTo(front.x + nx * hw, front.y + ny * hw);
+      ctx.quadraticCurveTo(midX + nx * (hw * 1.03), midY + ny * (hw * 1.03), tipX + nx * tipHw, tipY + ny * tipHw);
+      ctx.lineTo(tipX - nx * tipHw, tipY - ny * tipHw);
+      ctx.quadraticCurveTo(midX - nx * (hw * 1.03), midY - ny * (hw * 1.03), front.x - nx * hw, front.y - ny * hw);
+      ctx.closePath();
+
+      // Realistic cylindrical specular roll gradient
+      const curlGrad = ctx.createLinearGradient(front.x, front.y, tipX, tipY);
+      curlGrad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+      curlGrad.addColorStop(0.16, prof.curl);
+      curlGrad.addColorStop(0.42, 'rgba(255, 255, 255, 0.78)');
+      curlGrad.addColorStop(0.68, prof.curl);
+      curlGrad.addColorStop(1, 'rgba(255, 255, 255, 0.25)');
+      ctx.fillStyle = curlGrad;
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Separation crease line (jagged if previously torn!)
+      ctx.strokeStyle = inDanger ? '#ef4444' : (inLimit ? '#38bdf8' : (inSweet ? '#fde047' : '#ffffff'));
+      ctx.lineWidth = inLimit ? 4.5 : (inSweet ? 3.5 : 2.8);
+      ctx.beginPath();
+      if (strip.jagged) {
+        const zigN = 7;
+        for (let k = 0; k <= zigN; k++) {
+          const f = -1 + (2 * k) / zigN;
+          const z = (k % 2 === 0 ? -4 : 4);
+          const px = front.x + nx * hw * f + front.tx * z;
+          const py = front.y + ny * hw * f + front.ty * z;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+      } else {
+        ctx.moveTo(front.x - nx * hw, front.y - ny * hw);
+        ctx.lineTo(front.x + nx * hw, front.y + ny * hw);
+      }
+      ctx.stroke();
+
+      // LIMIT EDGE high-voltage static arcs
+      if (inLimit) {
+        ctx.save();
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 10;
+        ctx.strokeStyle = Math.random() < 0.5 ? '#38bdf8' : '#fef08a';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let k = -1; k <= 1; k += 0.25) {
+          const jx = (Math.random() - 0.5) * 9;
+          const jy = (Math.random() - 0.5) * 9;
+          const px = front.x + nx * hw * k + jx;
+          const py = front.y + ny * hw * k + jy;
+          if (k === -1) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 6. Pull Tab (or Holographic Tap-to-Snap Security Seal badge)
+    if (available) {
+      if (strip.isTapSeal) {
+        const mid = sampleStrip(strip, strip.totalLen * 0.5);
+        const pulse = 0.5 + 0.5 * Math.sin(state.elapsed * 10);
+        ctx.save();
+        ctx.translate(mid.x, mid.y);
+        roundRect(ctx, -40, -15, 80, 30, 999);
+        const sealGrad = ctx.createLinearGradient(-40, -15, 40, 15);
+        sealGrad.addColorStop(0, '#b91c1c');
+        sealGrad.addColorStop(0.5, '#ef4444');
+        sealGrad.addColorStop(1, '#991b1b');
+        ctx.fillStyle = sealGrad;
+        ctx.shadowColor = 'rgba(239, 68, 68, 0.55)';
+        ctx.shadowBlur = 10 + pulse * 6;
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('TAP 封印', 0, 1);
+        ctx.restore();
+      } else {
+        const tabDist = isDragged ? flapLen : -10;
+        const tx = front.x + front.tx * tabDist;
+        const ty = front.y + front.ty * tabDist;
+
+        if (!isDragged) {
+          const pulse = 0.5 + 0.5 * Math.sin(state.elapsed * 9);
+          ctx.beginPath();
+          ctx.arc(tx, ty, 19 + pulse * 7, 0, Math.PI * 2);
+          ctx.strokeStyle = strip.jagged
+            ? `rgba(239, 68, 68, ${0.42 + pulse * 0.42})`
+            : `rgba(56, 189, 248, ${0.38 + pulse * 0.42})`;
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.rotate(Math.atan2(front.ty, front.tx));
+        roundRect(ctx, -15, -15, 30, 30, 10);
+        const tabGrad = ctx.createLinearGradient(-15, -15, 15, 15);
+        tabGrad.addColorStop(0, strip.jagged ? '#f87171' : '#ffffff');
+        tabGrad.addColorStop(0.22, strip.jagged ? '#ef4444' : prof.tab);
+        tabGrad.addColorStop(1, strip.jagged ? '#991b1b' : '#0f172a');
+        ctx.fillStyle = tabGrad;
+        ctx.shadowColor = 'rgba(2, 6, 23, 0.42)';
+        ctx.shadowBlur = 10;
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-4, -5);
+        ctx.lineTo(5, 0);
+        ctx.lineTo(-4, 5);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawTensionReticle() {
+    if (!state.drag) return;
+    const { gadget, strip, mx, my } = state.drag;
+    if (gadget.done || strip.peeled) return;
+
+    const sc = getGadgetScale(gadget);
+    const front = sampleStrip(strip, strip.s);
+    const fx = gadget.x + front.x * sc;
+    const fy = gadget.y + front.y * sc;
+
+    const tension = strip.tension;
+    const od = state.overdriveTimeLeft > 0;
+    const inLimit = od || (tension >= LIMIT_MIN && tension <= LIMIT_MAX);
+    const inSweet = !inLimit && tension >= SWEET_MIN && tension < LIMIT_MIN;
+    const inDanger = !od && tension > LIMIT_MAX;
+    const activeCol = inDanger ? '#ef4444' : (inLimit ? '#ec4899' : (inSweet ? '#f59e0b' : '#38bdf8'));
+
+    ctx.save();
+    // Luminous elastic tension tether
+    ctx.strokeStyle = activeCol;
+    ctx.lineWidth = inLimit || inDanger ? 3 : 2.2;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(fx, fy);
+    ctx.lineTo(mx, my);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Precision dark-glass circular meter dial
+    const gx = fx;
+    const gy = fy - 46;
+    const r = 25;
+    const startA = Math.PI * 0.8;
+    const spanA = Math.PI * 1.4;
+
+    ctx.beginPath();
+    ctx.arc(gx, gy, r + 6, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(9, 13, 22, 0.78)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(gx, gy, r, startA, startA + spanA);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+    ctx.lineWidth = 6.5;
+    ctx.stroke();
+
+    // Sweet band
+    ctx.beginPath();
+    ctx.arc(gx, gy, r, startA + spanA * SWEET_MIN, startA + spanA * SWEET_MAX);
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.5)';
+    ctx.lineWidth = 6.5;
+    ctx.stroke();
+
+    // Limit Edge band
+    ctx.beginPath();
+    ctx.arc(gx, gy, r, startA + spanA * LIMIT_MIN, startA + spanA * LIMIT_MAX);
+    ctx.strokeStyle = 'rgba(236, 72, 153, 0.65)';
+    ctx.lineWidth = 6.5;
+    ctx.stroke();
+
+    // Active glowing tension arc
+    const fillFrac = Math.max(0.02, Math.min(1, tension));
+    ctx.save();
+    ctx.shadowColor = activeCol;
+    ctx.shadowBlur = inLimit || inDanger ? 10 : 4;
+    ctx.beginPath();
+    ctx.arc(gx, gy, r, startA, startA + spanA * fillFrac);
+    ctx.strokeStyle = activeCol;
+    ctx.lineWidth = 6.5;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = inDanger ? '#fca5a5' : (inLimit ? '#fbcfe8' : (inSweet ? '#fde68a' : '#f8fafc'));
+    ctx.font = '900 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(od ? 'MAX' : (inDanger ? 'DANGER' : (inLimit ? 'LIMIT!' : (inSweet ? 'SWEET' : `${Math.round(tension * 100)}%`))), gx, gy + 1);
+    ctx.restore();
+  }
+
+  function drawEffects() {
+    for (const sc of state.scraps) {
+      const a = Math.max(0, sc.life / sc.maxLife);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(sc.x, sc.y);
+      ctx.rotate(sc.rot);
+      const flutter = Math.cos((1 - a) * 16);
+      ctx.scale(1, Math.max(0.28, Math.abs(flutter)));
+      roundRect(ctx, -sc.w / 2, -sc.h / 2, sc.w, sc.h, 6);
+      const sg = ctx.createLinearGradient(-sc.w / 2, -sc.h / 2, sc.w / 2, sc.h / 2);
+      sg.addColorStop(0, 'rgba(255,255,255,0.85)');
+      sg.addColorStop(0.45, sc.color);
+      sg.addColorStop(1, 'rgba(255,255,255,0.35)');
+      ctx.fillStyle = sg;
+      ctx.fill();
+      ctx.strokeStyle = sc.edgeColor;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const rg of state.rings) {
+      const a = Math.max(0, rg.life / rg.maxLife);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = rg.color;
+      ctx.lineWidth = rg.lineW * a;
+      ctx.beginPath();
+      ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const p of state.particles) {
+      const a = Math.max(0, p.life / p.maxLife);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.color;
+      ctx.strokeStyle = p.color;
+      if (p.kind === 'star') {
+        drawFourPointStar(ctx, p.x, p.y, p.size * (0.4 + a * 0.8), p.rot || 0);
+      } else if (p.kind === 'spark') {
+        ctx.lineWidth = Math.max(1.5, p.size * 0.55 * a);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - p.vx * 0.032, p.y - p.vy * 0.032);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    for (const f of state.floats) {
+      const a = Math.min(1, (f.life / f.maxLife) * 1.6);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.font = `900 ${f.size}px -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillStyle = f.color === '#0284c7' ? '#38bdf8' : (f.color === '#059669' ? '#34d399' : (f.color === '#d97706' ? '#fbbf24' : (f.color === '#dc2626' ? '#f87171' : f.color)));
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.restore();
+    }
+  }
+
+  function drawBanner() {
+    if (state.bannerTimer <= 0) return;
+    const a = Math.min(1, state.bannerTimer * 1.4);
+    ctx.save();
+    ctx.globalAlpha = a;
+    const bw = Math.min(400, W - 28);
+    const bx = (W - bw) / 2;
+    const by = Math.max(HUD_H - (W < 600 && H > 540 ? 40 : -4), getBeltBounds().top - 48);
+    roundRect(ctx, bx, by, bw, 34, 999);
+    ctx.fillStyle = state.bannerIsBoss ? 'rgba(180, 83, 9, 0.94)' : 'rgba(15, 23, 42, 0.88)';
+    ctx.fill();
+    ctx.fillStyle = state.bannerIsBoss ? '#fef08a' : '#38bdf8';
+    ctx.font = '900 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(state.bannerText, W / 2, by + 17);
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.save();
+    ctx.scale(DPR, DPR);
+
+    if (state.shakeTimer > 0) {
+      ctx.translate((Math.random() - 0.5) * state.shakeMag * 2, (Math.random() - 0.5) * state.shakeMag * 2);
+    }
+
+    const belt = getBeltBounds();
+    drawBackground(belt);
+
+    for (const g of state.gadgets) {
+      drawGadgetBody(g);
+      const topL = getTopUnpeeledLayer(g);
+      const ordered = [...g.strips].sort((a, b) => a.layer - b.layer);
+      for (const st of ordered) {
+        const avail = !g.done && !st.peeled && st.layer === topL;
+        const isDragged = state.drag && state.drag.strip === st;
+        drawStrip(g, st, avail, isDragged);
+      }
+    }
+
+    drawTensionReticle();
+    drawEffects();
+    drawBanner();
+
+    if (state.redFlash > 0) {
+      ctx.fillStyle = `rgba(239, 68, 68, ${state.redFlash * 0.45})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // RESULT EVALUATION & 1200x630 DARK TITANIUM + GOLD X SHARE CARD
+  // =========================================================================
+  function evaluateResult() {
+    const areaM2 = state.totalAreaCm2 / 10000;
+    const godRate = state.stripsTotal > 0 ? Math.round((state.godPeels / state.stripsTotal) * 100) : 0;
+
+    const sc = state.score + (state.completed ? 20000 : 0);
+    let rank = 'F';
+    let isGodRank = false;
+    const done = state.completed;
+    if (sc >= 130000000 && done) { rank = 'Ω-PEEL'; isGodRank = true; }
+    else if (sc >= 90000000 && done) { rank = 'APEX-PEEL'; isGodRank = true; }
+    else if (sc >= 60000000 && done) { rank = 'GOD-PEEL'; isGodRank = true; }
+    else if (sc >= 40000000 && done) { rank = 'OVERLORD'; isGodRank = true; }
+    else if (sc >= 25000000) { rank = 'GRAND'; }
+    else if (sc >= 16000000) { rank = 'MASTER'; }
+    else if (sc >= 10000000) { rank = 'SSS'; }
+    else if (sc >= 6000000) { rank = 'SS'; }
+    else if (sc >= 3500000) { rank = 'S'; }
+    else if (sc >= 1800000) { rank = 'A'; }
+    else if (sc >= 900000) { rank = 'B'; }
+    else if (sc >= 400000) { rank = 'C'; }
+    else if (sc >= 150000) { rank = 'D'; }
+    else if (sc >= 50000) { rank = 'E'; }
+
+    let epithet = '保護フィルム見習い';
+    if (state.completed && state.bossesCleared >= 2 && state.tears === 0) epithet = 'ノーミス新品創造神';
+    else if (state.overclockRush && state.maxQuickLink >= 8) epithet = '音速ペリ神';
+    else if (state.bossesCleared >= 2) epithet = '量子モノリス開封者';
+    else if (state.limitPeels >= 18) epithet = '限界エッジの稲妻職人';
+    else if (state.overdrivesUsed >= 3) epithet = '静電気の魔術師';
+    else if (state.bubblesPopped >= 45) epithet = '気泡プチプチ破壊王';
+    else if (state.maxCombo >= 25) epithet = 'ノンストップ神ペリ王';
+    else if (state.tears >= 10 && state.devicesPolished >= 18) epithet = '端切れリカバーの鬼';
+    else if (state.devicesPolished >= 40) epithet = '爆速アンボクシング番長';
+    else if (godRate >= 65 && state.stripsTotal >= 8) epithet = '神ペリの極み';
+    else if (state.devicesPolished >= 15) epithet = '新品ピカピカ職人';
+    else if (state.devicesPolished >= 5) epithet = '角から攻める新人';
+
+    return { rank, isGodRank, epithet, areaM2, godRate };
+  }
+
+  function resultLine(e) {
+    const n = state.devicesPolished;
+    if (state.completed) return state.tears === 0 ? '5分間、1枚も破らずに剥がしきった。' : '5分間のラインを、最後まで剥がしきった。';
+    if (n === 0) return '1台も剥がせないまま、ラインが止まった。';
+    if (state.overclockRush) return '金の巨大端末まで開けて、そこで力尽きた。';
+    if (state.tears >= 8) return state.tears + '回破りながら、' + n + '台を新品にした。';
+    if (state.bossesCleared === 1) return '8Kテレビは剥がした。その先でライン停止。';
+    if (state.tears === 0 && n >= 8) return '1枚も破らなかった。間に合わなかっただけ。';
+    return '保護フィルムつきのまま、' + state.shipped + '台出荷してしまった。';
+  }
+
+  function buildShareText(e, line) {
+    const p = state.completed || state.overclockRush ? 6 : state.phaseIdx + 1;
+    return [
+      '【PEEL MAX // 保護フィルム剥がし】',
+      line,
+      '',
+      '◆'.repeat(p) + '◇'.repeat(6 - p) + ' ' + (state.completed ? '5分間 完走' : 'PHASE ' + p + ' で停止'),
+      '新品にした ' + state.devicesPolished + '台 ／ 破った ' + state.tears + '回 ／ 最大' + state.maxCombo + '連続',
+      state.score.toLocaleString() + '点 ／ ランク ' + e.rank,
+      '',
+      '#PEELMAX\n#HIMAKAJIRI' + shareTail()
+    ].join('\n');
+  }
+
+  // 結果の画像：工場の「出荷検品票」。右は、フィルムを半分だけ剥がした端末
+  function makeResultImage(e, line) {
+    const c = document.createElement('canvas');
+    c.width = 1200; c.height = 675;
+    const g = c.getContext('2d');
+    const JP = '"Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif', NUM = '"Arial Black", Arial, sans-serif';
+    // 作業台
+    g.fillStyle = '#27303f'; g.fillRect(0, 0, 1200, 675);
+    g.fillStyle = 'rgba(255,255,255,.035)';
+    for (let x = -600; x < 1200; x += 46) { g.beginPath(); g.moveTo(x, 675); g.lineTo(x + 23, 675); g.lineTo(x + 623, 0); g.lineTo(x + 600, 0); g.fill(); }
+    // 票
+    g.save(); g.translate(40, 34); g.rotate(-0.012);
+    g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 26; g.shadowOffsetY = 10;
+    g.fillStyle = '#fbf8ee'; g.fillRect(0, 0, 720, 610); g.shadowColor = 'transparent';
+    g.fillStyle = '#1d3a8a'; g.fillRect(0, 0, 720, 74);
+    g.fillStyle = '#fff'; g.font = '900 36px ' + JP; g.fillText('出荷検品票', 28, 50);
+    g.font = '700 19px ' + JP; g.textAlign = 'right'; g.fillText('保護フィルム剥離工程', 694, 47); g.textAlign = 'left';
+    g.fillStyle = '#111827'; g.font = '900 34px ' + JP;
+    const lines = wrapText(g, line, 28, 128, 664, 44, 2);
+    const y0 = lines === 1 ? 158 : 194, rows = [
+      ['新品にした数', state.devicesPolished + ' 台'], ['ちぎれ', state.tears + ' 回'], ['きれいに剥がれた率', e.godRate + ' %'],
+      ['剥がし忘れ出荷', state.shipped + ' 台'], ['稼働時間', formatTime(state.completed ? TOTAL_SHIFT_SEC : state.elapsed)]];
+    const rh = (440 - (y0 - 158)) / 5 * 0.84;
+    g.strokeStyle = '#1d3a8a'; g.lineWidth = 2;
+    rows.forEach((r, i) => {
+      const y = y0 + i * rh;
+      g.strokeRect(28, y, 664, rh);
+      g.fillStyle = 'rgba(29,58,138,.08)'; g.fillRect(28, y, 270, rh);
+      g.fillStyle = '#1d3a8a'; g.font = '700 23px ' + JP; g.fillText(r[0], 44, y + rh / 2 + 8);
+      g.fillStyle = '#111827'; g.font = '900 34px ' + JP; g.fillText(r[1], 322, y + rh / 2 + 12);
+    });
+    g.fillStyle = '#374151'; g.font = '700 21px ' + JP; g.fillText('PEEL MAX ／ ひまかじり', 28, 584);
+    // 判定のはんこ
+    const ok = state.completed, col = ok ? '#c81e1e' : '#b91c1c';
+    g.save(); g.translate(566, y0 + rh * 2.5); g.rotate(-0.17); g.globalAlpha = 0.86; g.strokeStyle = g.fillStyle = col;
+    g.lineWidth = 7; g.beginPath(); g.arc(0, 0, 102, 0, 7); g.stroke(); g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 90, 0, 7); g.stroke();
+    g.textAlign = 'center'; g.font = '700 21px ' + JP; g.fillText('ランク', 0, -42);
+    fitText(g, e.rank.replace('-PEEL', ''), 0, 20, 58, 900, NUM, 160);
+    g.font = '900 29px ' + JP; g.fillText(ok ? '合格' : 'ライン停止', 0, 62);
+    g.restore(); g.restore();
+    // 右：端末とフィルム
+    g.save(); g.translate(975, 330); g.rotate(0.07);
+    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 34; g.shadowOffsetY = 16;
+    roundRect(g, -160, -282, 320, 564, 44); g.fillStyle = '#0b1220'; g.fill(); g.shadowColor = 'transparent';
+    g.strokeStyle = '#cbd5e1'; g.lineWidth = 5; g.stroke();
+    roundRect(g, -142, -264, 284, 528, 30); g.save(); g.clip();
+    const sg = g.createLinearGradient(-142, -264, 142, 264); sg.addColorStop(0, '#0ea5e9'); sg.addColorStop(1, '#312e81');
+    g.fillStyle = sg; g.fillRect(-142, -264, 284, 528);
+    g.textAlign = 'center'; g.fillStyle = '#fff';
+    g.font = '700 24px ' + JP; g.fillText('スコア', 0, -150); fitText(g, state.score.toLocaleString(), 0, -92, 60, 900, NUM, 256);
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.font = '700 22px ' + JP; g.fillText('最大' + state.maxCombo + '連続', 0, -48);
+    // フィルム：剥がれた線から下はまだ貼ってある
+    g.fillStyle = 'rgba(186,230,253,.42)'; g.beginPath(); g.moveTo(-142, 66); g.lineTo(142, -26); g.lineTo(142, 264); g.lineTo(-142, 264); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.5)';
+    for (const b of [[-84, 150, 13], [-20, 196, 9], [66, 118, 16], [92, 206, 8], [10, 92, 7]]) { g.beginPath(); g.arc(b[0], b[1], b[2], 0, 7); g.fill(); }
+    g.restore();
+    const fg = g.createLinearGradient(-40, 90, 40, -30); fg.addColorStop(0, 'rgba(224,242,254,.96)'); fg.addColorStop(0.5, 'rgba(125,211,252,.86)'); fg.addColorStop(1, 'rgba(240,249,255,.95)');
+    g.fillStyle = fg; g.strokeStyle = '#38bdf8'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(-146, 66); g.lineTo(146, -28); g.quadraticCurveTo(196, 96, 150, 196); g.quadraticCurveTo(10, 190, -104, 246); g.quadraticCurveTo(-164, 170, -146, 66); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+    return c;
+  }
+
+  function finishGame() {
+    state.mode = 'RESULT';
+    releaseDrag();
+    syncHUD(true);
+
+    const evalInfo = evaluateResult();
+    const prevBest = safeGetBest();
+    const isNewBest = state.score > prevBest;
+    if (isNewBest) safeSetBest(state.score);
+
+    const phLabel = state.overclockRush ? 'OVERCLOCK RUSH' : `PHASE ${state.phaseIdx + 1}/6`;
+    document.getElementById('resBadge').textContent = state.completed
+      ? '5:00 SHIFT COMPLETE! 出荷完了'
+      : `LINE STOPPED // ${phLabel} (${formatTime(state.elapsed)})`;
+
+    const rankEl = document.getElementById('resRank');
+    rankEl.textContent = evalInfo.rank;
+    rankEl.classList.toggle('god', evalInfo.isGodRank);
+
+    document.getElementById('resEpithet').textContent = evalInfo.epithet;
+    document.getElementById('resScore').textContent = `${state.score.toLocaleString()} pts`;
+    document.getElementById('resDevices').textContent = `${state.devicesPolished}台`;
+    document.getElementById('resArea').textContent = `${evalInfo.areaM2.toFixed(2)}㎡`;
+    document.getElementById('resMaxCombo').textContent = `${state.maxCombo}`;
+    document.getElementById('resGodRate').textContent = `${evalInfo.godRate}%`;
+    document.getElementById('resBubbles').textContent = `${state.bubblesPopped}個`;
+    document.getElementById('resTears').textContent = `${state.tears}回`;
+
+    document.getElementById('resBestNote').textContent = isNewBest
+      ? 'NEW HIGH SCORE!'
+      : `ハイスコア：${Math.max(prevBest, state.score).toLocaleString()} pts`;
+
+    const line = resultLine(evalInfo);
+    showShare(line, buildShareText(evalInfo, line), makeResultImage(evalInfo, line));
+
+    document.getElementById('resultOverlay').classList.remove('hidden');
+  }
+
+
+  // =========================================================
+  // 一時停止・もう一度・Xへの投稿
+  // =========================================================
+  let touchMode = !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+  const kRoot = document.documentElement;
+  kRoot.classList.toggle('touch', touchMode);
+  window.addEventListener('pointerdown', (e) => { touchMode = e.pointerType === 'touch'; kRoot.classList.toggle('touch', touchMode); }, true);
+  const kEl = (id) => document.getElementById(id);
+  let paused = false, resultAt = -1e9, resText = '', resBlob = null;
+  function pauseGame() {
+    if (paused || !(state.mode === 'PLAYING')) return;
+    paused = true;
+    releaseDrag();
+    kEl('k-pause').classList.add('on');
+  }
+  function resumeGame() {
+    if (!paused) return;
+    paused = false;
+    kEl('k-pause').classList.remove('on');
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    sfx.init();
+  }
+  function restartGame() {
+    paused = false;
+    kEl('k-pause').classList.remove('on');
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    startGame();
+  }
+  // 結果が出た直後の押し間違いを防ぐ（0.5秒は受けつけない）
+  function retryGame() { if (performance.now() - resultAt >= 500) restartGame(); }
+  kEl('k-pause-btn').addEventListener('click', pauseGame);
+  kEl('k-resume').addEventListener('click', resumeGame);
+  kEl('k-restart').addEventListener('click', restartGame);
+  window.addEventListener('blur', pauseGame);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (paused) resumeGame(); else pauseGame(); }
+    else if (e.code === 'KeyR' && (state.mode === 'RESULT')) retryGame();
+  });
+
+  const PASTE = /Mac/.test(navigator.platform || '') ? '⌘V' : 'Ctrl + V';
+  const IMG_NAME = 'peel_max.png';
+  function showShare(line, text, canvas) {
+    resultAt = performance.now();
+    resText = text;
+    kEl('k-line').textContent = line;
+    kEl('k-note').textContent = touchMode ? '' : '投稿すると画像もコピーされます。投稿画面で ' + PASTE + ' を押すと付きます。';
+    resBlob = null;
+    const img = kEl('k-img');
+    try { canvas.toBlob((b) => { resBlob = b; if (img.src) URL.revokeObjectURL(img.src); if (b) img.src = URL.createObjectURL(b); }, 'image/png'); } catch (e) {}
+  }
+  // 文字を幅に収める／2行までに折る
+  function fitText(g, t, x, y, size, weight, fam, max) { do { g.font = weight + ' ' + size + 'px ' + fam; size -= 1; } while (g.measureText(t).width > max && size > 12); g.fillText(t, x, y); }
+  function wrapText(g, t, x, y, max, lh, rows) {
+    const out = []; let cur = '';
+    for (const ch of t) { if (g.measureText(cur + ch).width > max && !'、。」'.includes(ch)) { out.push(cur); cur = ''; } cur += ch; }
+    if (cur) out.push(cur);
+    out.slice(0, rows).forEach((s, i) => g.fillText(s, x, y + i * lh));
+    return Math.min(rows, out.length);
+  }
+  async function copyImage() {
+    try {
+      if (!resBlob || !navigator.clipboard || !navigator.clipboard.write || !window.ClipboardItem) return false;
+      const p = navigator.clipboard.write([new ClipboardItem({ 'image/png': resBlob })]).then(() => true, () => false);
+      return await Promise.race([p, new Promise((r) => setTimeout(() => r(false), 1500))]);
+    } catch (e) { return false; }
+  }
+  let posting = false;
+  kEl('k-x').addEventListener('click', async () => {
+    if (posting) return;
+    posting = true;
+    try {
+      if (touchMode && resBlob && navigator.canShare && navigator.share) {
+        const files = [new File([resBlob], IMG_NAME, { type: 'image/png' })];
+        let can = false;
+        try { can = navigator.canShare({ files }); } catch (e) {}
+        if (can) {
+          try { await navigator.share({ files, text: resText }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+        }
+      }
+      if (!touchMode) {
+        const ok = await copyImage();
+        kEl('k-note').textContent = ok ? '画像をコピーしました。投稿画面で ' + PASTE + ' を押すと付きます。' : '画像を付けるときは「画像を保存」から選んでください。';
+      }
+      window.open('https://x.com/intent/post?text=' + encodeURIComponent(resText), '_blank', 'noopener,noreferrer');
+    } finally { posting = false; }
+  });
+  kEl('k-copy').addEventListener('click', async () => {
+    let ok = false;
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = resText; ta.readOnly = true; ta.style.cssText = 'position:fixed;opacity:0;user-select:text;-webkit-user-select:text';
+      document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove();
+    } catch (e) {}
+    if (!ok && navigator.clipboard && navigator.clipboard.writeText) ok = await navigator.clipboard.writeText(resText).then(() => true, () => false);
+    kEl('k-note').textContent = ok ? '結果の文をコピーしました。' : 'コピーできませんでした。';
+  });
+  kEl('k-save').addEventListener('click', () => {
+    if (!resBlob) { kEl('k-note').textContent = '画像を作れませんでした。'; return; }
+    const a = document.createElement('a'), u = URL.createObjectURL(resBlob);
+    a.href = u; a.download = IMG_NAME; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+    kEl('k-note').textContent = '画像を保存しました。';
+  });
+
+  // =========================================================================
+  // UI BUTTONS & MAIN LOOP
+  // =========================================================================
+  document.getElementById('btnStart').addEventListener('click', restartGame);
+  document.getElementById('btnRetry').addEventListener('click', retryGame);
+  // 引いている指はそのままで、もう1本の指でも押せるように、触れた時に効かせる
+  document.getElementById('btnOverdrive').addEventListener('pointerdown', (e) => { e.preventDefault(); if (!paused) activateOverdrive(false); });
+  document.getElementById('btnMute').textContent = sfx.muted ? '🔇' : '🔊';
+
+  document.getElementById('btnMute').addEventListener('click', () => {
+    sfx.init();
+    sfx.muted = !sfx.muted;
+    if (sfx.muted) sfx.stopPeel();
+    document.getElementById('btnMute').textContent = sfx.muted ? '🔇' : '🔊';
+    try { localStorage.setItem('peel_max_muted', sfx.muted ? '1' : '0'); } catch (e) {}
+  });
+
+  const savedBest = safeGetBest();
+  if (savedBest > 0) {
+    document.getElementById('startBest').textContent = `自己ベスト：${savedBest.toLocaleString()} pts`;
+  }
+
+  let lastTs = performance.now();
+  let firstFrameChecked = false;
+  function loop(ts) {
+    if (!firstFrameChecked) {
+      firstFrameChecked = true;
+      if (window.innerWidth && Math.abs(window.innerWidth - W) > 2) resize();
+    }
+    const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+    lastTs = ts;
+    if (!paused) update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+<!-- goatcounter --><script>(function (code, name, host) { if (location.hostname !== host) return; var w = window, d = document, s = d.createElement('script'); w.goatcounter = { path: function () { return location.pathname.replace(/index\.html$/, ''); } }; s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.setAttribute('data-goatcounter', 'https://' + code + '.goatcounter.com/count'); d.head.appendChild(s); if (!name) return; var sec = 0, tm = 0, ev = ['pointerdown', 'keydown', 'touchstart']; var go = function () { if (tm) return; ev.forEach(function (e) { w.removeEventListener(e, go, true); }); tm = setInterval(function () { if (d.visibilityState !== 'visible' || ++sec < 15) return; clearInterval(tm); try { if (w.goatcounter.count) w.goatcounter.count({ path: 'play/' + name, title: 'プレイ：' + d.title, event: true }); } catch (e) { } }, 1000); }; ev.forEach(function (e) { w.addEventListener(e, go, { capture: true, passive: true }); }); })("usami-ayano","short-peel-max","usami-ayano.github.io")</script><!-- /goatcounter -->
+</body>
+</html>

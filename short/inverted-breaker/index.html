@@ -1,0 +1,2989 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>INVERTED BREAKER // Cyber Descent Action</title>
+<meta name="description" content="ブロックくずしの「くずされる側」に立つ降下アクション。球をよけながら、くずれた穴を500mの底まで降りる。ブラウザですぐ遊べます（PC・スマホ）。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="INVERTED BREAKER">
+<meta property="og:description" content="ブロックくずしの「くずされる側」に立つ降下アクション。球をよけながら、くずれた穴を500mの底まで降りる。ブラウザですぐ遊べます（PC・スマホ）。">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://usami-ayano.github.io/github.io/short/inverted-breaker/">
+<link rel="canonical" href="https://usami-ayano.github.io/github.io/short/inverted-breaker/">
+<meta property="og:image" content="https://usami-ayano.github.io/github.io/short/inverted-breaker/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="INVERTED BREAKERの画面">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="favicon.png">
+<script>
+// 投稿文に付けるURL。公開先が決まっていなければ、いま開いているページのURLを使う
+function shareTail() {
+  const h = location.hostname, open = /^https?:$/.test(location.protocol) && h.includes('.') && !/^[\d.]+$/.test(h) && !h.startsWith('[') && !/\.(local|localhost|test|internal|lan)$/.test(h);
+  const url = "https://usami-ayano.github.io/github.io/short/inverted-breaker/" || (open ? location.origin + location.pathname.replace(/index\.html$/, '') : '');
+  return url ? '\n' + url : '';
+}
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&family=Noto+Sans+JP:wght@400;700;900&display=swap" media="print" onload="this.media='all'">
+<style>
+  :root {
+    --bg-dark: #050711;
+    --cyan: #00f3ff;
+    --magenta: #ff0055;
+    --lime: #39ff14;
+    --orange: #ff9900;
+    --purple: #b829ff;
+    --panel-bg: rgba(8, 12, 28, 0.88);
+    --border-glow: rgba(0, 243, 255, 0.45);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: var(--bg-dark);
+    color: #e6f7ff;
+    font-family: 'Share Tech Mono', 'Noto Sans JP', monospace;
+  }
+
+  #game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: radial-gradient(circle at 50% 20%, #0d1533 0%, #050711 70%);
+  }
+
+  /* Cyber CRT Scanlines & Vignette Overlay */
+  #game-container::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        rgba(0, 243, 255, 0.025) 0px,
+        rgba(0, 243, 255, 0.025) 1px,
+        transparent 1px,
+        transparent 3px
+      ),
+      radial-gradient(circle at 50% 50%, transparent 58%, rgba(2, 4, 12, 0.65) 100%);
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  /* HUD Overlay */
+  #hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    display: none;
+    z-index: 10;
+  }
+
+  /* side：盤面の左右の空きに置く ／ top：縦長の画面で、盤面の上に置く */
+  .hud-top {
+    position: absolute;
+    top: 14px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .hud-col {
+    width: calc(var(--gut) - 38px);
+    margin: 0 10px;
+    display: grid;
+    gap: 8px;
+  }
+
+  .hud-col.r { margin-top: 54px; }
+
+  #hud.top .hud-top {
+    top: 8px;
+    left: 8px;
+    right: 108px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  #hud.top .hud-col { display: contents; }
+
+  .hud-sub, .hud-value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  #hud.top .hud-card, #hud.low .hud-card { padding: 4px 8px; }
+  #hud.top .hud-value, #hud.low .hud-value { font-size: 15px; }
+  #hud.top .hud-value span, #hud.low .hud-value span { font-size: inherit !important; }
+  #hud.top #hud-formation, #hud.low #hud-formation { font-size: 11px !important; line-height: 18px; margin: 0 !important; }
+  #hud.top .hud-label, #hud.low .hud-label { font-size: 9px; letter-spacing: 0.06em; white-space: nowrap; overflow: hidden; }
+  #hud.top .hud-sub, #hud.low .hud-sub { font-size: 10px; margin-top: 1px; }
+  #hud.top .hp-bar, #hud.low .hp-bar { margin: 4px 0; }
+
+  .hud-card {
+    background: rgba(5, 10, 24, 0.78);
+    border: 1px solid rgba(0, 243, 255, 0.35);
+    border-left: 3px solid var(--cyan);
+    padding: 8px 14px;
+    border-radius: 6px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 0 15px rgba(0, 243, 255, 0.12);
+  }
+
+  .hud-label {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: rgba(0, 243, 255, 0.75);
+    text-transform: uppercase;
+  }
+
+  .hud-value {
+    font-family: 'Orbitron', monospace;
+    font-size: 20px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 0 10px rgba(0, 243, 255, 0.6);
+  }
+
+  .hud-sub {
+    font-size: 11px;
+    color: var(--orange);
+    margin-top: 2px;
+  }
+
+  .hp-bar {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .hp-pip {
+    width: 24px;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--magenta);
+    box-shadow: 0 0 10px var(--magenta);
+    transition: all 0.25s ease;
+  }
+
+  .hp-pip.lost {
+    background: rgba(255, 0, 85, 0.18);
+    box-shadow: none;
+    border: 1px solid rgba(255, 0, 85, 0.4);
+  }
+
+  /* Depth Progress Bar (Right side) */
+  #depth-meter {
+    position: absolute;
+    left: calc(var(--ax) + var(--aw) + 6px);
+    top: var(--ay);
+    height: var(--ah);
+    width: 10px;
+    background: rgba(0, 243, 255, 0.08);
+    border: 1px solid rgba(0, 243, 255, 0.35);
+    border-radius: 7px;
+    overflow: hidden;
+  }
+
+  #depth-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: var(--p, 0%);
+    background: linear-gradient(180deg, var(--cyan), var(--purple), var(--magenta));
+    box-shadow: 0 0 12px var(--cyan);
+    transition: height 0.1s linear;
+  }
+
+  #hud.top #depth-meter { left: 8px; right: 8px; width: auto; height: 8px; top: calc(var(--ay) - 12px); }
+  #hud.top #depth-fill { height: 100%; width: var(--p, 0%); background: linear-gradient(90deg, var(--cyan), var(--purple), var(--magenta)); }
+
+  /* Combo Display */
+  #combo-box {
+    position: absolute;
+    left: calc(var(--ax) + var(--aw) * 0.05);
+    top: calc(var(--ay) + var(--ah) * 0.12);
+    opacity: 0;
+    transform: translateX(-10px);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+
+  #combo-box.active {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .combo-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 32px;
+    font-weight: 900;
+    color: var(--lime);
+    text-shadow: 0 0 16px rgba(57, 255, 20, 0.8);
+    line-height: 1;
+  }
+
+  .combo-label {
+    font-size: 11px;
+    color: var(--lime);
+    letter-spacing: 0.18em;
+  }
+
+  /* Sector Banner */
+  #sector-banner {
+    position: absolute;
+    top: calc(var(--ay) + var(--ah) * 0.26);
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.9);
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 15;
+    width: calc(var(--aw) * 0.9);
+    max-width: 560px;
+  }
+
+  #sector-banner.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .banner-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(18px, calc(var(--aw) * 0.062), 44px);
+    font-weight: 900;
+    color: var(--cyan);
+    text-shadow: 0 0 24px rgba(0, 243, 255, 0.9);
+    letter-spacing: 0.14em;
+  }
+
+  .banner-sub {
+    margin-top: 6px;
+    font-size: clamp(11px, calc(var(--aw) * 0.024), 15px);
+    color: #fff;
+    background: rgba(255, 0, 85, 0.8);
+    display: inline-block;
+    padding: 4px 16px;
+    border-radius: 4px;
+    letter-spacing: 0.12em;
+    box-shadow: 0 0 18px rgba(255, 0, 85, 0.6);
+  }
+
+  /* Mute / Pause Button */
+  #pause-btn { right: 62px !important; display: none !important; font: 700 15px/1 'Orbitron', sans-serif; }
+  #game-container.playing #pause-btn { display: flex !important; }
+  #pause-btn i { width: 4px; height: 15px; margin: 0 2px; background: currentColor; }
+  #mute-btn, #pause-btn {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 40;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    border: 1px solid rgba(0, 243, 255, 0.5);
+    background: rgba(5, 10, 24, 0.85);
+    color: var(--cyan);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    box-shadow: 0 0 12px rgba(0, 243, 255, 0.2);
+  }
+
+  #mute-btn:hover, #pause-btn:hover {
+    background: rgba(0, 243, 255, 0.18);
+    box-shadow: 0 0 18px rgba(0, 243, 255, 0.5);
+  }
+
+  /* タッチ用の操作ボタン */
+  #pad { display: none; }
+  .touch.playing #pad { display: block; }
+  .pad-g { position: absolute; z-index: 20; display: flex; gap: 10px; bottom: calc(14px + env(safe-area-inset-bottom)); touch-action: none; }
+  .pad-g.l { left: calc(12px + env(safe-area-inset-left)); }
+  .pad-g.r { right: calc(12px + env(safe-area-inset-right)); }
+  .pad-b {
+    width: var(--pb, 76px); height: var(--pb, 76px); border-radius: 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    border: 1px solid rgba(0, 243, 255, 0.55); background: rgba(5, 14, 34, 0.72); color: var(--cyan);
+    font: 700 12px/1 'Noto Sans JP', sans-serif; pointer-events: none;
+  }
+  .pad-b svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .pad-b.on { background: rgba(0, 243, 255, 0.38); color: #fff; }
+  .pad-b.jump { border-color: var(--lime); color: var(--lime); }
+  .pad-b.dive { border-color: var(--orange); color: var(--orange); }
+  .t-only { display: none !important; }
+  .touch .t-only { display: inline-block !important; }
+  .touch .k-only { display: none !important; }
+
+  /* Modal Screens (Title & Result) */
+  .overlay-screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(3, 5, 14, 0.82);
+    backdrop-filter: blur(8px);
+    z-index: 30;
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  .overlay-screen > .panel { margin: auto; }
+
+  .overlay-screen.hidden {
+    display: none;
+  }
+
+  .panel {
+    width: 100%;
+    max-width: 580px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-glow);
+    border-radius: 14px;
+    padding: 28px 26px;
+    box-shadow: 0 0 40px rgba(0, 243, 255, 0.16), inset 0 0 24px rgba(0, 243, 255, 0.05);
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .panel::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta), var(--lime));
+  }
+
+  .game-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(28px, 6vw, 46px);
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    background: linear-gradient(90deg, #ffffff, var(--cyan), var(--magenta));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 14px rgba(0, 243, 255, 0.35));
+    margin-bottom: 6px;
+  }
+
+  .game-tagline {
+    font-size: 13px;
+    color: rgba(200, 235, 255, 0.82);
+    margin-bottom: 20px;
+    letter-spacing: 0.06em;
+  }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    text-align: left;
+    margin-bottom: 22px;
+  }
+
+  @media (max-width: 520px) {
+    .controls-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .ctrl-item {
+    background: rgba(0, 243, 255, 0.06);
+    border: 1px solid rgba(0, 243, 255, 0.22);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .ctrl-key {
+    display: inline-block;
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #050711;
+    background: var(--cyan);
+    padding: 2px 7px;
+    border-radius: 4px;
+    margin-bottom: 4px;
+  }
+
+  .ctrl-key.mag { background: var(--magenta); color: #fff; }
+  .ctrl-key.lime { background: var(--lime); color: #050711; }
+  .ctrl-key.org { background: var(--orange); color: #050711; }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    color: #050711;
+    background: linear-gradient(90deg, var(--cyan), #66fbff);
+    border: none;
+    border-radius: 8px;
+    padding: 14px 34px;
+    cursor: pointer;
+    box-shadow: 0 0 24px rgba(0, 243, 255, 0.55);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 0 34px rgba(0, 243, 255, 0.85);
+  }
+
+  .btn-primary:active {
+    transform: scale(0.98);
+  }
+
+  .btn-x {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    background: #0f1419;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 8px;
+    padding: 13px 22px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+
+  .btn-x:hover {
+    background: #1d2630;
+    border-color: var(--cyan);
+    box-shadow: 0 0 18px rgba(0, 243, 255, 0.35);
+  }
+
+  .result-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 22px;
+  }
+
+  .rank-badge {
+    font-family: 'Orbitron', monospace;
+    font-size: 64px;
+    font-weight: 900;
+    line-height: 1;
+    margin: 8px 0 16px;
+    text-shadow: 0 0 28px currentColor;
+  }
+
+  .rank-S { color: #ffe600; }
+  .rank-A { color: var(--cyan); }
+  .rank-B { color: var(--lime); }
+  .rank-C { color: var(--magenta); }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .stat-box {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(0, 243, 255, 0.22);
+    border-radius: 8px;
+    padding: 10px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: rgba(0, 243, 255, 0.75);
+    letter-spacing: 0.12em;
+  }
+
+  .stat-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+    margin-top: 2px;
+  }
+
+  .tip-text {
+    margin-top: 14px;
+    font-size: 11px;
+    color: rgba(200, 230, 255, 0.65);
+  }
+
+  #res-line { font: 700 15px/1.6 'Noto Sans JP', sans-serif; color: #e6f7ff; margin: 0 0 14px; }
+  #res-img { display: none; width: 100%; max-width: 330px; margin: 14px auto 0; border-radius: 8px; border: 1px solid rgba(0, 243, 255, 0.3); }
+  @media (min-height: 860px) { #res-img[src] { display: block; } }
+  .btn-x, .btn-primary { min-height: 48px; }
+  .result-actions .btn-primary { flex: 1 0 100%; }
+  .result-actions .btn-x { flex: 1 1 0; padding: 12px 10px; white-space: nowrap; font-size: 13px; }
+  .result-actions .btn-x.main { flex-grow: 1.4; }
+  #res-note { min-height: 16px; }
+
+  @media (max-width: 520px) {
+    .panel { padding: 20px 16px; }
+    .game-tagline { margin-bottom: 14px; }
+    .ctrl-item { padding: 8px 10px; }
+    .title-panel .game-title { padding: 0 44px; font-size: 26px; }
+    .controls-grid { gap: 7px; margin-bottom: 16px; }
+    .result-actions .btn-x.main { flex: 1 0 100%; }
+    .rank-badge { font-size: 52px; margin: 4px 0 10px; }
+    .stat-box { padding: 7px; }
+    .result-actions { gap: 8px; margin-top: 14px; }
+  }
+
+  /* 横向きのスマホ：開始ボタンまで1画面に入れる */
+  @media (max-height: 460px) {
+    .overlay-screen { padding: 8px 64px 8px 16px; }
+    .panel { max-width: 640px; padding: 12px 18px; }
+    .title-panel .game-title { font-size: 26px; margin: 0; }
+    .game-tagline { font-size: 11px; margin-bottom: 8px; }
+    .controls-grid { gap: 6px; margin-bottom: 10px; }
+    .ctrl-item { padding: 5px 10px; font-size: 11px; }
+    .tip-text { margin-top: 8px; font-size: 10px; }
+    .btn-primary { padding: 8px 30px; min-height: 42px; }
+    .btn-x { min-height: 42px; padding: 8px 12px; }
+    .res-panel { display: grid; grid-template-columns: 150px 1fr; column-gap: 18px; align-items: center; }
+    .res-panel > * { grid-column: 2; }
+    .res-panel > #result-status { grid-column: 1 / 3; }
+    .res-panel > #result-heading { grid-column: 1; grid-row: 2; font-size: 20px !important; }
+    .res-panel > #result-rank { grid-column: 1; grid-row: 3 / 5; }
+    .res-panel > #res-line { grid-row: 2; margin: 0; font-size: 12px; text-align: left; }
+    .res-panel > .stats-grid { grid-row: 3; margin: 0; gap: 6px; }
+    .res-panel .stat-box { padding: 3px; }
+    .res-panel .stat-val { font-size: 15px; }
+    .res-panel > .result-actions { grid-row: 4; margin-top: 8px; gap: 6px; }
+    .res-panel > #res-note { grid-row: 5; margin-top: 4px; }
+  }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Mute Toggle -->
+  <button id="mute-btn" title="サウンド切替 (M)" aria-label="音のオン・オフ">🔊</button>
+  <button id="pause-btn" title="一時停止 (P)" aria-label="一時停止"><i></i><i></i></button>
+
+  <!-- In-Game HUD -->
+  <div id="hud">
+    <div class="hud-top">
+     <div class="hud-col l">
+      <div class="hud-card">
+        <div class="hud-label">DEPTH / 500m</div>
+        <div class="hud-value"><span id="hud-depth">0</span><span style="font-size:13px;color:var(--cyan);">m</span></div>
+        <div class="hud-sub" id="hud-sector">SECTOR 1 // ENTRY</div>
+      </div>
+
+      <div class="hud-card">
+        <div class="hud-label">FORMATION</div>
+        <div class="hud-value" id="hud-formation" style="font-size:15px;color:var(--orange);margin-top:3px;">CLASSIC GRID</div>
+        <div class="hud-sub">BLOCKS: <span id="hud-blocks">0</span></div>
+      </div>
+     </div>
+     <div class="hud-col r">
+
+      <div class="hud-card">
+        <div class="hud-label">SCORE</div>
+        <div class="hud-value" id="hud-score">0</div>
+        <div class="hud-sub">TIME: <span id="hud-time">00:00</span></div>
+      </div>
+
+      <div class="hud-card">
+        <div class="hud-label">INTEGRITY (HP)</div>
+        <div class="hp-bar" id="hud-hp">
+          <div class="hp-pip"></div>
+          <div class="hp-pip"></div>
+          <div class="hp-pip"></div>
+        </div>
+        <div class="hud-sub" style="color:var(--lime);">GRAZE: <span id="hud-graze">0</span></div>
+      </div>
+     </div>
+    </div>
+
+    <div id="combo-box">
+      <div class="combo-num" id="combo-num">x1</div>
+      <div class="combo-label">GRAZE COMBO</div>
+    </div>
+
+    <div id="depth-meter">
+      <div id="depth-fill"></div>
+    </div>
+
+    <div id="sector-banner">
+      <div class="banner-title" id="banner-title">SECTOR 2</div>
+      <div class="banner-sub" id="banner-sub">BALLS INCREASED // SPEED UP</div>
+    </div>
+  </div>
+
+  <!-- Touch Controls -->
+  <div id="pad">
+    <div class="pad-g l" id="pad-move">
+      <div class="pad-b" id="pad-left"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8"/></svg></div>
+      <div class="pad-b" id="pad-right"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></div>
+    </div>
+    <div class="pad-g r" id="pad-act">
+      <div class="pad-b dive" id="pad-dive"><svg viewBox="0 0 24 24"><path d="M5 5l7 7 7-7M5 12l7 7 7-7"/></svg>急降下</div>
+      <div class="pad-b jump" id="pad-jump"><svg viewBox="0 0 24 24"><path d="M5 15l7-8 7 8"/></svg>ジャンプ</div>
+    </div>
+  </div>
+
+  <!-- Title Screen -->
+  <div id="title-screen" class="overlay-screen">
+    <div class="panel title-panel">
+      <div class="game-title">INVERTED BREAKER</div>
+      <div class="game-tagline">上下反転・自動ブロック崩し降下アクション // 最深部 500m CORE を目指せ</div>
+
+      <div class="controls-grid">
+        <div class="ctrl-item">
+          <span class="ctrl-key k-only">A / D or ← / →</span><span class="ctrl-key t-only">左下のボタン</span><br>
+          左右移動。縦横びっしりのブロックを球が壊したら、空いた穴へ降りよう。
+        </div>
+        <div class="ctrl-item">
+          <span class="ctrl-key lime k-only">W / ↑ / SPACE</span><span class="ctrl-key lime t-only">ジャンプ</span><br>
+          ジャンプ（空中でもう一度押すと<strong>2段ジャンプ</strong>）。
+        </div>
+        <div class="ctrl-item">
+          <span class="ctrl-key org k-only">S / ↓ (空中)</span><span class="ctrl-key org t-only">急降下（空中）</span><br>
+          <strong>急降下ダイブ</strong>。球が空けた穴へ一気に飛び込む高速落下！
+        </div>
+        <div class="ctrl-item">
+          <span class="ctrl-key mag k-only">左クリック長押し</span><span class="ctrl-key mag t-only">盤面を長押し</span><br>
+          <strong>ワイヤーアクション</strong>。<span class="k-only">照準の先</span><span class="t-only">押した方向</span>にフックを刺してスイング＆回避！
+        </div>
+      </div>
+
+      <button id="start-btn" class="btn-primary">START DIVE</button>
+      <div class="tip-text">ブロックが崩れると、下から新しい層がせり上がる。深くなるほど球が増え、並びも変わる。球をギリギリでよけると「GRAZE」。<span class="k-only">Pで一時停止。</span></div>
+    </div>
+  </div>
+
+  <!-- Result Screen -->
+  <div id="result-screen" class="overlay-screen hidden">
+    <div class="panel res-panel">
+      <div class="hud-label" id="result-status" style="font-size:13px;color:var(--magenta);">SYSTEM TERMINATED</div>
+      <div class="game-title" id="result-heading" style="font-size:32px;margin-top:4px;">GAME OVER</div>
+      <div class="rank-badge rank-A" id="result-rank">A</div>
+      <div id="res-line"></div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">DEPTH REACHED</div>
+          <div class="stat-val" id="res-depth">0m</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">FINAL SCORE</div>
+          <div class="stat-val" id="res-score">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">TIME</div>
+          <div class="stat-val" id="res-time">00:00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">GRAZE / MAX COMBO</div>
+          <div class="stat-val" id="res-graze">0 / x1</div>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <button id="x-share-btn" class="btn-x main" type="button">𝕏 に投稿</button>
+        <button id="copy-btn" class="btn-x" type="button">結果をコピー</button>
+        <button id="save-btn" class="btn-x" type="button">画像を保存</button>
+        <button id="retry-btn" class="btn-primary" type="button">RETRY<span class="k-only"> (R)</span></button>
+      </div>
+      <div class="tip-text" id="res-note"></div>
+      <img id="res-img" alt="結果の画像">
+    </div>
+  </div>
+
+  <!-- Pause Screen -->
+  <div id="pause-screen" class="overlay-screen hidden">
+    <div class="panel">
+      <div class="game-title" style="font-size:30px;">PAUSE</div>
+      <div class="game-tagline">一時停止中</div>
+      <button id="resume-btn" class="btn-primary" type="button">つづける<span class="k-only"> (P)</span></button>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * INVERTED BREAKER - Single File Cyber Descent Action Game
+ * --------------------------------------------------------
+ * Core Mechanics:
+ * - Inverted automatic breakout: AI paddle on top ceiling rail fires energy balls downward.
+ * - Player navigates downward through 500m (5 Sectors) using Move, Double Jump, Dive, and Grappling Hook.
+ * - Graze (Near Miss) system triggers hitstop slow-mo, combo multiplier, and bonus score.
+ * - Procedural Web Audio API synthesizer for all cyber sound effects.
+ */
+
+(() => {
+  'use strict';
+
+  // =========================================================
+  // 1. AUDIO ENGINE (Procedural Web Audio API)
+  // =========================================================
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      try { this.muted = localStorage.getItem('inverted_breaker_muted') === '1'; } catch (e) {}
+    }
+
+    init() {
+      // 音が使えない環境でも、ゲームは始められるようにする
+      try {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      } catch (e) {}
+    }
+
+    toggleMute() {
+      this.muted = !this.muted;
+      try { localStorage.setItem('inverted_breaker_muted', this.muted ? '1' : '0'); } catch (e) {}
+      return this.muted;
+    }
+
+    playTone(freq, endFreq, duration, type = 'sine', vol = 0.15) {
+      if (this.muted || !this.ctx) return;
+      try {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== freq) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+        }
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      } catch (e) {}
+    }
+
+    jump(isDouble = false) {
+      if (isDouble) {
+        this.playTone(420, 880, 0.14, 'triangle', 0.14);
+      } else {
+        this.playTone(260, 560, 0.12, 'square', 0.1);
+      }
+    }
+
+    wireShoot() {
+      this.playTone(900, 320, 0.1, 'sawtooth', 0.11);
+    }
+
+    wireRelease() {
+      this.playTone(350, 740, 0.12, 'sine', 0.12);
+    }
+
+    dive() {
+      this.playTone(480, 120, 0.18, 'sawtooth', 0.14);
+    }
+
+    blockBreak(isHard = false) {
+      if (isHard) {
+        this.playTone(180, 90, 0.14, 'square', 0.14);
+        this.playTone(520, 200, 0.09, 'sawtooth', 0.08);
+      } else {
+        this.playTone(320 + Math.random() * 140, 110, 0.1, 'square', 0.1);
+      }
+    }
+
+    paddleBounce() {
+      this.playTone(620, 840, 0.08, 'sine', 0.12);
+    }
+
+    floorBounce() {
+      this.playTone(280, 520, 0.1, 'triangle', 0.13);
+    }
+
+    graze(combo) {
+      const base = Math.min(1200, 520 + combo * 65);
+      this.playTone(base, base * 1.5, 0.16, 'sine', 0.18);
+      this.playTone(base * 1.25, base * 2, 0.12, 'triangle', 0.1);
+    }
+
+    damage() {
+      this.playTone(160, 45, 0.32, 'sawtooth', 0.24);
+      this.playTone(95, 35, 0.28, 'square', 0.18);
+    }
+
+    sectorClear() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => {
+        setTimeout(() => this.playTone(n, n * 1.02, 0.22, 'triangle', 0.14), i * 75);
+      });
+    }
+
+    riseWarning() {
+      this.playTone(220, 330, 0.18, 'sawtooth', 0.14);
+      setTimeout(() => this.playTone(260, 400, 0.22, 'sawtooth', 0.15), 160);
+    }
+
+    metalClink() {
+      this.playTone(1200, 900, 0.06, 'square', 0.08);
+    }
+
+    gameClear() {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
+      notes.forEach((n, i) => {
+        setTimeout(() => this.playTone(n, n * 1.03, 0.35, 'triangle', 0.16), i * 90);
+      });
+    }
+  }
+
+  const sfx = new SoundEngine();
+
+  // =========================================================
+  // 2. CANVAS & CONSTANTS
+  // =========================================================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Logical arena dimensions (classic breakout proportions)
+  const WORLD_W = 800;
+  const WORLD_H = 720;
+  const WALL_THICKNESS = 28;
+  const FLOOR_H = 12;
+  const FLOOR_Y = WORLD_H - FLOOR_H; // 底面反射フロアの上端 (708)
+  const COLS = 10;
+  const PLAY_W = WORLD_W - WALL_THICKNESS * 2;
+  const BLOCK_W = PLAY_W / COLS;
+  const BLOCK_H = 24;
+  const ROW_STEP = BLOCK_H; // 縦も隙間なく敷き詰める
+  const SAFE_TOP_Y = 260;   // ブロックがこれ以上上に迫らない安全ライン（上部に広い自由空間を確保）
+
+  const GOAL_DEPTH_M = 500;
+  const PX_PER_METER = 3.2; // せり上がり距離→深度(m)換算（4段せり上がりで約30m進行）
+
+  // Sector definitions (0-500m) - 爽快かつ見切れるスピードバランス
+  const SECTORS = [
+    { id: 1, name: 'ENTRY LAYER',      balls: 2, speed: 390, paddleW: 136, paddleSpeed: 540, pierce: false, desc: 'HIGH-SPEED AUTO-BREAKER ACTIVE' },
+    { id: 2, name: 'DATA STREAM',      balls: 3, speed: 445, paddleW: 152, paddleSpeed: 620, pierce: false, desc: 'BALLS x3 // TURBO SPEED' },
+    { id: 3, name: 'FIREWALL GRID',    balls: 4, speed: 500, paddleW: 170, paddleSpeed: 700, pierce: false, desc: 'BALLS x4 // WIDE AI PADDLE' },
+    { id: 4, name: 'RED OVERDRIVE',    balls: 5, speed: 555, paddleW: 188, paddleSpeed: 780, pierce: true,  desc: 'PIERCE BALL DEPLOYED // HYPER SPEED' },
+    { id: 5, name: 'CORE APPROACH',    balls: 6, speed: 610, paddleW: 206, paddleSpeed: 860, pierce: true,  desc: 'BALLS x6 // MAX AI OVERCLOCK' }
+  ];
+
+  // Special Formation definitions (activated from 100m+)
+  const FORMATIONS = [
+    { id: 'MATRIX_CHECKER',  name: 'MATRIX CHECKER',  sub: '市松模様グリッド展開' },
+    { id: 'CYBER_FORTRESS',  name: 'CYBER FORTRESS',  sub: '硬質＆破壊不能アーマー要塞' },
+    { id: 'V_FUNNEL',        name: 'V-FUNNEL',        sub: 'V字ピラミッド誘導配置' },
+    { id: 'TWIN_PILLARS',    name: 'TWIN PILLARS',    sub: '縦柱コリドー // ワイヤー推奨' },
+    { id: 'CORE_LABYRINTH',  name: 'CORE LABYRINTH',  sub: '最深部・複合迷宮ブロック' }
+  ];
+
+  // =========================================================
+  // 3. GAME STATE
+  // =========================================================
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
+  let scale = 1;
+  let offsetX = 0;
+  let offsetY = 0;
+  let dpr = 1;
+
+  let gameState = 'TITLE'; // TITLE, PLAYING, PAUSED, CLEAR, GAMEOVER
+  let lastTime = 0;
+  let elapsedTime = 0;
+  let hitstopTimer = 0;
+  let shakeTime = 0;
+  let shakeMag = 0;
+  let glitchTimer = 0;
+
+  let score = 0;
+  let depthPx = 0;      // せり上がった累計ピクセル
+  let maxDepthM = 0;
+  let currentSector = 1;
+  let currentFormationName = 'CLASSIC GRID';
+  let formationIndex = 0;
+  let waveCount = 0;
+  let initialWaveBlocks = 1;
+  let riseRemaining = 0;
+  let riseWarningTimer = 0;
+  let autoRiseTimer = 0;
+
+  let grazeCount = 0;
+  let combo = 0;
+  let maxCombo = 0;
+  let comboTimer = 0;
+
+  // 結果の画像に使う記録（深さごとの位置・当たった所・かすった所）
+  let pathLog = [];
+  let hitLog = [];
+  let grazeLog = [];
+  let trailClock = 0;
+  let resultAt = 0;
+  let resBlob = null;
+  let resText = '';
+
+  // Input state
+  const keys = {};
+  const mouse = { x: WORLD_W / 2, y: 200, down: false, aim: false, id: null, screenX: 0, screenY: 0 };
+
+  // Entities
+  let player = null;
+  let paddle = null;
+  let balls = [];
+  let blocks = [];
+  let particles = [];
+  let shockwaves = [];
+  let floorRipples = [];
+  let bgStreams = [];
+  let floatingTexts = [];
+  let wireCandidate = null;
+  let bannerTimeout = null;
+
+  // Initialize background cyber data streams
+  for (let i = 0; i < 24; i++) {
+    bgStreams.push({
+      x: WALL_THICKNESS + Math.random() * PLAY_W,
+      y: Math.random() * WORLD_H,
+      len: 40 + Math.random() * 140,
+      speed: 40 + Math.random() * 110,
+      alpha: 0.06 + Math.random() * 0.14,
+      width: Math.random() < 0.3 ? 2 : 1
+    });
+  }
+
+  // DOM Elements
+  const hudEl = document.getElementById('hud');
+  const titleScreen = document.getElementById('title-screen');
+  const resultScreen = document.getElementById('result-screen');
+  const hudDepth = document.getElementById('hud-depth');
+  const hudSector = document.getElementById('hud-sector');
+  const hudFormation = document.getElementById('hud-formation');
+  const hudBlocks = document.getElementById('hud-blocks');
+  const hudScore = document.getElementById('hud-score');
+  const hudTime = document.getElementById('hud-time');
+  const hudHp = document.getElementById('hud-hp');
+  const hudGraze = document.getElementById('hud-graze');
+  const depthFill = document.getElementById('depth-fill');
+  const comboBox = document.getElementById('combo-box');
+  const comboNum = document.getElementById('combo-num');
+  const sectorBanner = document.getElementById('sector-banner');
+  const bannerTitle = document.getElementById('banner-title');
+  const bannerSub = document.getElementById('banner-sub');
+  const muteBtn = document.getElementById('mute-btn');
+  const pauseScreen = document.getElementById('pause-screen');
+  muteBtn.textContent = sfx.muted ? '🔇' : '🔊';
+
+  // =========================================================
+  // 4. RESIZE & COORDINATE MAPPING
+  // =========================================================
+  const rootEl = document.getElementById('game-container');
+  let touchMode = matchMedia('(hover: none) and (pointer: coarse)').matches;
+
+  function handleResize() {
+    viewW = rootEl.clientWidth || window.innerWidth;
+    viewH = rootEl.clientHeight || window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    rootEl.classList.toggle('touch', touchMode);
+
+    // 盤面と表示が重ならないように置く。横長なら左右の空きに、縦長なら上に表示を出す
+    const wide = viewW > viewH;
+    const pb = Math.min(76, Math.floor(viewW * 0.2), wide ? 60 : 76);
+    let top = 0, bottom = 0;
+    if (wide) {
+      scale = Math.min((viewW - 300) / WORLD_W, viewH / WORLD_H);
+    } else {
+      top = 124;
+      bottom = touchMode ? pb + 26 : 8;
+      scale = Math.min(viewW / WORLD_W, (viewH - top - bottom) / WORLD_H);
+    }
+    scale = Math.max(0.2, scale);
+    offsetX = (viewW - WORLD_W * scale) / 2;
+    offsetY = top + (viewH - top - bottom - WORLD_H * scale) / 2;
+
+    hudEl.classList.toggle('side', wide);
+    hudEl.classList.toggle('top', !wide);
+    hudEl.classList.toggle('low', wide && (viewH < 460 || offsetX < 190));
+    const st = rootEl.style;
+    st.setProperty('--ax', offsetX + 'px');
+    st.setProperty('--ay', offsetY + 'px');
+    st.setProperty('--aw', WORLD_W * scale + 'px');
+    st.setProperty('--ah', WORLD_H * scale + 'px');
+    st.setProperty('--gut', offsetX + 'px');
+    st.setProperty('--pb', pb + 'px');
+  }
+
+  window.addEventListener('resize', handleResize);
+  handleResize();
+
+  function screenToWorld(sx, sy) {
+    return {
+      x: (sx - offsetX) / scale,
+      y: (sy - offsetY) / scale
+    };
+  }
+
+  // =========================================================
+  // 5. BLOCK WAVE & FORMATION GENERATOR
+  // =========================================================
+  function createBlock(c, y, type = 'normal', hp = 1, customColor = null) {
+    let color = customColor;
+    if (!color) {
+      if (type === 'unbreakable') {
+        color = '#64748b';
+      } else if (type === 'hard') {
+        color = hp >= 3 ? '#ff0055' : '#b829ff';
+      } else {
+        const palette = ['#00f3ff', '#00d4ff', '#39ff14'];
+        color = palette[c % palette.length];
+      }
+    }
+    return {
+      x: WALL_THICKNESS + c * BLOCK_W + 1,
+      y: y,
+      w: BLOCK_W - 2,
+      h: BLOCK_H - 2,
+      type,
+      hp,
+      maxHp: hp,
+      color,
+      hitFlash: 0
+    };
+  }
+  // 初期配置：クラシックなブロック崩しと同じく画面の一番下（底面）まで縦横びっしり敷き詰める（10列×11段）
+  // パドル(y=44)〜ブロック上端(y=444)の間に400pxの広い自由空間を確保
+  function generateInitialBlocks() {
+    blocks = [];
+    const rows = 11;
+    const startY = FLOOR_Y - rows * ROW_STEP; // 708 - 264 = 444（底面まで余白ゼロ）
+    for (let r = 0; r < rows; r++) {
+      const y = startY + r * ROW_STEP;
+      for (let c = 0; c < COLS; c++) {
+        // 下の段ほど少し硬質ブロックを混ぜる
+        const isHard = (r >= 4 && (c === 2 || c === 7) && r % 2 === 1) || (r >= 8 && c % 3 === 1);
+        blocks.push(createBlock(c, y, isHard ? 'hard' : 'normal', isHard ? 2 : 1));
+      }
+    }
+    initialWaveBlocks = blocks.length;
+    currentFormationName = 'CLASSIC GRID';
+  }
+
+  // 下からせり上がってくる新しいブロック層を生成（4段ずつ小刻みにせり上げ、圧迫を防ぐ）
+  function spawnRisingWave() {
+    waveCount++;
+    const rows = 4;
+    const baseY = FLOOR_Y; // 底面フロアの直下から隙間なくせり上がる
+    const isSpecial = maxDepthM >= 100 || waveCount >= 2;
+
+    let patternId = 'CLASSIC_GRID';
+    if (isSpecial) {
+      const f = FORMATIONS[formationIndex % FORMATIONS.length];
+      patternId = f.id;
+      currentFormationName = f.name;
+      formationIndex++;
+      showBanner(f.name, `WARNING: LAYER RISING // ${f.sub}`);
+    } else {
+      currentFormationName = 'CLASSIC GRID';
+      showBanner('WARNING: LAYER RISING', 'NEW BLOCK MATRIX APPROACHING');
+    }
+
+    const added = [];
+    const secIdx = currentSector - 1;
+
+    for (let r = 0; r < rows; r++) {
+      const y = baseY + r * ROW_STEP;
+      for (let c = 0; c < COLS; c++) {
+        if (patternId === 'CLASSIC_GRID') {
+          // 序盤：縦横隙間なくびっしり敷き詰め
+          const hardChance = 0.12 + secIdx * 0.05;
+          const isHard = Math.random() < hardChance;
+          added.push(createBlock(c, y, isHard ? 'hard' : 'normal', isHard ? 2 : 1));
+        } else if (patternId === 'MATRIX_CHECKER') {
+          // 市松模様（チェッカー）配置
+          if ((r + c) % 2 === 0) {
+            const isHard = r % 2 === 1 && secIdx >= 2;
+            added.push(createBlock(c, y, isHard ? 'hard' : 'normal', isHard ? 2 : 1, isHard ? '#b829ff' : '#00f3ff'));
+          }
+        } else if (patternId === 'CYBER_FORTRESS') {
+          // 硬質・破壊不能ブロックで囲まれた要塞＆中央トンネル
+          const isEdge = (c === 0 || c === COLS - 1);
+          const isRoof = (r === 0 && (c <= 1 || c >= 8));
+          const isCoreWall = (r === 1 || r === 2) && (c === 3 || c === 6);
+          if (isRoof) {
+            added.push(createBlock(c, y, 'unbreakable', 999));
+          } else if (isCoreWall) {
+            added.push(createBlock(c, y, 'hard', 3));
+          } else if (isEdge || r === rows - 1 || (r === 0 && c >= 3 && c <= 6)) {
+            added.push(createBlock(c, y, 'hard', 2));
+          } else if ((r === 1 || r === 2) && (c === 4 || c === 5)) {
+            added.push(createBlock(c, y, 'normal', 1, '#39ff14'));
+          }
+        } else if (patternId === 'V_FUNNEL') {
+          // V字・ピラミッド型の誘導配置
+          const distFromCenter = Math.abs(c - 4.5);
+          if (distFromCenter >= r * 1.1) {
+            const isBorder = Math.abs(distFromCenter - r * 1.1) < 0.9;
+            added.push(createBlock(c, y, isBorder ? 'hard' : 'normal', isBorder ? 2 : 1, isBorder ? '#ff9900' : '#00d4ff'));
+          }
+        } else if (patternId === 'TWIN_PILLARS') {
+          // 縦の柱が並ぶコリドー配置（ワイヤーアクションが活きる）
+          if (c === 1 || c === 4 || c === 5 || c === 8) {
+            const isUnbreak = (r === 0 || r === 2) && (c === 1 || c === 8);
+            if (isUnbreak) {
+              added.push(createBlock(c, y, 'unbreakable', 999));
+            } else {
+              added.push(createBlock(c, y, 'hard', 2, '#b829ff'));
+            }
+          } else if (r === 0 || r === rows - 1) {
+            added.push(createBlock(c, y, 'normal', 1, '#00f3ff'));
+          }
+        } else if (patternId === 'CORE_LABYRINTH') {
+          // 終盤の複合迷宮配置
+          if ((r === 0 && c !== 4 && c !== 5) || (r === 2 && c !== 1 && c !== 8)) {
+            const isUnbreak = (r === 0 && (c === 0 || c === 9)) || (r === 2 && (c === 4 || c === 5));
+            added.push(createBlock(c, y, isUnbreak ? 'unbreakable' : 'hard', isUnbreak ? 999 : 3));
+          } else if (r === 1 || r === 3) {
+            if ((c + r) % 3 !== 0) {
+              added.push(createBlock(c, y, 'normal', 1, '#ff0055'));
+            }
+          }
+        }
+      }
+    }
+
+    blocks.push(...added);
+    initialWaveBlocks = Math.max(12, countBreakableBlocks());
+    riseRemaining += rows * ROW_STEP;
+    riseWarningTimer = 1.4;
+    sfx.riseWarning();
+    triggerShake(6, 0.28);
+  }
+
+  function countBreakableBlocks() {
+    let cnt = 0;
+    for (let i = 0; i < blocks.length; i++) {
+      if (blocks[i].type !== 'unbreakable') cnt++;
+    }
+    return cnt;
+  }
+
+  // =========================================================
+  // 6. GAME INITIALIZATION & RESET
+  // =========================================================
+  function startGame() {
+    sfx.init();
+    gameState = 'PLAYING';
+    elapsedTime = 0;
+    hitstopTimer = 0;
+    shakeTime = 0;
+    glitchTimer = 0;
+    score = 0;
+    depthPx = 0;
+    maxDepthM = 0;
+    currentSector = 1;
+    formationIndex = 0;
+    waveCount = 0;
+    riseRemaining = 0;
+    riseWarningTimer = 0;
+    autoRiseTimer = 0;
+    grazeCount = 0;
+    combo = 0;
+    maxCombo = 0;
+    comboTimer = 0;
+
+    particles = [];
+    shockwaves = [];
+    floorRipples = [];
+    floatingTexts = [];
+    wireCandidate = null;
+    pathLog = [];
+    hitLog = [];
+    grazeLog = [];
+    shakeMag = 0;
+    comboBox.classList.remove('active');
+    releaseKeys();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+
+    // プレイヤーはブロック群の上の広い空間からスタート
+    player = {
+      x: WORLD_W / 2,
+      y: 360,
+      vx: 0,
+      vy: 0,
+      r: 13,
+      hp: 3,
+      maxHp: 3,
+      invuln: 0,
+      onGround: false,
+      jumpsLeft: 2,
+      diving: false,
+      trail: [],
+      wire: {
+        active: false,
+        ax: 0,
+        ay: 0,
+        len: 0
+      }
+    };
+
+    paddle = {
+      x: WORLD_W / 2,
+      y: 44,
+      w: SECTORS[0].paddleW,
+      h: 14,
+      speed: SECTORS[0].paddleSpeed,
+      aimOffset: 0.45,
+      vx: 0
+    };
+
+    balls = [];
+    generateInitialBlocks();
+    syncBallCount();
+
+    titleScreen.classList.add('hidden');
+    resultScreen.classList.add('hidden');
+    pauseScreen.classList.add('hidden');
+    rootEl.classList.add('playing');
+    hudEl.style.display = 'block';
+    updateHUD();
+    showBanner('SECTOR 1', SECTORS[0].desc);
+  }
+
+  function spawnBall(isPierce = false) {
+    const sec = SECTORS[currentSector - 1];
+    // 真下を避け、左右どちらかにしっかり角度をつけて発射する（35°〜62° または 118°〜145°）
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    const tilt = 0.45 + Math.random() * 0.45; // ラジアン（約26°〜52°の傾き）
+    const speed = sec.speed * (isPierce ? 1.12 : 1);
+    balls.push({
+      x: paddle.x + (Math.random() * 40 - 20),
+      y: paddle.y + 22,
+      vx: Math.sin(tilt) * dir * speed,
+      vy: Math.cos(tilt) * speed,
+      r: isPierce ? 10 : 9,
+      pierce: isPierce,
+      grazeCooldown: 0,
+      trail: []
+    });
+  }
+
+  function syncBallCount() {
+    const sec = SECTORS[currentSector - 1];
+    while (balls.length < sec.balls) {
+      const makePierce = sec.pierce && !balls.some(b => b.pierce);
+      spawnBall(makePierce);
+    }
+    if (sec.pierce && !balls.some(b => b.pierce) && balls.length > 0) {
+      balls[balls.length - 1].pierce = true;
+      balls[balls.length - 1].r = 10;
+    }
+  }
+
+  // =========================================================
+  // 7. VISUAL FX HELPERS
+  // =========================================================
+  function spawnParticles(x, y, color, count = 12, speed = 220) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (0.3 + Math.random() * 0.9) * speed;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: 0.35 + Math.random() * 0.35,
+        maxLife: 0.7,
+        size: 2 + Math.random() * 3.5,
+        color,
+        spark: Math.random() < 0.55
+      });
+    }
+  }
+
+  function spawnShockwave(x, y, color, maxRadius = 60, duration = 0.35, lineWidth = 3) {
+    shockwaves.push({
+      x, y, color,
+      r: 6,
+      maxR: maxRadius,
+      life: duration,
+      maxLife: duration,
+      lineWidth
+    });
+  }
+
+  function addFloatingText(x, y, text, color = '#39ff14', size = 16) {
+    floatingTexts.push({
+      x, y, text, color, size,
+      vy: -55,
+      life: 0.9,
+      maxLife: 0.9
+    });
+  }
+
+  function triggerShake(mag = 8, dur = 0.22) {
+    shakeMag = Math.max(shakeMag, mag);
+    shakeTime = Math.max(shakeTime, dur);
+  }
+
+  function showBanner(title, sub) {
+    bannerTitle.textContent = title;
+    bannerSub.textContent = sub;
+    sectorBanner.classList.add('show');
+    if (bannerTimeout) clearTimeout(bannerTimeout);
+    bannerTimeout = setTimeout(() => {
+      sectorBanner.classList.remove('show');
+    }, 2300);
+  }
+
+  // =========================================================
+  // 8. WIRE RAYCASTING
+  // =========================================================
+  const WIRE_RANGE = 340;
+
+  function findWireAnchor() {
+    const worldMouse = screenToWorld(mouse.screenX, mouse.screenY);
+    const dx = worldMouse.x - player.x;
+    const dy = worldMouse.y - player.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1) return null;
+
+    const dirX = dx / dist;
+    const dirY = dy / dist;
+
+    // Step raycast along direction
+    const step = 8;
+    for (let d = 24; d <= WIRE_RANGE; d += step) {
+      const px = player.x + dirX * d;
+      const py = player.y + dirY * d;
+
+      // Hit left/right walls or ceiling rail
+      if (px <= WALL_THICKNESS) {
+        return { x: WALL_THICKNESS, y: py };
+      }
+      if (px >= WORLD_W - WALL_THICKNESS) {
+        return { x: WORLD_W - WALL_THICKNESS, y: py };
+      }
+      if (py <= paddle.y + 10) {
+        return { x: px, y: paddle.y + 10 };
+      }
+
+      // Hit any nearby block
+      for (let i = 0; i < blocks.length; i++) {
+        const b = blocks[i];
+        if (Math.abs(b.y - py) > 60) continue;
+        if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) {
+          return { x: px, y: py };
+        }
+      }
+    }
+    return null;
+  }
+
+  // =========================================================
+  // 9. INPUT LISTENERS
+  // =========================================================
+  function doJump() {
+    if (player.wire.active) {
+      releaseWire(true);
+    } else if (player.jumpsLeft > 0) {
+      const isDouble = !player.onGround && player.jumpsLeft === 1;
+      player.vy = isDouble ? -490 : -540;
+      player.onGround = false;
+      player.diving = false;
+      player.jumpsLeft--;
+      sfx.jump(isDouble);
+      spawnParticles(player.x, player.y + player.r, isDouble ? '#39ff14' : '#00f3ff', 12, 170);
+      spawnShockwave(player.x, player.y + player.r, isDouble ? '#39ff14' : '#00f3ff', isDouble ? 54 : 36, 0.28, 2.5);
+    }
+  }
+
+  function doDive() {
+    if (!player.onGround && !player.diving) {
+      player.diving = true;
+      player.wire.active = false;
+      player.vy = Math.max(player.vy, 760);
+      sfx.dive();
+      spawnParticles(player.x, player.y, '#ff9900', 10, 180);
+      spawnShockwave(player.x, player.y, '#ff9900', 48, 0.25, 3);
+    }
+  }
+
+  // 押しっぱなしの記録を消す（窓を離れた時・始めた時に、勝手に動き続けないように）
+  function releaseKeys() {
+    for (const k in keys) keys[k] = false;
+    mouse.down = false;
+    mouse.id = null;
+    document.querySelectorAll('.pad-b.on').forEach((b) => b.classList.remove('on'));
+  }
+
+  function pauseGame() {
+    if (gameState !== 'PLAYING') return;
+    gameState = 'PAUSED';
+    releaseKeys();
+    player.wire.active = false;
+    rootEl.classList.remove('playing');
+    pauseScreen.classList.remove('hidden');
+  }
+
+  function resumeGame() {
+    if (gameState !== 'PAUSED') return;
+    sfx.init();
+    gameState = 'PLAYING';
+    rootEl.classList.add('playing');
+    pauseScreen.classList.add('hidden');
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+
+  // 結果が出た直後の押し間違いを防ぐ（0.5秒は受けつけない）
+  function retryGame() {
+    if (performance.now() - resultAt < 500) return;
+    startGame();
+  }
+
+  window.addEventListener('blur', pauseGame);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+  document.getElementById('pause-btn').addEventListener('click', pauseGame);
+  document.getElementById('resume-btn').addEventListener('click', resumeGame);
+
+  // タッチ用のボタン。左右は、指をずらすだけで切りかわる
+  const padMove = document.getElementById('pad-move');
+  const padL = document.getElementById('pad-left');
+  const padR = document.getElementById('pad-right');
+  let padId = null;
+  function setPad(dir) {
+    keys['ArrowLeft'] = dir < 0;
+    keys['ArrowRight'] = dir > 0;
+    padL.classList.toggle('on', dir < 0);
+    padR.classList.toggle('on', dir > 0);
+  }
+  function movePad(e) {
+    const r = padMove.getBoundingClientRect();
+    setPad(e.clientX < r.left + r.width / 2 ? -1 : 1);
+  }
+  padMove.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (gameState !== 'PLAYING') return;
+    padId = e.pointerId;
+    try { padMove.setPointerCapture(e.pointerId); } catch (err) {}
+    movePad(e);
+  });
+  padMove.addEventListener('pointermove', (e) => { if (e.pointerId === padId && gameState === 'PLAYING') movePad(e); });
+  const endPad = (e) => { if (e.pointerId === padId) { padId = null; setPad(0); } };
+  padMove.addEventListener('pointerup', endPad);
+  padMove.addEventListener('pointercancel', endPad);
+  document.getElementById('pad-act').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (gameState !== 'PLAYING') return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const dive = e.clientX < r.left + r.width / 2;
+    const b = document.getElementById(dive ? 'pad-dive' : 'pad-jump');
+    b.classList.add('on');
+    setTimeout(() => b.classList.remove('on'), 130);
+    if (dive) doDive(); else doJump();
+  });
+  rootEl.addEventListener('contextmenu', (e) => { if (gameState === 'PLAYING') e.preventDefault(); });
+  // 指で触ったら、タッチ用のボタンを出す（タッチもマウスも使えるパソコンのため）
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' && !touchMode) { touchMode = true; handleResize(); }
+  }, true);
+
+  window.addEventListener('keydown', (e) => {
+    const code = e.code;
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+      e.preventDefault();
+    }
+
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    if (code === 'KeyM') {
+      if (e.repeat) return;
+      const m = sfx.toggleMute();
+      muteBtn.textContent = m ? '🔇' : '🔊';
+      return;
+    }
+
+    if ((code === 'KeyP' || code === 'Escape') && !e.repeat) {
+      if (gameState === 'PLAYING') pauseGame(); else if (gameState === 'PAUSED') resumeGame();
+      return;
+    }
+
+    if (code === 'KeyR' && !e.repeat && (gameState === 'GAMEOVER' || gameState === 'CLEAR')) {
+      retryGame();
+      return;
+    }
+
+    if (gameState !== 'PLAYING') return;
+
+    // Jump trigger on fresh keydown
+    if (!keys[code] && (code === 'Space' || code === 'KeyW' || code === 'ArrowUp')) doJump();
+
+    // Dive trigger
+    if (!keys[code] && (code === 'KeyS' || code === 'ArrowDown')) doDive();
+
+    keys[code] = true;
+  });
+
+  window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+  });
+
+  function setAim(e) {
+    const rect = canvas.getBoundingClientRect();
+    mouse.screenX = e.clientX - rect.left;
+    mouse.screenY = e.clientY - rect.top;
+  }
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse') mouse.aim = true;
+    else if (e.pointerId !== mouse.id) return;
+    setAim(e);
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || gameState !== 'PLAYING' || mouse.down) return;
+    e.preventDefault();
+    sfx.init();
+    mouse.down = true;
+    mouse.id = e.pointerId;
+    setAim(e);
+    const anchor = findWireAnchor();
+    if (anchor) {
+      player.wire.active = true;
+      player.wire.ax = anchor.x;
+      player.wire.ay = anchor.y;
+      player.wire.len = Math.hypot(anchor.x - player.x, anchor.y - player.y);
+      player.diving = false;
+      player.jumpsLeft = Math.max(player.jumpsLeft, 1);
+      sfx.wireShoot();
+      spawnParticles(anchor.x, anchor.y, '#ff0055', 12, 160);
+      spawnShockwave(anchor.x, anchor.y, '#ff0055', 42, 0.26, 2.5);
+    }
+  });
+
+  function endAim(e) {
+    if (!mouse.down || e.pointerId !== mouse.id) return;
+    mouse.down = false;
+    mouse.id = null;
+    if (gameState === 'PLAYING' && player && player.wire.active) {
+      releaseWire(e.type === 'pointerup');
+    }
+  }
+  window.addEventListener('pointerup', endAim);
+  window.addEventListener('pointercancel', endAim);
+
+  function releaseWire(boost = false) {
+    player.wire.active = false;
+    if (boost) {
+      player.vy = Math.min(player.vy - 180, -340);
+      sfx.wireRelease();
+    }
+  }
+
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('retry-btn').addEventListener('click', retryGame);
+  muteBtn.addEventListener('click', () => {
+    sfx.init();
+    const m = sfx.toggleMute();
+    muteBtn.textContent = m ? '🔇' : '🔊';
+  });
+
+  // =========================================================
+  // 10. CORE UPDATE LOOP
+  // =========================================================
+  function update(dt) {
+    // 画面のゆれと赤いちらつきは、負けた後も時間で止める
+    if (gameState !== 'PAUSED') {
+      if (shakeTime > 0) { shakeTime -= dt; if (shakeTime <= 0) shakeMag = 0; }
+      if (glitchTimer > 0) glitchTimer -= dt;
+    }
+    if (gameState !== 'PLAYING') return;
+    trailClock += dt;
+    const addTrail = trailClock >= 1 / 61;
+    if (addTrail) trailClock = Math.min(1 / 61, trailClock - 1 / 61);
+
+    // Hitstop slow-motion for Graze!
+    if (hitstopTimer > 0) {
+      hitstopTimer -= dt;
+      dt *= 0.22;
+    }
+
+    elapsedTime += dt;
+
+    if (player.invuln > 0) player.invuln -= dt;
+
+    // Combo decay
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) {
+        combo = 0;
+        comboBox.classList.remove('active');
+      }
+    }
+
+    // --- 10.1 Player Movement ---
+    const moveDir = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+    const accel = player.onGround ? 2700 : 1700;
+    const maxSpeed = 385;
+
+    if (player.wire.active) {
+      // Swinging & reeling in
+      player.vx += moveDir * 720 * dt;
+      player.vy += 980 * dt; // gravity
+
+      const dx = player.x - player.wire.ax;
+      const dy = player.y - player.wire.ay;
+      const dist = Math.hypot(dx, dy) || 1;
+
+      // Reel in smoothly
+      player.wire.len = Math.max(45, player.wire.len - 260 * dt);
+
+      if (dist > player.wire.len) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        player.x = player.wire.ax + nx * player.wire.len;
+        player.y = player.wire.ay + ny * player.wire.len;
+
+        // Remove outward radial velocity
+        const radialVel = player.vx * nx + player.vy * ny;
+        if (radialVel > 0) {
+          player.vx -= radialVel * nx;
+          player.vy -= radialVel * ny;
+        }
+        // Slight pull boost
+        player.vx -= nx * 180 * dt;
+        player.vy -= ny * 180 * dt;
+      }
+    } else {
+      if (moveDir !== 0) {
+        player.vx += moveDir * accel * dt;
+        if (Math.abs(player.vx) > maxSpeed) {
+          player.vx = Math.sign(player.vx) * maxSpeed;
+        }
+      } else {
+        player.vx *= player.onGround ? Math.pow(0.0005, dt) : Math.pow(0.08, dt);
+      }
+
+      // Gravity
+      const grav = player.diving ? 2400 : 1280;
+      player.vy = Math.min(player.diving ? 980 : 720, player.vy + grav * dt);
+    }
+
+    // Apply velocity & wall collisions
+    player.x += player.vx * dt;
+    if (player.x - player.r < WALL_THICKNESS) {
+      player.x = WALL_THICKNESS + player.r;
+      player.vx = Math.max(0, player.vx);
+    } else if (player.x + player.r > WORLD_W - WALL_THICKNESS) {
+      player.x = WORLD_W - WALL_THICKNESS - player.r;
+      player.vx = Math.min(0, player.vx);
+    }
+
+    const prevY = player.y;
+    player.y += player.vy * dt;
+    player.onGround = false;
+
+    // Prevent player from going above ceiling rail
+    const ceilingY = paddle.y + 14;
+    if (player.y - player.r < ceilingY) {
+      player.y = ceilingY + player.r;
+      if (player.vy < 0) player.vy = 0;
+    }
+
+    // Floor boundary (bottom reflective floor of arena)
+    if (player.y + player.r > FLOOR_Y) {
+      player.y = FLOOR_Y - player.r;
+      player.vy = 0;
+      player.onGround = true;
+      player.diving = false;
+      player.jumpsLeft = 2;
+    }
+
+    // Player vs Blocks collision
+    for (let i = blocks.length - 1; i >= 0; i--) {
+      const b = blocks[i];
+      if (Math.abs(b.y - player.y) > 80) continue;
+
+      if (
+        player.x + player.r > b.x &&
+        player.x - player.r < b.x + b.w &&
+        player.y + player.r > b.y &&
+        player.y - player.r < b.y + b.h
+      ) {
+        // Landing on top of block
+        if (player.vy >= 0 && prevY + player.r <= b.y + 18) {
+          player.y = b.y - player.r;
+          player.vy = 0;
+          player.onGround = true;
+          player.diving = false;
+          player.jumpsLeft = 2;
+        } else if (player.vy < 0 && prevY - player.r >= b.y + b.h - 18) {
+          // Hit head on underside
+          player.y = b.y + b.h + player.r;
+          player.vy = 0;
+        } else {
+          // Side push
+          if (player.x < b.x + b.w / 2) {
+            player.x = b.x - player.r;
+          } else {
+            player.x = b.x + b.w + player.r;
+          }
+          player.vx = 0;
+        }
+      }
+    }
+
+    // --- 10.2 Block Rising System (下から上へのせり上がり) ---
+    if (riseWarningTimer > 0) riseWarningTimer -= dt;
+
+    const breakableLeft = countBreakableBlocks();
+    let highestBlockY = FLOOR_Y;
+    for (let i = 0; i < blocks.length; i++) {
+      if (blocks[i].y < highestBlockY) highestBlockY = blocks[i].y;
+    }
+
+    if (riseRemaining <= 0) {
+      autoRiseTimer += dt;
+      // 上部に十分な余裕があるか、ブロックが削れた・下層へ降りた・9秒経過でせり上がり発動
+      const hasHeadroom = highestBlockY > SAFE_TOP_Y + 60;
+      if (
+        (hasHeadroom && breakableLeft <= Math.max(12, Math.floor(initialWaveBlocks * 0.65))) ||
+        player.y > FLOOR_Y - 120 ||
+        autoRiseTimer >= 9.0
+      ) {
+        autoRiseTimer = 0;
+        spawnRisingWave();
+      }
+    }
+
+    if (riseRemaining > 0) {
+      const riseSpeed = 210;
+      const stepY = Math.min(riseRemaining, riseSpeed * dt);
+      riseRemaining -= stepY;
+      depthPx += stepY;
+
+      // 全ブロックを上にせり上げる
+      for (let i = blocks.length - 1; i >= 0; i--) {
+        blocks[i].y -= stepY;
+        // 安全ライン(SAFE_TOP_Y)より上まで迫ったブロックは自動分解して広いアクション空間を保証
+        if (blocks[i].y < SAFE_TOP_Y) {
+          spawnParticles(blocks[i].x + blocks[i].w / 2, blocks[i].y + blocks[i].h / 2, blocks[i].color, 5, 100);
+          blocks.splice(i, 1);
+        }
+      }
+
+      // プレイヤーとワイヤーアンカーも押し上げて埋まりを防止
+      player.y = Math.max(ceilingY + player.r, player.y - stepY);
+      if (player.wire.active) {
+        player.wire.ay = Math.max(paddle.y + 10, player.wire.ay - stepY);
+      }
+    }
+
+    // Player trail
+    if (addTrail) player.trail.push({ x: player.x, y: player.y, diving: player.diving });
+    if (player.trail.length > 12) player.trail.shift();
+
+    // Update Wire Aim Candidate
+    wireCandidate = player.wire.active || !(mouse.aim && !touchMode) ? null : findWireAnchor();
+
+    // --- 10.3 Depth Progression & Sectors ---
+    const currentDepthM = Math.max(0, Math.floor((depthPx + Math.max(0, player.y - 360)) / PX_PER_METER));
+    if (currentDepthM > maxDepthM) {
+      score += (currentDepthM - maxDepthM) * 15;
+      maxDepthM = currentDepthM;
+      pathLog.push([Math.min(GOAL_DEPTH_M, maxDepthM), player.x]);
+    }
+
+    // Sector Checkpoints (100m, 200m, 300m, 400m)
+    const newSector = Math.min(5, Math.floor(maxDepthM / 100) + 1);
+    if (newSector > currentSector) {
+      currentSector = newSector;
+      const sec = SECTORS[currentSector - 1];
+      paddle.w = sec.paddleW;
+      paddle.speed = sec.paddleSpeed;
+      if (player.hp < player.maxHp) {
+        player.hp++;
+        addFloatingText(player.x, player.y - 24, 'HP +1 RESTORED', '#39ff14', 16);
+      }
+      score += 1000;
+      sfx.sectorClear();
+      showBanner(`SECTOR ${currentSector}`, sec.desc);
+      syncBallCount();
+    }
+
+    // Goal Check (500m CORE)
+    if (maxDepthM >= GOAL_DEPTH_M) {
+      finishGame(true);
+      return;
+    }
+
+    // --- 10.4 AI Paddle (Inverted Ceiling Rail) ---
+    paddle.y = 44;
+    let targetBall = null;
+    let bestScore = Infinity;
+    for (const b of balls) {
+      const s = (b.y - paddle.y) + (b.vy > 0 ? 400 : 0);
+      if (s < bestScore) {
+        bestScore = s;
+        targetBall = b;
+      }
+    }
+    // 真中心ではなくパドルの左右オフセットで捉えることで、ダイナミックな角度へ打ち分ける
+    const rawTargetX = targetBall ? targetBall.x - paddle.aimOffset * (paddle.w * 0.42) : WORLD_W / 2;
+    const prevPaddleX = paddle.x;
+    const diffX = rawTargetX - paddle.x;
+    const maxStep = paddle.speed * dt;
+    if (Math.abs(diffX) <= maxStep) {
+      paddle.x = rawTargetX;
+    } else {
+      paddle.x += Math.sign(diffX) * maxStep;
+    }
+    paddle.x = Math.max(
+      WALL_THICKNESS + paddle.w / 2,
+      Math.min(WORLD_W - WALL_THICKNESS - paddle.w / 2, paddle.x)
+    );
+    paddle.vx = dt > 0 ? (paddle.x - prevPaddleX) / dt : 0;
+
+    // --- 10.5 Energy Balls (Automatic Breakout) ---
+    const secSpeed = SECTORS[currentSector - 1].speed;
+
+    for (let bi = 0; bi < balls.length; bi++) {
+      const b = balls[bi];
+      if (b.grazeCooldown > 0) b.grazeCooldown -= dt;
+
+      // Normalize speed gradually to match current sector
+      const curSp = Math.hypot(b.vx, b.vy) || 1;
+      const desiredSp = secSpeed * (b.pierce ? 1.12 : 1);
+      const blendSp = curSp + (desiredSp - curSp) * dt * 2;
+      b.vx = (b.vx / curSp) * blendSp;
+      b.vy = (b.vy / curSp) * blendSp;
+
+      // 水平・垂直のどちらにも滞留しすぎないよう最低速度を維持してダイナミックに動かす
+      const minVy = desiredSp * 0.36;
+      const minVx = desiredSp * 0.34;
+      if (Math.abs(b.vy) < minVy) {
+        const signY = b.vy >= 0 ? 1 : -1;
+        b.vy = signY * minVy;
+        const remVx = Math.sqrt(Math.max(0, desiredSp * desiredSp - b.vy * b.vy));
+        b.vx = (b.vx === 0 ? (Math.random() < 0.5 ? 1 : -1) : Math.sign(b.vx)) * remVx;
+      } else if (Math.abs(b.vx) < minVx) {
+        const signX = b.vx === 0 ? (Math.random() < 0.5 ? 1 : -1) : Math.sign(b.vx);
+        b.vx = signX * minVx;
+        const remVy = Math.sqrt(Math.max(0, desiredSp * desiredSp - b.vx * b.vx));
+        b.vy = (b.vy >= 0 ? 1 : -1) * remVy;
+      }
+
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+
+      // Left / Right wall bounce
+      if (b.x - b.r < WALL_THICKNESS) {
+        b.x = WALL_THICKNESS + b.r;
+        b.vx = Math.abs(b.vx);
+      } else if (b.x + b.r > WORLD_W - WALL_THICKNESS) {
+        b.x = WORLD_W - WALL_THICKNESS - b.r;
+        b.vx = -Math.abs(b.vx);
+      }
+
+      // Ceiling AI Paddle Bounce
+      if (b.vy < 0 && b.y - b.r <= paddle.y + paddle.h / 2) {
+        if (Math.abs(b.x - paddle.x) <= paddle.w / 2 + b.r + 16) {
+          b.y = paddle.y + paddle.h / 2 + b.r;
+          let hitOffset = Math.max(-0.92, Math.min(0.92, (b.x - paddle.x) / (paddle.w / 2)));
+          // 中央付近に当たった場合でも真下にならないよう最低角度とスピンを付与
+          if (Math.abs(hitOffset) < 0.35) {
+            const kickDir = Math.abs(paddle.vx) > 20 ? Math.sign(paddle.vx) : (Math.random() < 0.5 ? -1 : 1);
+            hitOffset = kickDir * (0.4 + Math.random() * 0.4);
+          }
+          const angle = hitOffset * (Math.PI * 0.38); // 最大約68°まで鋭角に打ち返す
+          const sp = Math.hypot(b.vx, b.vy);
+          b.vx = Math.sin(angle) * sp;
+          b.vy = Math.abs(Math.cos(angle) * sp);
+          // 次の打ち分け方向をランダムに更新（左右交互になりやすいように）
+          const nextDir = paddle.aimOffset >= 0 ? -1 : 1;
+          paddle.aimOffset = nextDir * (0.45 + Math.random() * 0.45);
+          sfx.paddleBounce();
+          spawnParticles(b.x, paddle.y + paddle.h / 2, '#00f3ff', 7, 140);
+        } else if (b.y < 0) {
+          // Missed paddle -> re-launch downward at a dynamic angle from AI paddle
+          b.x = paddle.x;
+          b.y = paddle.y + 20;
+          const dir = Math.random() < 0.5 ? -1 : 1;
+          const tilt = 0.45 + Math.random() * 0.45;
+          b.vx = Math.sin(tilt) * dir * desiredSp;
+          b.vy = Math.cos(tilt) * desiredSp;
+        }
+      }
+
+      // Bottom reflective floor bounce (一番下で球を反射)
+      if (b.vy > 0 && b.y + b.r >= FLOOR_Y) {
+        b.y = FLOOR_Y - b.r;
+        b.vy = -Math.abs(b.vy);
+        // 単調な軌道にならないようわずかに角度を揺らす
+        const jitter = (Math.random() - 0.5) * 0.16;
+        const sp = Math.hypot(b.vx, b.vy);
+        const curA = Math.atan2(b.vy, b.vx) + jitter;
+        b.vx = Math.cos(curA) * sp;
+        b.vy = -Math.abs(Math.sin(curA) * sp);
+        sfx.floorBounce();
+        spawnParticles(b.x, FLOOR_Y, '#00f3ff', 12, 200);
+        floorRipples.push({ x: b.x, w: 12, maxW: 160, life: 0.35, maxLife: 0.35, color: b.pierce ? '#ff0055' : '#00f3ff' });
+      }
+
+      // Ball vs Blocks
+      for (let i = blocks.length - 1; i >= 0; i--) {
+        const blk = blocks[i];
+        if (Math.abs(blk.y - b.y) > 50) continue;
+
+        const closestX = Math.max(blk.x, Math.min(b.x, blk.x + blk.w));
+        const closestY = Math.max(blk.y, Math.min(b.y, blk.y + blk.h));
+        const dx = b.x - closestX;
+        const dy = b.y - closestY;
+
+        if (dx * dx + dy * dy <= b.r * b.r) {
+          // Bounce unless pierce ball (pierce ball still bounces on unbreakable)
+          if (!b.pierce || blk.type === 'unbreakable') {
+            if (Math.abs(dx) > Math.abs(dy)) {
+              b.vx = -b.vx;
+            } else {
+              b.vy = -b.vy;
+            }
+            // ブロック反射時にも微小な角度揺らぎを加えてループを防止
+            const jitter = (Math.random() - 0.5) * 0.12;
+            const sp = Math.hypot(b.vx, b.vy);
+            const curA = Math.atan2(b.vy, b.vx) + jitter;
+            b.vx = Math.cos(curA) * sp;
+            b.vy = Math.sin(curA) * sp;
+          }
+
+          if (blk.type === 'unbreakable') {
+            blk.hitFlash = 0.18;
+            sfx.metalClink();
+            spawnParticles(closestX, closestY, '#cbd5e1', 8, 160);
+            spawnShockwave(closestX, closestY, '#cbd5e1', 26, 0.18, 2);
+            break;
+          }
+
+          blk.hp--;
+          blk.hitFlash = 0.2;
+          if (blk.hp <= 0) {
+            blocks.splice(i, 1);
+            score += 30;
+            sfx.blockBreak(blk.type === 'hard');
+            spawnParticles(blk.x + blk.w / 2, blk.y + blk.h / 2, blk.color, 14, 240);
+            spawnShockwave(blk.x + blk.w / 2, blk.y + blk.h / 2, blk.color, 44, 0.25, 2.5);
+          } else {
+            sfx.paddleBounce();
+            spawnParticles(closestX, closestY, '#ffffff', 7, 150);
+          }
+          if (!b.pierce) break;
+        }
+      }
+
+      // Ball vs Player (Hit & Graze)
+      const pdx = b.x - player.x;
+      const pdy = b.y - player.y;
+      const pDist = Math.hypot(pdx, pdy);
+      const hitDist = b.r + player.r - 5;
+      const grazeDist = b.r + player.r + 32;
+
+      if (pDist < hitDist) {
+        if (player.invuln <= 0) {
+          player.hp--;
+          player.invuln = 1.6;
+          hitLog.push([maxDepthM, player.x]);
+          combo = 0;
+          comboTimer = 0;
+          comboBox.classList.remove('active');
+          sfx.damage();
+          triggerShake(14, 0.35);
+          glitchTimer = 0.35;
+          spawnParticles(player.x, player.y, '#ff0055', 28, 340);
+          spawnShockwave(player.x, player.y, '#ff0055', 110, 0.4, 4);
+          addFloatingText(player.x, player.y - 20, 'DAMAGE!', '#ff0055', 18);
+
+          // Knockback
+          player.vy = -280;
+          player.vx = (player.x < b.x ? -220 : 220);
+
+          if (player.hp <= 0) {
+            finishGame(false);
+            return;
+          }
+        }
+      } else if (pDist < grazeDist && b.grazeCooldown <= 0 && player.invuln <= 0) {
+        // GRAZE! (Near Miss)
+        b.grazeCooldown = 0.55;
+        grazeCount++;
+        grazeLog.push([maxDepthM, player.x]);
+        combo++;
+        if (combo > maxCombo) maxCombo = combo;
+        comboTimer = 4.2;
+
+        const pts = 250 * combo;
+        score += pts;
+        hitstopTimer = 0.085; // Crisp slow-mo flash!
+        sfx.graze(combo);
+        spawnParticles((player.x + b.x) / 2, (player.y + b.y) / 2, '#39ff14', 18, 260);
+        spawnShockwave((player.x + b.x) / 2, (player.y + b.y) / 2, '#39ff14', 76, 0.32, 3.5);
+        addFloatingText(player.x, player.y - 26, `GRAZE! +${pts}`, '#39ff14', 17);
+
+        comboNum.textContent = `x${combo}`;
+        comboBox.classList.add('active');
+      }
+
+      // Ball trail
+      if (addTrail) b.trail.push({ x: b.x, y: b.y });
+      if (b.trail.length > 14) b.trail.shift();
+    }
+
+    // --- 10.6 Block Flashes, Shockwaves, Floor Ripples, BG Streams, Particles & Texts ---
+    for (let i = 0; i < blocks.length; i++) {
+      if (blocks[i].hitFlash > 0) blocks[i].hitFlash = Math.max(0, blocks[i].hitFlash - dt);
+    }
+
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const sw = shockwaves[i];
+      sw.life -= dt;
+      const p = 1 - Math.max(0, sw.life / sw.maxLife);
+      sw.r = 6 + (sw.maxR - 6) * (1 - Math.pow(1 - p, 3));
+      if (sw.life <= 0) shockwaves.splice(i, 1);
+    }
+
+    for (let i = floorRipples.length - 1; i >= 0; i--) {
+      const fr = floorRipples[i];
+      fr.life -= dt;
+      const p = 1 - Math.max(0, fr.life / fr.maxLife);
+      fr.w = 12 + (fr.maxW - 12) * p;
+      if (fr.life <= 0) floorRipples.splice(i, 1);
+    }
+
+    for (let i = 0; i < bgStreams.length; i++) {
+      const st = bgStreams[i];
+      st.y -= st.speed * dt;
+      if (st.y + st.len < 0) {
+        st.y = WORLD_H + Math.random() * 80;
+        st.x = WALL_THICKNESS + Math.random() * PLAY_W;
+      }
+    }
+
+    const drag = Math.pow(0.94, dt * 60);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= drag;
+      p.vy *= drag;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y += ft.vy * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+
+    updateHUD();
+  }
+
+  // =========================================================
+  // 11. HUD & RESULT / X SHARE
+  // =========================================================
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function updateHUD() {
+    hudDepth.textContent = maxDepthM;
+    hudSector.textContent = `SECTOR ${currentSector} // ${SECTORS[currentSector - 1].name}`;
+    hudFormation.textContent = currentFormationName;
+    hudBlocks.textContent = countBreakableBlocks();
+    hudScore.textContent = score.toLocaleString();
+    hudTime.textContent = formatTime(elapsedTime);
+    hudGraze.textContent = grazeCount;
+    depthFill.style.setProperty('--p', `${Math.min(100, (maxDepthM / GOAL_DEPTH_M) * 100)}%`);
+
+    const pips = hudHp.children;
+    for (let i = 0; i < pips.length; i++) {
+      pips[i].classList.toggle('lost', i >= player.hp);
+    }
+  }
+
+  function finishGame(isClear) {
+    gameState = isClear ? 'CLEAR' : 'GAMEOVER';
+    resultAt = performance.now();
+    releaseKeys();
+    rootEl.classList.remove('playing');
+    if (isClear) {
+      maxDepthM = GOAL_DEPTH_M;
+      score += 5000 + player.hp * 1000;
+      sfx.gameClear();
+    }
+
+    // Calculate Rank
+    let rank = 'C';
+    if (isClear && score >= 14000) rank = 'S';
+    else if (isClear || score >= 9000) rank = 'A';
+    else if (maxDepthM >= 220 || score >= 4500) rank = 'B';
+
+    const timeStr = formatTime(elapsedTime);
+    document.getElementById('result-status').textContent = isClear ? 'CORE REACHED // MISSION COMPLETE' : 'SYSTEM TERMINATED';
+    document.getElementById('result-status').style.color = isClear ? 'var(--lime)' : 'var(--magenta)';
+    document.getElementById('result-heading').textContent = isClear ? 'CORE CLEAR!' : 'GAME OVER';
+
+    const rankEl = document.getElementById('result-rank');
+    rankEl.textContent = rank;
+    rankEl.className = `rank-badge rank-${rank}`;
+
+    document.getElementById('res-depth').textContent = `${maxDepthM}m`;
+    document.getElementById('res-score').textContent = score.toLocaleString();
+    document.getElementById('res-time').textContent = timeStr;
+    document.getElementById('res-graze').textContent = `${grazeCount} / x${maxCombo}`;
+
+    // 結果のひとことと、投稿する文・画像
+    const line = resultLine(isClear);
+    document.getElementById('res-line').textContent = line;
+    resText = buildShareText(isClear, line, rank);
+    makeResultImage(isClear, line, rank, timeStr);
+    resNote.textContent = touchMode ? '' : '投稿すると画像もコピーされます。投稿画面で ' + PASTE + ' を押すと付きます。';
+
+    hudEl.style.display = 'none';
+    resultScreen.classList.remove('hidden');
+  }
+
+  function resultLine(isClear) {
+    const left = GOAL_DEPTH_M - maxDepthM;
+    if (isClear) {
+      if (!hitLog.length) return '一度も当たらずに、ブロックくずしの底まで降りた。';
+      return player.hp === 1 ? 'あと1回当たったら終わり、のまま底に着いた。' : 'AIのブロックくずしをくぐり抜けて、底に着いた。';
+    }
+    if (left <= 60) return `あと${left}mで底だった。`;
+    if (maxDepthM < 60) return '開始早々、ブロックくずしの球に当たった。';
+    if (maxDepthM >= 300) return `球が${balls.length}個に増えて、よけきれなかった。`;
+    if (grazeCount >= 12) return `${grazeCount}回ギリギリでよけて、${grazeCount + 1}回目に当たった。`;
+    return 'くずされる側になると、ブロックくずしはこわい。';
+  }
+
+  function buildShareText(isClear, line, rank) {
+    // 深さを記号で見せる（1つ50m）
+    const n = Math.min(10, Math.floor(maxDepthM / 50));
+    const bar = '▼'.repeat(n) + '▽'.repeat(10 - n);
+    return [
+      '【INVERTED BREAKER】',
+      line,
+      '',
+      `${bar} ${isClear ? '500m 到達' : maxDepthM + 'm / 500m'}`,
+      `ギリギリ回避 ${grazeCount}回 ／ ${score.toLocaleString()}点 ／ ランク${rank}`,
+      '',
+      '#INVERTEDBREAKER\n#HIMAKAJIRI' + shareTail()
+    ].join('\n');
+  }
+
+  // 結果の画像：どこを通って、どこで当たったかの断面図
+  function makeResultImage(isClear, line, rank, timeStr) {
+    const c = document.createElement('canvas');
+    c.width = 1200; c.height = 675;
+    const g = c.getContext('2d');
+    const NUM = "'Orbitron', 'Arial Black', sans-serif", JP = "'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif";
+    const bg = g.createLinearGradient(0, 0, 0, 675);
+    bg.addColorStop(0, '#0a1836'); bg.addColorStop(1, '#04060f');
+    g.fillStyle = bg; g.fillRect(0, 0, 1200, 675);
+
+    // 左：たて穴の断面
+    const X = 56, W = 440, T = 54, H = 580, bw = W / 10, rows = 40, bh = H / rows;
+    const yOf = (d) => T + (d / GOAL_DEPTH_M) * H;
+    const xOf = (x) => X + ((x - WALL_THICKNESS) / PLAY_W) * W;
+    const cols = ['#00f3ff', '#1fd9b0', '#b829ff', '#ff3d7f', '#ff9900'];
+    g.fillStyle = '#050a18'; g.fillRect(X, T, W, H);
+    const xAt = (d) => { let r = WORLD_W / 2; for (const q of pathLog) { if (q[0] > d) break; r = q[1]; } return xOf(r); };
+    for (let r = 0; r < rows; r++) {
+      const d = (r + 0.5) * (GOAL_DEPTH_M / rows), col = cols[Math.min(4, Math.floor(d / 100))], px = xAt(d);
+      for (let k = 0; k < 10; k++) {
+        const bx = X + k * bw, by = T + r * bh, passed = d < maxDepthM;
+        const gap = Math.abs(bx + bw / 2 - px);
+        if (passed && (gap < bw * 1.5 || (r * 7 + k * 13) % 5 < 2)) continue;
+        g.globalAlpha = passed ? 0.2 : 0.62; g.fillStyle = col; g.fillRect(bx + 1.5, by + 1.5, bw - 3, bh - 3);
+        g.globalAlpha = passed ? 0.25 : 0.95; g.fillRect(bx + 1.5, by + 1.5, bw - 3, 2);
+      }
+    }
+    g.globalAlpha = 1;
+    g.strokeStyle = '#00f3ff'; g.lineWidth = 3; g.strokeRect(X - 2, T - 2, W + 4, H + 4);
+    g.fillStyle = '#00f3ff'; g.fillRect(X + W * 0.36, T - 20, W * 0.28, 9);
+    // 通った道
+    const pts = [[xOf(WORLD_W / 2), T]];
+    let nextD = 0;
+    for (const q of pathLog) if (q[0] >= nextD) { pts.push([xOf(q[1]), yOf(q[0])]); nextD = q[0] + 6; }
+    const end = pathLog.length ? [xOf(pathLog[pathLog.length - 1][1]), yOf(maxDepthM)] : [pts[0][0], yOf(maxDepthM)];
+    pts.push(end);
+    g.lineJoin = g.lineCap = 'round';
+    for (const [w, s] of [[13, 'rgba(0,243,255,.25)'], [5, '#e9fdff']]) {
+      g.lineWidth = w; g.strokeStyle = s; g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke();
+    }
+    g.fillStyle = '#39ff14';
+    for (const q of grazeLog) { g.beginPath(); g.arc(xOf(q[1]), yOf(q[0]), 4.5, 0, 7); g.fill(); }
+    for (const q of hitLog) {
+      const x = xOf(q[1]), y = yOf(q[0]);
+      for (const [w, s] of [[12, '#04060f'], [6, '#ff2a6d']]) { g.lineWidth = w; g.strokeStyle = s; g.beginPath(); g.moveTo(x - 11, y - 11); g.lineTo(x + 11, y + 11); g.moveTo(x + 11, y - 11); g.lineTo(x - 11, y + 11); g.stroke(); }
+    }
+    if (isClear) {
+      g.save(); g.translate(end[0], end[1] - 8); g.fillStyle = '#fff'; g.strokeStyle = '#00f3ff'; g.lineWidth = 5;
+      g.beginPath(); g.moveTo(0, -20); g.lineTo(17, 0); g.lineTo(0, 20); g.lineTo(-17, 0); g.closePath(); g.fill(); g.stroke(); g.restore();
+    }
+
+    // 右：結果
+    const L = 560, RW = 584;
+    const fit = (t, size, weight, fam, max) => { do { g.font = `${weight} ${size}px ${fam}`; size -= 2; } while (g.measureText(t).width > max && size > 14); };
+    g.fillStyle = '#00f3ff'; fit('INVERTED BREAKER', 34, 900, NUM, RW); g.fillText('INVERTED BREAKER', L, 88);
+    g.fillStyle = '#9fc4dc'; fit('ブロックくずしの下を、よけながら降りるゲーム', 23, 700, JP, RW); g.fillText('ブロックくずしの下を、よけながら降りるゲーム', L, 126);
+    g.fillStyle = isClear ? '#39ff14' : '#ffffff'; fit(maxDepthM + 'm', 168, 900, NUM, RW); g.fillText(maxDepthM + 'm', L - 6, 302);
+    g.fillStyle = '#9fc4dc'; g.font = `700 26px ${JP}`; g.fillText(isClear ? '最深部 500m に到達' : '最深部は 500m', L, 346);
+    // ひとこと（2行まで）
+    g.fillStyle = '#ffffff'; g.font = `900 36px ${JP}`;
+    const rowsT = []; let cur = '';
+    for (const ch of line) { if (g.measureText(cur + ch).width > RW && !'、。'.includes(ch)) { rowsT.push(cur); cur = ''; } cur += ch; }
+    if (cur) rowsT.push(cur);
+    rowsT.slice(0, 2).forEach((t, i) => g.fillText(t, L, 412 + i * 50));
+    const cells = [['ギリギリ回避', grazeCount + '回'], ['スコア', score.toLocaleString()], ['時間', timeStr], ['ランク', rank]];
+    cells.forEach(([k, v], i) => {
+      const cx = L + i * (RW / 4), cw = RW / 4 - 10;
+      g.fillStyle = 'rgba(0,243,255,.09)'; g.fillRect(cx, 498, cw, 88);
+      g.fillStyle = '#9fc4dc'; fit(k, 18, 700, JP, cw - 20); g.fillText(k, cx + 11, 526);
+      g.fillStyle = i === 3 ? '#ffe600' : '#fff'; fit(v, 32, 900, NUM + ', ' + JP, cw - 20); g.fillText(v, cx + 11, 568);
+    });
+    g.fillStyle = '#ff2a6d'; g.font = `900 30px ${JP}`; g.fillText('×', L - 4, 632); g.font = `700 19px ${JP}`; g.fillStyle = '#9fc4dc'; g.fillText('当たった所', L + 28, 628);
+    g.fillStyle = '#39ff14'; g.beginPath(); g.arc(L + 160, 621, 6, 0, 7); g.fill(); g.fillStyle = '#9fc4dc'; g.fillText('かすった所', L + 176, 628);
+    g.textAlign = 'right'; g.fillText('ひまかじり', L + RW - 10, 628);
+
+    resBlob = null;
+    const img = document.getElementById('res-img');
+    try { c.toBlob((b) => { resBlob = b; if (img.src) URL.revokeObjectURL(img.src); if (b) img.src = URL.createObjectURL(b); }, 'image/png'); } catch (e) {}
+  }
+
+  // ---- Xへの投稿。スマホは画像つきの共有、パソコンは画像をコピーしてから投稿画面を開く
+  const resNote = document.getElementById('res-note');
+  const PASTE = /Mac/.test(navigator.platform || '') ? '⌘V' : 'Ctrl + V';
+  const IMG_NAME = 'inverted_breaker.png';
+  async function copyImage() {
+    try {
+      if (!resBlob || !navigator.clipboard || !navigator.clipboard.write || !window.ClipboardItem) return false;
+      const p = navigator.clipboard.write([new ClipboardItem({ 'image/png': resBlob })]).then(() => true, () => false);
+      return await Promise.race([p, new Promise((r) => setTimeout(() => r(false), 1500))]);
+    } catch (e) { return false; }
+  }
+  function openX() {
+    window.open('https://x.com/intent/post?text=' + encodeURIComponent(resText), '_blank', 'noopener,noreferrer');
+  }
+  let posting = false;
+  document.getElementById('x-share-btn').addEventListener('click', async () => {
+    if (posting) return;
+    posting = true;
+    try {
+      if (touchMode && resBlob && navigator.canShare && navigator.share) {
+        const files = [new File([resBlob], IMG_NAME, { type: 'image/png' })];
+        let can = false;
+        try { can = navigator.canShare({ files }); } catch (e) {}
+        if (can) {
+          try { await navigator.share({ files, text: resText }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+        }
+      }
+      if (!touchMode) {
+        const ok = await copyImage();
+        resNote.textContent = ok ? '画像をコピーしました。投稿画面で ' + PASTE + ' を押すと付きます。' : '画像を付けるときは「画像を保存」から選んでください。';
+      }
+      openX();
+    } finally { posting = false; }
+  });
+  document.getElementById('copy-btn').addEventListener('click', async () => {
+    let ok = false;
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = resText; ta.readOnly = true; ta.style.cssText = 'position:fixed;opacity:0;user-select:text;-webkit-user-select:text';
+      document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove();
+    } catch (e) {}
+    if (!ok && navigator.clipboard && navigator.clipboard.writeText) ok = await navigator.clipboard.writeText(resText).then(() => true, () => false);
+    resNote.textContent = ok ? '結果の文をコピーしました。' : 'コピーできませんでした。';
+  });
+  document.getElementById('save-btn').addEventListener('click', () => {
+    if (!resBlob) { resNote.textContent = '画像を作れませんでした。'; return; }
+    const a = document.createElement('a'), u = URL.createObjectURL(resBlob);
+    a.href = u; a.download = IMG_NAME; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+    resNote.textContent = '画像を保存しました。';
+  });
+
+  // =========================================================
+  // 12. RENDERING
+  // =========================================================
+  const SECTOR_THEMES = [
+    { top: '#071228', mid: '#050a1a', bot: '#03060f', accent: 'rgba(0, 243, 255, ' },
+    { top: '#071732', mid: '#060c22', bot: '#040612', accent: 'rgba(0, 195, 255, ' },
+    { top: '#130b2c', mid: '#09071d', bot: '#040510', accent: 'rgba(184, 41, 255, ' },
+    { top: '#24081d', mid: '#120616', bot: '#06040d', accent: 'rgba(255, 0, 85, ' },
+    { top: '#2b0915', mid: '#140512', bot: '#06030a', accent: 'rgba(255, 51, 102, ' }
+  ];
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, viewW, viewH);
+
+    const theme = SECTOR_THEMES[Math.min(SECTOR_THEMES.length - 1, currentSector - 1)];
+
+    // Background cyber gradient (changes dynamically by sector)
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+    bgGrad.addColorStop(0, theme.top);
+    bgGrad.addColorStop(0.55, theme.mid);
+    bgGrad.addColorStop(1, theme.bot);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    ctx.save();
+
+    // Screen shake
+    let sx = 0, sy = 0;
+    if (shakeTime > 0) {
+      sx = (Math.random() - 0.5) * shakeMag * 2;
+      sy = (Math.random() - 0.5) * shakeMag * 2;
+    }
+
+    ctx.translate(offsetX + sx, offsetY + sy);
+    ctx.scale(scale, scale);
+
+    // Clip to logical arena
+    ctx.beginPath();
+    ctx.rect(0, 0, WORLD_W, WORLD_H);
+    ctx.clip();
+
+    // --- 12.1 Deep Cyber Hologram & Parallax Grid ---
+    // Rotating ambient cyber core rings in far background
+    ctx.save();
+    ctx.translate(WORLD_W / 2, WORLD_H * 0.36);
+    const tNow = performance.now() * 0.001;
+    ctx.strokeStyle = theme.accent + '0.07)';
+    ctx.lineWidth = 1.5;
+    ctx.save();
+    ctx.rotate(tNow * 0.12);
+    ctx.setLineDash([28, 18]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 210, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.rotate(-tNow * 0.18);
+    ctx.setLineDash([12, 22]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 145, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+
+    // Vertical cyber data streams
+    ctx.save();
+    for (let i = 0; i < bgStreams.length; i++) {
+      const st = bgStreams[i];
+      const stGrad = ctx.createLinearGradient(st.x, st.y, st.x, st.y + st.len);
+      stGrad.addColorStop(0, theme.accent + '0)');
+      stGrad.addColorStop(0.5, theme.accent + st.alpha + ')');
+      stGrad.addColorStop(1, theme.accent + '0)');
+      ctx.strokeStyle = stGrad;
+      ctx.lineWidth = st.width;
+      ctx.beginPath();
+      ctx.moveTo(st.x, st.y);
+      ctx.lineTo(st.x, st.y + st.len);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Multi-layer Parallax Cyber Grid
+    ctx.strokeStyle = theme.accent + '0.07)';
+    ctx.lineWidth = 1;
+    const gridSize = 48;
+    const gridOffsetY = -(depthPx * 0.6) % gridSize;
+    for (let x = WALL_THICKNESS; x <= WORLD_W - WALL_THICKNESS; x += gridSize) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, WORLD_H);
+      ctx.stroke();
+    }
+    for (let y = gridOffsetY; y < WORLD_H; y += gridSize) {
+      ctx.beginPath();
+      ctx.moveTo(WALL_THICKNESS, y);
+      ctx.lineTo(WORLD_W - WALL_THICKNESS, y);
+      ctx.stroke();
+    }
+
+    // Subtle Safe Zone Horizon Line
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.12)';
+    ctx.setLineDash([4, 10]);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(WALL_THICKNESS, SAFE_TOP_Y);
+    ctx.lineTo(WORLD_W - WALL_THICKNESS, SAFE_TOP_Y);
+    ctx.stroke();
+    ctx.restore();
+
+    // --- 12.2 Rising Warning Glow (Bottom Edge) ---
+    if (riseWarningTimer > 0 || riseRemaining > 0) {
+      const pulse = 0.25 + Math.abs(Math.sin(elapsedTime * 10)) * 0.35;
+      const warnGrad = ctx.createLinearGradient(0, FLOOR_Y - 110, 0, FLOOR_Y);
+      warnGrad.addColorStop(0, 'rgba(255, 0, 85, 0)');
+      warnGrad.addColorStop(1, `rgba(255, 0, 85, ${pulse})`);
+      ctx.fillStyle = warnGrad;
+      ctx.fillRect(WALL_THICKNESS, FLOOR_Y - 110, PLAY_W, 110);
+    }
+
+    // --- 12.3 Left & Right Cyber Walls & Bottom Reflective Floor ---
+    const leftWallGrad = ctx.createLinearGradient(0, 0, WALL_THICKNESS, 0);
+    leftWallGrad.addColorStop(0, '#050814');
+    leftWallGrad.addColorStop(1, '#101d3b');
+    ctx.fillStyle = leftWallGrad;
+    ctx.fillRect(0, 0, WALL_THICKNESS, WORLD_H);
+
+    const rightWallGrad = ctx.createLinearGradient(WORLD_W - WALL_THICKNESS, 0, WORLD_W, 0);
+    rightWallGrad.addColorStop(0, '#101d3b');
+    rightWallGrad.addColorStop(1, '#050814');
+    ctx.fillStyle = rightWallGrad;
+    ctx.fillRect(WORLD_W - WALL_THICKNESS, 0, WALL_THICKNESS, WORLD_H);
+
+    // Wall tick marks & animated energy pulses
+    const tickOffset = -(depthPx * 0.85) % 36;
+    ctx.fillStyle = 'rgba(0, 243, 255, 0.35)';
+    for (let y = tickOffset; y < FLOOR_Y; y += 36) {
+      ctx.fillRect(WALL_THICKNESS - 8, y, 5, 2);
+      ctx.fillRect(WORLD_W - WALL_THICKNESS + 3, y, 5, 2);
+    }
+    const pulseY = ((tNow * 220) % FLOOR_Y);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const pulseGrad = ctx.createLinearGradient(0, pulseY - 40, 0, pulseY + 40);
+    pulseGrad.addColorStop(0, 'rgba(0, 243, 255, 0)');
+    pulseGrad.addColorStop(0.5, 'rgba(0, 243, 255, 0.75)');
+    pulseGrad.addColorStop(1, 'rgba(0, 243, 255, 0)');
+    ctx.fillStyle = pulseGrad;
+    ctx.fillRect(WALL_THICKNESS - 3, pulseY - 40, 3, 80);
+    ctx.fillRect(WORLD_W - WALL_THICKNESS, pulseY - 40, 3, 80);
+    ctx.restore();
+
+    // Bottom floor base
+    ctx.fillStyle = '#0c1630';
+    ctx.fillRect(WALL_THICKNESS, FLOOR_Y, PLAY_W, FLOOR_H);
+
+    // Glowing Wall Borders
+    ctx.strokeStyle = '#00f3ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(WALL_THICKNESS, 0);
+    ctx.lineTo(WALL_THICKNESS, FLOOR_Y);
+    ctx.moveTo(WORLD_W - WALL_THICKNESS, 0);
+    ctx.lineTo(WORLD_W - WALL_THICKNESS, FLOOR_Y);
+    ctx.stroke();
+
+    // Glowing Reflective Floor Line & Impact Ripples
+    ctx.save();
+    ctx.shadowColor = '#00f3ff';
+    ctx.shadowBlur = 14;
+    ctx.strokeStyle = '#00f3ff';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(WALL_THICKNESS, FLOOR_Y);
+    ctx.lineTo(WORLD_W - WALL_THICKNESS, FLOOR_Y);
+    ctx.stroke();
+
+    // Floor impact energy ripples
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < floorRipples.length; i++) {
+      const fr = floorRipples[i];
+      const alpha = Math.max(0, fr.life / fr.maxLife);
+      ctx.strokeStyle = fr.color;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = 4 * alpha + 1;
+      const x1 = Math.max(WALL_THICKNESS, fr.x - fr.w / 2);
+      const x2 = Math.min(WORLD_W - WALL_THICKNESS, fr.x + fr.w / 2);
+      ctx.beginPath();
+      ctx.moveTo(x1, FLOOR_Y);
+      ctx.lineTo(x2, FLOOR_Y);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // --- 12.4 High-Detail Cyber Blocks ---
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (b.y + b.h < 0 || b.y > WORLD_H) continue;
+
+      ctx.save();
+      const bx = b.x + 1;
+      const by = b.y + 1;
+      const bw = b.w - 2;
+      const bh = b.h - 2;
+
+      // Gradient fill for 3D cyber glass depth
+      const bGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+      if (b.type === 'unbreakable') {
+        bGrad.addColorStop(0, 'rgba(148, 163, 184, 0.55)');
+        bGrad.addColorStop(1, 'rgba(30, 41, 59, 0.85)');
+      } else {
+        bGrad.addColorStop(0, b.color);
+        bGrad.addColorStop(1, '#080e1f');
+      }
+
+      ctx.fillStyle = bGrad;
+      ctx.globalAlpha = b.type === 'unbreakable' ? 0.85 : (b.type === 'hard' ? 0.42 + (b.hp / b.maxHp) * 0.42 : 0.36);
+      ctx.fillRect(bx, by, bw, bh);
+
+      // Top glossy neon highlight bar
+      ctx.globalAlpha = 0.65;
+      ctx.fillStyle = b.type === 'unbreakable' ? '#e2e8f0' : b.color;
+      ctx.fillRect(bx + 2, by + 1, bw - 4, 2.5);
+
+      // Crisp Neon Outer Frame
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = b.type === 'unbreakable' ? '#94a3b8' : b.color;
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(bx, by, bw, bh);
+
+      // Corner micro-LED accents
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = 0.7;
+      ctx.fillRect(bx + 2, by + 2, 2, 2);
+      ctx.fillRect(bx + bw - 4, by + 2, 2, 2);
+      ctx.globalAlpha = 1;
+
+      // 破壊不能ブロックの装甲ハッチング
+      if (b.type === 'unbreakable') {
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let hx = 6; hx < bw - 6; hx += 14) {
+          ctx.moveTo(bx + hx, by + bh - 3);
+          ctx.lineTo(bx + hx + 8, by + 3);
+        }
+        ctx.stroke();
+      } else if (b.type === 'hard') {
+        if (b.hp === 1) {
+          ctx.strokeStyle = '#ffea00';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(bx + bw * 0.2, by + 2);
+          ctx.lineTo(bx + bw * 0.42, by + bh * 0.55);
+          ctx.lineTo(bx + bw * 0.32, by + bh - 2);
+          ctx.moveTo(bx + bw * 0.72, by + 2);
+          ctx.lineTo(bx + bw * 0.58, by + bh * 0.65);
+          ctx.lineTo(bx + bw * 0.68, by + bh - 2);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 11px Orbitron, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(b.hp, bx + bw / 2, by + 15);
+        }
+      }
+
+      // Hit Flash Overlay
+      if (b.hitFlash > 0) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, b.hitFlash * 4.5)})`;
+        ctx.fillRect(bx, by, bw, bh);
+      }
+      ctx.restore();
+    }
+
+    if (player && (gameState === 'PLAYING' || gameState === 'PAUSED')) {
+      // --- 12.5 Wire Aim Guide ---
+      if (wireCandidate) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 0, 85, 0.42)';
+        ctx.setLineDash([5, 6]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(player.x, player.y);
+        ctx.lineTo(wireCandidate.x, wireCandidate.y);
+        ctx.stroke();
+
+        // Rotating Target Lock-on Reticle
+        ctx.translate(wireCandidate.x, wireCandidate.y);
+        ctx.rotate(tNow * 3.5);
+        ctx.setLineDash([]);
+        ctx.strokeStyle = '#ff0055';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 1.4);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-13, 0); ctx.lineTo(-6, 0);
+        ctx.moveTo(6, 0); ctx.lineTo(13, 0);
+        ctx.moveTo(0, -13); ctx.lineTo(0, -6);
+        ctx.moveTo(0, 6); ctx.lineTo(0, 13);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // --- 12.6 Active Plasma Grappling Wire ---
+      if (player.wire.active) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const dx = player.wire.ax - player.x;
+        const dy = player.wire.ay - player.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const nx = -dy / dist;
+        const ny = dx / dist;
+
+        // Outer neon beam glow
+        ctx.strokeStyle = 'rgba(255, 0, 85, 0.55)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(player.x, player.y);
+        ctx.lineTo(player.wire.ax, player.wire.ay);
+        ctx.stroke();
+
+        // Animated electric plasma wave along wire
+        ctx.strokeStyle = '#ff99cc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const segs = Math.max(8, Math.floor(dist / 16));
+        for (let s = 0; s <= segs; s++) {
+          const frac = s / segs;
+          const amp = Math.sin(frac * Math.PI) * 5;
+          const wave = Math.sin(frac * 18 - tNow * 35) * amp;
+          const wx = player.x + dx * frac + nx * wave;
+          const wy = player.y + dy * frac + ny * wave;
+          if (s === 0) ctx.moveTo(wx, wy);
+          else ctx.lineTo(wx, wy);
+        }
+        ctx.stroke();
+
+        // Anchor Lock Star
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(player.wire.ax, player.wire.ay, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // --- 12.7 Player Ribbon Trail & Cyber Avatar ---
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 1; i < player.trail.length; i++) {
+        const t0 = player.trail[i - 1];
+        const t1 = player.trail[i];
+        const frac = i / player.trail.length;
+        ctx.strokeStyle = t1.diving
+          ? `rgba(255, 153, 0, ${frac * 0.65})`
+          : `rgba(0, 243, 255, ${frac * 0.55})`;
+        ctx.lineWidth = player.r * 1.4 * frac;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(t0.x, t0.y);
+        ctx.lineTo(t1.x, t1.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Blink while invulnerable
+      if (player.invuln <= 0 || Math.floor(player.invuln * 18) % 2 === 0) {
+        ctx.save();
+        ctx.translate(player.x, player.y);
+
+        // Ambient Bloom Aura
+        const pGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, player.r * 2.4);
+        pGlow.addColorStop(0, player.diving ? 'rgba(255, 180, 0, 0.7)' : 'rgba(0, 243, 255, 0.65)');
+        pGlow.addColorStop(1, 'rgba(0, 243, 255, 0)');
+        ctx.fillStyle = pGlow;
+        ctx.beginPath();
+        ctx.arc(0, 0, player.r * 2.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rotating Cyber Halo Ring
+        ctx.save();
+        ctx.rotate(tNow * (player.diving ? 10 : 3.2));
+        ctx.strokeStyle = player.diving ? '#ffea00' : (player.jumpsLeft > 0 ? '#00f3ff' : '#ff0055');
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.arc(0, 0, player.r + 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Tilt avatar slightly with horizontal velocity
+        ctx.rotate(Math.max(-0.35, Math.min(0.35, player.vx * 0.0008)));
+
+        // Outer Cyber Diamond Chassis
+        ctx.fillStyle = player.diving ? '#ff9900' : '#0a192f';
+        ctx.strokeStyle = player.diving ? '#ffea00' : '#00f3ff';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(0, -player.r - 3);
+        ctx.lineTo(player.r + 1, 0);
+        ctx.lineTo(0, player.r + 3);
+        ctx.lineTo(-player.r - 1, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing Inner Core
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(0, -player.r * 0.55);
+        ctx.lineTo(player.r * 0.55, 0);
+        ctx.lineTo(0, player.r * 0.55);
+        ctx.lineTo(-player.r * 0.55, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // --- 12.8 Ceiling AI Paddle & Rail ---
+    if (paddle) {
+      ctx.save();
+      // Rail track
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.25)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(WALL_THICKNESS, paddle.y);
+      ctx.lineTo(WORLD_W - WALL_THICKNESS, paddle.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.7)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(WALL_THICKNESS, paddle.y);
+      ctx.lineTo(WORLD_W - WALL_THICKNESS, paddle.y);
+      ctx.stroke();
+
+      // Side Thruster Flames when moving fast
+      if (Math.abs(paddle.vx) > 60) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const flameLen = Math.min(34, Math.abs(paddle.vx) * 0.045);
+        const dir = paddle.vx > 0 ? -1 : 1;
+        const fx = paddle.x + dir * (paddle.w / 2);
+        const fGrad = ctx.createLinearGradient(fx, paddle.y, fx + dir * flameLen, paddle.y);
+        fGrad.addColorStop(0, 'rgba(0, 243, 255, 0.9)');
+        fGrad.addColorStop(1, 'rgba(0, 243, 255, 0)');
+        ctx.fillStyle = fGrad;
+        ctx.beginPath();
+        ctx.moveTo(fx, paddle.y - 5);
+        ctx.lineTo(fx + dir * flameLen, paddle.y);
+        ctx.lineTo(fx, paddle.y + 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Metallic Cyber Paddle Body
+      const px = paddle.x - paddle.w / 2;
+      const py = paddle.y - paddle.h / 2;
+      ctx.shadowColor = '#00f3ff';
+      ctx.shadowBlur = 16;
+      const padGrad = ctx.createLinearGradient(px, py, px, py + paddle.h);
+      padGrad.addColorStop(0, '#00f3ff');
+      padGrad.addColorStop(0.5, '#0077b6');
+      padGrad.addColorStop(1, '#00f3ff');
+      ctx.fillStyle = padGrad;
+      ctx.beginPath();
+      ctx.moveTo(px + 8, py);
+      ctx.lineTo(px + paddle.w - 8, py);
+      ctx.lineTo(px + paddle.w, py + paddle.h / 2);
+      ctx.lineTo(px + paddle.w - 6, py + paddle.h);
+      ctx.lineTo(px + 6, py + paddle.h);
+      ctx.lineTo(px, py + paddle.h / 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Center AI Scanner Eye
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(px + 14, paddle.y - 2, paddle.w - 28, 4);
+      ctx.fillStyle = currentSector >= 4 ? '#ff0055' : '#39ff14';
+      ctx.beginPath();
+      ctx.arc(paddle.x, paddle.y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // --- 12.9 Energy Balls (Additive Bloom & Ribbon Trails) ---
+    for (const b of balls) {
+      const col = b.pierce ? '#ff0055' : '#39ff14';
+      const rgb = b.pierce ? '255, 0, 85' : '57, 255, 20';
+
+      // Smooth Glowing Ribbon Trail
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 1; i < b.trail.length; i++) {
+        const t0 = b.trail[i - 1];
+        const t1 = b.trail[i];
+        const frac = i / b.trail.length;
+        ctx.strokeStyle = `rgba(${rgb}, ${frac * 0.65})`;
+        ctx.lineWidth = b.r * 1.65 * frac;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(t0.x, t0.y);
+        ctx.lineTo(t1.x, t1.y);
+        ctx.stroke();
+      }
+
+      // Outer Radial Bloom Aura
+      const aura = ctx.createRadialGradient(b.x, b.y, b.r * 0.2, b.x, b.y, b.r * 2.8);
+      aura.addColorStop(0, `rgba(255, 255, 255, 0.95)`);
+      aura.addColorStop(0.35, `rgba(${rgb}, 0.75)`);
+      aura.addColorStop(1, `rgba(${rgb}, 0)`);
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r * 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Core Orb
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pierce Ball Spinning Spike Ring
+      if (b.pierce) {
+        ctx.translate(b.x, b.y);
+        ctx.rotate(tNow * 9);
+        ctx.strokeStyle = '#ff6699';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, b.r + 4, 0, Math.PI * 1.5);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // --- 12.10 Shockwaves, Spark Particles & Floating Texts ---
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < shockwaves.length; i++) {
+      const sw = shockwaves[i];
+      const alpha = Math.max(0, sw.life / sw.maxLife);
+      ctx.strokeStyle = sw.color;
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.lineWidth = sw.lineWidth * alpha + 0.5;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    for (const p of particles) {
+      const alpha = Math.max(0, p.life / p.maxLife);
+      ctx.globalAlpha = alpha;
+      if (p.spark) {
+        // Velocity-stretched cyber spark line
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = Math.max(1.2, p.size * 0.65);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - p.vx * 0.032, p.y - p.vy * 0.032);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      }
+    }
+    ctx.restore();
+
+    for (const ft of floatingTexts) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.font = `900 ${ft.size}px Orbitron, monospace`;
+      ctx.fillStyle = ft.color;
+      ctx.textAlign = 'center';
+      ctx.shadowColor = ft.color;
+      ctx.shadowBlur = 12;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+
+    ctx.restore(); // End scale/offset
+
+    // --- 12.11 Damage Glitch Overlay ---
+    if (glitchTimer > 0) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 0, 85, 0.16)';
+      ctx.fillRect(0, 0, viewW, viewH);
+      for (let i = 0; i < 6; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(0, 243, 255, 0.25)' : 'rgba(255, 0, 85, 0.25)';
+        ctx.fillRect(0, Math.random() * viewH, viewW, 3 + Math.random() * 12);
+      }
+      ctx.restore();
+    }
+  }
+
+  // =========================================================
+  // 13. MAIN ANIMATION LOOP
+  // =========================================================
+  function loop(timestamp) {
+    if (!lastTime) lastTime = timestamp;
+    const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+    lastTime = timestamp;
+
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  window.onload = function () {
+    handleResize();
+    requestAnimationFrame(loop);
+  };
+})();
+</script>
+<!-- goatcounter --><script>(function (code, name, host) { if (location.hostname !== host) return; var w = window, d = document, s = d.createElement('script'); w.goatcounter = { path: function () { return location.pathname.replace(/index\.html$/, ''); } }; s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.setAttribute('data-goatcounter', 'https://' + code + '.goatcounter.com/count'); d.head.appendChild(s); if (!name) return; var sec = 0, tm = 0, ev = ['pointerdown', 'keydown', 'touchstart']; var go = function () { if (tm) return; ev.forEach(function (e) { w.removeEventListener(e, go, true); }); tm = setInterval(function () { if (d.visibilityState !== 'visible' || ++sec < 15) return; clearInterval(tm); try { if (w.goatcounter.count) w.goatcounter.count({ path: 'play/' + name, title: 'プレイ：' + d.title, event: true }); } catch (e) { } }, 1000); }; ev.forEach(function (e) { w.addEventListener(e, go, { capture: true, passive: true }); }); })("usami-ayano","short-inverted-breaker","usami-ayano.github.io")</script><!-- /goatcounter -->
+</body>
+</html>

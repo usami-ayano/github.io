@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ja" data-skin="pop">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ショートゲーム ― ひまかじり</title>
+<meta name="description" content="思いついたら、すぐ1回。ブラウザで開けばそのまま遊べる、ワンアイデアの短いゲームを集めました。インストールも登録もいりません。">
+<meta name="theme-color" content="#2fc6a0" id="themeColor">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../favicon.png">
+<!-- OGP（release/build_short.js が書きかえる） -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="ショートゲーム ― ひまかじり">
+<meta property="og:description" content="思いついたら、すぐ1回。ブラウザで開けばそのまま遊べる、ワンアイデアの短いゲームを集めました。インストールも登録もいりません。">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://usami-ayano.github.io/github.io/short/">
+<link rel="canonical" href="https://usami-ayano.github.io/github.io/short/">
+<meta property="og:image" content="https://usami-ayano.github.io/github.io/short/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ひまかじりのショートゲーム">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /OGP -->
+<script>
+// ───────── 最初に出す見た目（'pop' か 'cool'）。見た人が切りかえると、その人のブラウザに覚えておく。一覧ページと同じ設定を使う ─────────
+const DEFAULT_SKIN='pop';
+const SHOW_SWITCH=true; // false にすると切りかえスイッチを消して、DEFAULT_SKIN だけにする
+(function(){let s=DEFAULT_SKIN;try{const q=new URLSearchParams(location.search).get('skin'),m=localStorage.getItem('himakajiri_skin');
+  if(SHOW_SWITCH&&(m==='pop'||m==='cool'))s=m;if(q==='pop'||q==='cool')s=q;}catch(e){}
+  document.documentElement.dataset.skin=s;
+  if(matchMedia('(hover:hover) and (pointer:fine)').matches)document.documentElement.classList.add('fine');})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+<style>
+html,body{margin:0;padding:0}
+html{scroll-behavior:smooth}
+html[data-skin=pop]{background:#e9f8f1}
+html[data-skin=cool]{background:#0e0f11}
+html[data-skin=pop] .skin-cool,html[data-skin=cool] .skin-pop{display:none}
+.skin{min-height:100vh}
+.mk{display:inline-block;flex:none}
+.mk svg{display:block;width:100%;height:100%;overflow:visible}
+
+/* スクロールで出てくる */
+.rv{opacity:0;translate:0 30px;transition:opacity .8s cubic-bezier(.2,.8,.1,1),translate .9s cubic-bezier(.2,.8,.1,1);transition-delay:var(--d,0s)}
+.rv.in{opacity:1;translate:0 0}
+
+/* ════════ ポップ ════════ */
+.skin-pop{--ink:#1d1a17;--paper:#e9f8f1;--yel:#ffd23f;--red:#ff5b3a;--mint:#2fc6a0;--blue:#3b78ff;--pink:#ff8db0;
+  --disp:"Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif;--body:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;
+  background:var(--paper);color:var(--ink);font-family:var(--body);font-weight:500;overflow-x:clip;
+  background-image:radial-gradient(circle,rgba(29,26,23,.09) 1.3px,transparent 1.6px);background-size:22px 22px}
+.skin-pop *{box-sizing:border-box;margin:0;padding:0}
+.skin-pop a{color:inherit;text-decoration:none}
+.skin-pop .wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+.skin-pop .top{display:flex;justify-content:space-between;align-items:center;padding:22px 0}
+.skin-pop .brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:15px}
+.skin-pop .brand .mk{width:36px;height:36px;transition:transform .4s cubic-bezier(.3,1.7,.45,1)}
+.skin-pop .brand:hover .mk{transform:rotate(-12deg) scale(1.08)}
+.skin-pop .pill{transition:transform .25s cubic-bezier(.3,1.6,.5,1);border:2.5px solid var(--ink);border-radius:99px;padding:6px 14px;background:#fff;font-weight:800;font-size:13px;box-shadow:3px 3px 0 var(--ink)}
+
+.skin-pop .hero{position:relative;padding:36px 0 70px}
+.skin-pop .logo{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:clamp(6px,1.1vw,12px);font:400 clamp(34px,8.1vw,100px)/1 var(--disp)}
+.skin-pop .pill:hover{transform:translate(-1px,-2px)}
+.skin-pop .logo .br{display:none;flex-basis:100%;height:0}
+.skin-pop .logo span{position:relative;isolation:isolate;display:inline-grid;place-items:center;width:1.14em;height:1.14em;border:clamp(3px,.45vw,5px) solid var(--ink);border-radius:.22em;
+  background:var(--c);color:var(--t,var(--ink));box-shadow:.07em .07em 0 var(--ink);transform:rotate(var(--r));
+  transition:transform .35s cubic-bezier(.3,1.7,.45,1);animation:drop .7s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(var(--i)*55ms)}
+.skin-pop .logo span.bite{background:none;border:0;box-shadow:none}
+.skin-pop .logo span.bite svg{position:absolute;left:-3%;top:-3%;width:112%;height:112%;z-index:-1;overflow:visible}
+.skin-pop .logo span:hover{transform:rotate(0) translateY(-.12em)}
+.skin-pop .lead{position:relative;z-index:2;margin-top:30px;font-size:clamp(17px,2.1vw,22px);font-weight:800;line-height:1.7}
+.skin-pop .lead mark{background:linear-gradient(transparent 58%,var(--yel) 58%);color:inherit}
+.skin-pop .cta{position:relative;z-index:2;display:inline-flex;align-items:center;gap:10px;margin-top:24px;background:var(--ink);color:var(--paper);border-radius:99px;
+  padding:14px 22px 14px 26px;font-weight:800;font-size:16px;box-shadow:5px 5px 0 var(--red);transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .3s cubic-bezier(.3,1.6,.5,1)}
+.skin-pop .cta:hover{transform:translate(-2px,-3px);box-shadow:8px 9px 0 var(--red)}
+.skin-pop .cta svg{width:18px;height:18px;animation:bob 1.6s ease-in-out infinite}
+.skin-pop .sticker{position:absolute;z-index:1;right:30px;top:calc(36px + 1.22 * clamp(34px,8.6vw,104px) + 10px);width:150px;height:150px;border-radius:50%;background:var(--red);border:4px solid var(--ink);
+  box-shadow:6px 6px 0 var(--ink);display:grid;place-items:center;text-align:center;font:400 19px/1.35 var(--disp);color:#fff;
+  transform:rotate(12deg);animation:float 4.5s ease-in-out infinite}
+.skin-pop .sticker::before{content:"";position:absolute;inset:9px;border:2.5px dashed rgba(255,255,255,.75);border-radius:50%}
+.skin-pop .sticker small{display:block;font:800 12px var(--body);letter-spacing:.08em;margin-top:2px}
+
+/* うごかせるシール */
+.skin-pop .stk{position:absolute;z-index:3;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  filter:drop-shadow(4px 4px 0 var(--ink));transition:filter .2s}
+.skin-pop .stk.drag{cursor:grabbing;filter:drop-shadow(9px 11px 0 var(--ink));z-index:4}
+.skin-pop .stk svg{display:block;width:100%;height:auto;animation:wob var(--t,5s) ease-in-out infinite;animation-delay:var(--dl,0s)}
+.skin-pop .stk.drag svg{animation-play-state:paused}
+.skin-pop .s1{left:47%;top:206px;width:112px;--w:-5deg}
+.skin-pop .s2{left:63%;top:214px;width:124px;--w:9deg;--t:4s;--dl:-1s}
+.skin-pop .s3{right:-6px;top:0;width:112px;--w:16deg;--t:6s}
+.skin-pop .s4{left:37%;top:300px;width:92px;--w:-10deg;--t:5.5s;--dl:-2s}
+.skin-pop .hint{position:absolute;z-index:3;left:74%;top:344px;font-weight:800;font-size:13px;color:#8a8278;transform:rotate(-6deg);pointer-events:none;transition:opacity .4s}
+.skin-pop .hint.gone{opacity:0}
+
+/* 交差する帯 */
+.skin-pop .bands{position:relative;height:150px;margin-top:-12px}
+.skin-pop .band{position:absolute;left:-60px;right:-60px;top:50%;border-block:4px solid var(--ink);overflow:hidden;padding:13px 0}
+.skin-pop .band.b1{background:var(--mint);transform:translateY(-50%) rotate(-2.4deg);z-index:2}
+.skin-pop .band.b2{background:var(--yel);transform:translateY(-50%) rotate(2.6deg);z-index:1}
+.skin-pop .band div{display:flex;width:max-content;animation:mq 32s linear infinite;font:400 21px var(--disp);white-space:nowrap}
+.skin-pop .band.b2 div{animation-direction:reverse;animation-duration:44s}
+.skin-pop .band b{font-weight:400;padding-right:26px}
+.skin-pop .band b::after{content:"";display:inline-block;width:.62em;height:.62em;margin-left:26px;background:var(--red);border:3px solid var(--ink);border-radius:50%;vertical-align:.02em}
+.skin-pop .band.b2 b::after{background:var(--blue);border-radius:3px;transform:rotate(45deg)}
+
+.skin-pop .sec{padding:70px 0 30px}
+.skin-pop .h2{display:flex;align-items:center;gap:14px;font:400 clamp(26px,3.6vw,38px) var(--disp)}
+.skin-pop .h2 .u{padding-bottom:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10'%3E%3Cpath d='M0 6 Q6 0 12 6 T24 6' fill='none' stroke='%23ff5b3a' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E") 0 100%/24px 10px repeat-x;
+  animation:wave 1.6s linear infinite}
+.skin-pop .h2 em{font:800 15px var(--body);font-style:normal;background:var(--ink);color:var(--paper);border-radius:99px;padding:5px 13px}
+.skin-pop .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:42px 38px;margin-top:40px}
+.skin-pop .cw{display:flex;grid-column:span 2}
+.skin-pop .cw.half{grid-column:span 3}
+.skin-pop .cw:not(.half):not(.wide) .foot{flex-direction:column;align-items:flex-start}
+.skin-pop .cw:not(.half):not(.wide) .body{padding:20px 22px 24px}
+.skin-pop .cw:not(.half):not(.wide) h3{font-size:clamp(22px,2.35vw,27px)}
+.skin-pop .cw.wide{grid-column:1/-1}
+.skin-pop .cw.wide .card{flex-direction:row}
+.skin-pop .cw.wide .shot{flex:none;width:60%;aspect-ratio:auto;min-height:100%;border-bottom:0;border-right:4px solid var(--ink)}
+.skin-pop .cw.wide .shot img{position:absolute;inset:0;object-position:62% 40%}
+.skin-pop .cw.wide .body{padding:30px 32px 30px}
+.skin-pop .cw.wide h3{font-size:clamp(30px,3.6vw,44px)}
+.skin-pop .cw.wide .catch{font-size:20px}
+.skin-pop .cw.wide .foot{flex-direction:column;align-items:flex-start;gap:18px}
+.skin-pop .cw.wide .go{font-size:18px;padding:12px 24px 12px 26px}
+.skin-pop .card{position:relative;flex:1;display:flex;flex-direction:column;background:#fff;border:4px solid var(--ink);border-radius:26px;overflow:hidden;
+  box-shadow:10px 10px 0 var(--ink);transform:perspective(900px) rotate(var(--r));
+  transition:transform .45s cubic-bezier(.3,1.6,.5,1),box-shadow .45s cubic-bezier(.3,1.6,.5,1)}
+.skin-pop .card:hover,.skin-pop .card:focus-visible{transform:perspective(900px) translate(-4px,-6px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+  box-shadow:16px 16px 0 var(--ink);outline:none;transition:transform .16s ease-out,box-shadow .45s cubic-bezier(.3,1.6,.5,1)}
+.skin-pop .card:active{transform:perspective(900px) translate(5px,5px);box-shadow:3px 3px 0 var(--ink);transition-duration:.08s}
+.skin-pop .card.boing{animation:boing .3s ease-out}
+.skin-pop .shot{position:relative;aspect-ratio:16/10;border-bottom:4px solid var(--ink);overflow:hidden;background:var(--c)}
+.skin-pop .shot img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.skin-pop .shot::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(circle at var(--mx,50%) var(--my,30%),rgba(255,255,255,.55),rgba(255,255,255,0) 42%);mix-blend-mode:soft-light}
+.skin-pop .card:hover .shot img{transform:scale(1.06)}
+.skin-pop .card:hover .shot::after{opacity:1}
+.skin-pop .new{position:absolute;z-index:1;top:12px;left:12px;width:74px;height:74px;display:grid;place-items:center;color:#fff;font:400 16px var(--disp);transform:rotate(-12deg)}
+.skin-pop .new svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:spin 14s linear infinite}
+.skin-pop .new span{position:relative}
+.skin-pop .body{display:flex;flex-direction:column;flex:1;padding:22px 26px 26px}
+.skin-pop .no{font-weight:800;font-size:13px;letter-spacing:.08em;color:#8a8278}
+.skin-pop .card h3{margin-top:4px;font:400 clamp(26px,3vw,34px)/1.25 var(--disp)}
+.skin-pop .card h3,.skin-cool .item h2{text-wrap:balance}
+.skin-pop .sub{font-weight:800;font-size:14px;color:var(--c);margin-top:2px}
+.skin-pop .catch{margin-top:16px;font-size:18px;font-weight:800}
+.skin-pop .txt{margin-top:6px;font-size:14.5px;line-height:1.8;color:#544d45}
+.skin-pop .foot{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-top:auto;padding-top:20px}
+.skin-pop .tags{display:flex;flex-wrap:wrap;gap:7px;list-style:none}
+.skin-pop .tags li{border:2px solid var(--ink);border-radius:99px;padding:3px 11px;font-size:12.5px;font-weight:800;background:var(--paper)}
+.skin-pop .go{flex:none;display:inline-flex;align-items:center;gap:6px;background:var(--c);color:#fff;border:3px solid var(--ink);border-radius:99px;
+  padding:9px 18px 9px 20px;font-weight:800;font-size:16px;box-shadow:4px 4px 0 var(--ink);transition:transform .25s}
+.skin-pop .go svg{width:18px;height:18px;transition:transform .25s}
+.skin-pop .card:hover .go svg{transform:translateX(4px)}
+.skin-pop main.wrap{padding-bottom:110px}
+.skin-pop footer{position:relative;background:var(--ink);color:var(--paper);padding:52px 0 44px}
+.skin-pop footer::before{content:"";position:absolute;left:0;right:0;top:-22px;height:23px;background:radial-gradient(circle at 22px 23px,var(--ink) 21.5px,transparent 22.5px) 0 0/44px 23px repeat-x}
+.skin-pop footer .wrap{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.skin-pop footer .fl{display:flex;align-items:center;gap:18px}
+.skin-pop footer .mk{width:58px;height:58px;transform:rotate(-8deg)}
+.skin-pop footer b{font:400 28px var(--disp)}
+.skin-pop footer .back{border:2.5px solid var(--paper);border-radius:99px;padding:10px 20px;font-weight:800;font-size:15px;transition:background-color .2s,color .2s}
+.skin-pop footer .back:hover{background:var(--paper);color:var(--ink)}
+.skin-pop footer p{font-size:13px;opacity:.7;margin-top:6px;font-weight:700}
+.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:85}
+@media (max-width:900px){
+  .skin-pop .grid{grid-template-columns:minmax(0,1fr);gap:34px}
+  .skin-pop .cw,.skin-pop .cw.half{grid-column:auto}
+  .skin-pop .cw:not(.half):not(.wide) h3{font-size:clamp(26px,3vw,34px)}
+  .skin-pop .sticker{position:relative;top:auto;right:auto;margin:14px 10px -14px auto;width:118px;height:118px;font-size:15px}
+  .skin-pop .sticker small{font-size:10px}
+  .skin-pop .hero{padding-bottom:44px}
+  .skin-pop .card{box-shadow:7px 7px 0 var(--ink)}
+  .skin-pop .cw.wide .card{flex-direction:column}
+  .skin-pop .cw.wide .shot{width:auto;aspect-ratio:16/10;min-height:0;border-right:0;border-bottom:4px solid var(--ink)}
+  .skin-pop .cw.wide .body{padding:22px 26px 26px}
+  .skin-pop .s1{left:auto;right:150px;top:auto;bottom:40px;width:88px}
+  .skin-pop .s3{right:-4px;top:-12px;width:64px}
+  .skin-pop .s2,.skin-pop .s4,.skin-pop .hint{display:none}
+}
+@media (max-width:520px){
+  .skin-pop .wrap{padding:0 18px}
+  .skin-pop .body{padding:18px 20px 22px}
+  .skin-pop .foot{flex-direction:column;align-items:flex-start}
+  .skin-pop .logo{font-size:17vw}
+  .skin-pop .logo .br{display:block}
+  .skin-pop .s3{display:none}
+  .skin-pop .s1{right:auto;left:0;bottom:26px;width:78px}
+  .skin-pop .cta{margin-left:0}
+  .skin-pop .bands{height:120px}
+  .skin-pop .band div{font-size:17px}
+}
+@keyframes drop{from{opacity:0;transform:translateY(-.6em) rotate(0)}}
+@keyframes float{50%{transform:rotate(6deg) translateY(-8px)}}
+@keyframes wob{50%{transform:rotate(var(--w,6deg)) translateY(-6px)}}
+@keyframes mq{to{transform:translateX(-50%)}}
+@keyframes boing{40%{transform:perspective(900px) scale(.95)}100%{transform:perspective(900px) scale(1.03)}}
+@keyframes bob{50%{transform:translateY(4px)}}
+@keyframes wave{to{background-position:24px 100%}}
+@keyframes wig{25%{transform:rotate(-12deg)}75%{transform:rotate(10deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ════════ クール ════════ */
+.skin-cool{--bg:#0e0f11;--fg:#ecebe6;--mu:#85847e;--line:#26272a;--ac:#ecebe6;
+  --jp:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;--num:"Barlow Condensed","Arial Narrow",sans-serif;--pad:clamp(20px,4vw,48px);
+  background:var(--bg);color:var(--fg);font-family:var(--jp);-webkit-font-smoothing:antialiased;overflow-x:clip}
+.skin-cool *{box-sizing:border-box;margin:0;padding:0}
+.skin-cool a{color:inherit;text-decoration:none}
+.skin-cool ::selection{background:var(--fg);color:var(--bg)}
+.skin-cool::after{content:"";position:fixed;inset:-50%;z-index:45;pointer-events:none;opacity:.07;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain 1s steps(4) infinite}
+.skin-cool .cap{font:500 13px var(--num);letter-spacing:.24em;text-transform:uppercase;color:var(--mu)}
+.skin-cool .top{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:18px var(--pad);
+  border-bottom:1px solid var(--line);background:rgba(14,15,17,.8);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.skin-cool .top .logo{display:flex;align-items:center;gap:12px;font:600 17px var(--num);letter-spacing:.3em}
+.skin-cool .top .logo .mk{width:15px;height:15px;transition:transform .6s cubic-bezier(.2,.8,.1,1)}
+.skin-cool .top .logo:hover .mk{transform:rotate(90deg)}
+.skin-cool .top .r{justify-self:end;display:flex;gap:26px}
+.skin-cool .top .r a{color:var(--fg)}
+
+.skin-cool .hero{position:relative;isolation:isolate;padding:clamp(70px,14vh,150px) var(--pad) clamp(60px,10vh,110px)}
+.skin-cool .dots{position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
+.skin-cool .hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 70% 80% at 70% 35%,transparent 0,transparent 30%,var(--bg) 85%),linear-gradient(transparent 70%,var(--bg))}
+.skin-cool .hero h1{margin-top:28px;font-weight:900;font-size:clamp(44px,11vw,168px);line-height:1.1;letter-spacing:-.03em}
+.skin-cool .hero h1 span{display:block;overflow:hidden}
+.skin-cool .hero h1 span i{display:block;font-style:normal;animation:rise 1s cubic-bezier(.2,.8,.1,1) both;animation-delay:calc(var(--i)*.12s + .1s)}
+.skin-cool .hero h1 .dim{color:#4b4b47}
+.skin-cool .hero .row{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-top:clamp(40px,7vh,80px);flex-wrap:wrap}
+.skin-cool .hero p{max-width:30em;font-size:15px;line-height:1.95;color:#b3b2ac}
+.skin-cool .scroll{display:flex;align-items:center;gap:14px}
+.skin-cool .scroll i{width:64px;height:1px;background:var(--mu);position:relative;overflow:hidden}
+.skin-cool .scroll i::after{content:"";position:absolute;inset:0;background:var(--fg);animation:line 2.4s cubic-bezier(.6,0,.2,1) infinite}
+.skin-cool .badge{position:absolute;right:var(--pad);top:clamp(64px,12vh,130px);width:148px;height:148px;display:grid;place-items:center}
+.skin-cool .badge .ring{position:absolute;inset:0;width:100%;height:100%;animation:spin 24s linear infinite}
+.skin-cool .badge text{font:600 14.5px var(--num);letter-spacing:.3em;fill:var(--fg);text-transform:uppercase}
+.skin-cool .badge .ctr{width:58px;height:58px;border-radius:50%;background:var(--fg);color:var(--bg);display:grid;place-items:center;transition:transform .6s cubic-bezier(.2,.8,.1,1)}
+.skin-cool .badge .ctr svg{width:20px;height:20px}
+.skin-cool .badge:hover .ctr{transform:scale(1.2)}
+.skin-cool .badge:hover .ring{animation-duration:6s}
+
+.skin-cool .head,.skin-cool .item{display:grid;grid-template-columns:90px minmax(0,1fr) 200px 170px 56px;align-items:center;gap:20px;padding:0 var(--pad)}
+.skin-cool .head{padding-block:14px;border-top:1px solid var(--line)}
+.skin-cool .list{border-bottom:1px solid var(--line)}
+.skin-cool .item{position:relative;padding-block:clamp(26px,4vw,40px);border-top:1px solid var(--line);transition:opacity .4s,background-color .4s;
+  animation:fade .9s cubic-bezier(.2,.8,.1,1) both;animation-delay:calc(var(--i)*.1s + .5s)}
+.skin-cool .item::before{content:"";position:absolute;left:0;top:-1px;height:1px;width:0;background:var(--ac);transition:width .7s cubic-bezier(.2,.8,.1,1)}
+.skin-cool .item .n{font:500 22px var(--num);color:var(--mu);letter-spacing:.06em;transition:color .3s}
+.skin-cool .item h2{font-weight:700;font-size:clamp(30px,4.6vw,66px);line-height:1.12;letter-spacing:-.02em;transition:transform .6s cubic-bezier(.2,.8,.1,1)}
+.skin-cool .item .sub{display:block;margin-top:10px;font-size:14px;color:var(--mu);letter-spacing:.06em;transition:transform .6s cubic-bezier(.2,.8,.1,1) .03s}
+.skin-cool .item .g,.skin-cool .item .c{font-size:13px;line-height:1.7;color:#a9a8a2}
+.skin-cool .item .g b,.skin-cool .item .c b{display:none;font:500 11px var(--num);letter-spacing:.24em;color:var(--mu);margin-bottom:4px}
+.skin-cool .arr{width:52px;height:52px;border:1px solid #3a3b3e;border-radius:50%;display:grid;place-items:center;transition:all .45s cubic-bezier(.2,.8,.1,1)}
+.skin-cool .arr svg{width:18px;height:18px;transform:rotate(-45deg);transition:transform .45s cubic-bezier(.2,.8,.1,1)}
+.skin-cool .inl{display:none}
+@media (hover:hover){
+  .skin-cool .list:has(a.item:hover) .item:not(:hover){opacity:.28}
+  .skin-cool a.item:hover{background:color-mix(in srgb,var(--ac) 7%,transparent)}
+  .skin-cool a.item:hover::before{width:100%}
+  .skin-cool a.item:hover .n{color:var(--ac)}
+  .skin-cool a.item:hover h2,.skin-cool a.item:hover .sub{transform:translateX(18px)}
+  .skin-cool a.item:hover .arr{background:var(--ac);border-color:var(--ac);color:var(--bg)}
+  .skin-cool a.item:hover .arr svg{transform:rotate(0)}
+}
+.skin-cool .peek{position:fixed;left:0;top:0;z-index:4;width:min(30vw,440px);aspect-ratio:16/10;pointer-events:none;overflow:hidden;
+  clip-path:inset(50% 50% 50% 50%);transition:clip-path .55s cubic-bezier(.2,.8,.1,1);will-change:transform}
+.skin-cool .peek.on{clip-path:inset(0 0 0 0)}
+.skin-cool .peek img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.15);transition:opacity .3s,transform .9s cubic-bezier(.2,.8,.1,1)}
+.skin-cool .peek img.on{opacity:1;transform:none}
+.skin-cool .peek b{position:absolute;left:12px;bottom:10px;font:600 12px var(--num);letter-spacing:.28em;background:var(--bg);color:var(--fg);padding:5px 9px 4px}
+
+/* 流れる大きな文字 */
+.skin-cool .mq{overflow:hidden;border-bottom:1px solid var(--line);padding:clamp(28px,4.5vw,52px) 0}
+.skin-cool .mqi{display:flex;align-items:center;width:max-content;white-space:nowrap;will-change:transform}
+.skin-cool .mqi span{font:600 clamp(56px,9.4vw,156px)/1 var(--num);text-transform:uppercase;letter-spacing:.005em;padding:0 .32em;color:transparent;-webkit-text-stroke:1px #55554f}
+.skin-cool .mqi span.f{color:var(--fg);-webkit-text-stroke:0}
+.skin-cool .mqi i{flex:none;width:clamp(10px,1.3vw,20px);height:clamp(10px,1.3vw,20px);background:var(--fg);transform:rotate(45deg)}
+
+.skin-cool footer{padding:0 var(--pad) 34px;border-top:1px solid var(--line)}
+.skin-cool .big{font:600 clamp(60px,15.2vw,250px)/.86 var(--num);letter-spacing:-.01em;color:transparent;-webkit-text-stroke:1px #3a3b3e;
+  padding-top:40px;white-space:nowrap;background:linear-gradient(var(--fg),var(--fg)) 0 0/0% 100% no-repeat;-webkit-background-clip:text;background-clip:text;
+  transition:background-size 1s cubic-bezier(.2,.8,.1,1),-webkit-text-stroke-color .6s}
+.skin-cool .big:hover{background-size:100% 100%;-webkit-text-stroke-color:var(--fg)}
+.skin-cool .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:28px}
+
+/* 自分のカーソル（クール・マウスのときだけ） */
+.cur{position:fixed;left:0;top:0;z-index:95;pointer-events:none;display:none;border-radius:50%}
+html.fine[data-skin=cool] .cur{display:block}
+html.fine[data-skin=cool] .skin-cool,html.fine[data-skin=cool] .skin-cool *,html.fine[data-skin=cool] .switch{cursor:none}
+.cur.d{width:6px;height:6px;margin:-3px 0 0 -3px;background:#fff;mix-blend-mode:difference}
+.cur.r{width:40px;height:40px;margin:-20px 0 0 -20px;border:1px solid rgba(236,235,230,.5);
+  transition:width .35s cubic-bezier(.2,.8,.1,1),height .35s cubic-bezier(.2,.8,.1,1),margin .35s cubic-bezier(.2,.8,.1,1),background-color .35s,border-color .35s,opacity .3s}
+.cur.r.link{width:72px;height:72px;margin:-36px 0 0 -36px;background:rgba(236,235,230,.08);border-color:rgba(236,235,230,.9)}
+.cur.r.hide,.cur.out{opacity:0}
+
+/* ゲームへ移るときの幕（クール） */
+.leave{position:fixed;inset:0;z-index:96;display:grid;place-items:center;background:var(--lc,#ecebe6);color:#0e0f11;pointer-events:none;
+  transform:translateY(101%);transition:transform .65s cubic-bezier(.75,0,.2,1)}
+.leave.on{transform:none}
+.leave b{font:900 clamp(40px,8vw,124px)/1.1 "Zen Kaku Gothic New",sans-serif;letter-spacing:-.03em;opacity:0;translate:0 40px;transition:opacity .4s .3s,translate .7s .25s cubic-bezier(.2,.8,.1,1)}
+.leave.on b{opacity:1;translate:0 0}
+.leave small{position:absolute;left:clamp(20px,4vw,48px);bottom:28px;font:600 13px "Barlow Condensed",sans-serif;letter-spacing:.3em}
+
+@media (max-width:900px){
+  .skin-cool .head{display:none}
+  .skin-cool .item{grid-template-columns:52px minmax(0,1fr) 52px;row-gap:16px}
+  .skin-cool .item .g b,.skin-cool .item .c b{display:block}
+  .skin-cool .item .g,.skin-cool .item .c{grid-column:2/4}
+  .skin-cool .item .g{grid-row:2}
+  .skin-cool .item .c{grid-row:3}
+  .skin-cool .item .arr{grid-column:3;grid-row:1}
+  .skin-cool .inl{display:block;grid-column:1/4;grid-row:1;aspect-ratio:16/10;overflow:hidden;margin-bottom:6px}
+  .skin-cool .inl img{width:100%;height:100%;object-fit:cover;display:block}
+  .skin-cool .item .n,.skin-cool .item h2,.skin-cool .item .arr{grid-row:2}
+  .skin-cool .item .g{grid-row:3}
+  .skin-cool .item .c{grid-row:4}
+  .skin-cool .peek{display:none}
+  .skin-cool .top .r .hide{display:none}
+  .skin-cool .badge{display:none}
+}
+@media (max-width:520px){
+  .skin-cool .top{grid-template-columns:1fr auto}
+  .skin-cool .top .mid{display:none}
+  .skin-cool .hero h1{font-size:12vw}
+  .skin-cool .item h2{font-size:30px}
+  .skin-cool .item > div:nth-of-type(2){grid-column:2/4}
+  .skin-cool .item .arr{grid-area:auto;position:absolute;right:calc(var(--pad) + 12px);top:38px;background:var(--bg);border-color:var(--bg)}
+}
+@keyframes rise{from{transform:translateY(105%)}}
+@keyframes line{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes fade{from{opacity:0;transform:translateY(24px)}}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-4%,3%)}50%{transform:translate(3%,-5%)}75%{transform:translate(-2%,-2%)}100%{transform:translate(0,0)}}
+
+/* ════════ 切りかえスイッチ ════════ */
+.switch{position:fixed;right:18px;bottom:18px;z-index:90;display:grid;grid-template-columns:1fr 1fr;align-items:center;width:156px;height:46px;padding:0 4px;
+  border-radius:99px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .2s}
+.switch:active{transform:scale(.96)}
+.switch .opt{position:relative;z-index:1;text-align:center;transition:color .3s}
+.switch .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:99px;transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
+html[data-skin=cool] .switch .thumb{transform:translateX(100%)}
+html[data-skin=pop] .switch{background:#fff;border:3px solid #1d1a17;box-shadow:4px 4px 0 #1d1a17;color:#1d1a17;font:400 14px/1 "Dela Gothic One",sans-serif;letter-spacing:.04em}
+html[data-skin=pop] .switch .thumb{background:#ffd23f;border:2.5px solid #1d1a17;box-sizing:border-box}
+html[data-skin=pop] .switch .opt[data-v=cool]{color:#9a9186}
+html[data-skin=cool] .switch{background:rgba(22,23,26,.82);border:1px solid #3a3b3e;color:#85847e;font:600 14px/1 "Barlow Condensed",sans-serif;letter-spacing:.24em;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html[data-skin=cool] .switch .thumb{background:#ecebe6}
+html[data-skin=cool] .switch .opt[data-v=cool]{color:#0e0f11}
+.switch:focus-visible{outline:3px solid #3b78ff;outline-offset:3px}
+.wipe{position:fixed;inset:0;z-index:92;pointer-events:none;visibility:hidden;clip-path:circle(0 at var(--x) var(--y))}
+.wipe.in{visibility:visible;clip-path:circle(150vmax at var(--x) var(--y));transition:clip-path .55s cubic-bezier(.7,0,.25,1)}
+.wipe.out{visibility:visible;clip-path:circle(150vmax at var(--x) var(--y));opacity:0;transition:opacity .4s}
+.wipe.to-pop{background:#ffd23f radial-gradient(circle,rgba(29,26,23,.14) 2px,transparent 2.4px) 0 0/22px 22px}
+.wipe.to-cool{background:#0e0f11}
+.wipe b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap}
+.wipe.to-pop b{font:400 clamp(40px,9vw,110px)/1 "Dela Gothic One",sans-serif;color:#1d1a17}
+.wipe.to-cool b{font:600 clamp(40px,9vw,120px)/1 "Barlow Condensed",sans-serif;letter-spacing:.2em;color:#ecebe6}
+@media (max-width:520px){.switch{right:12px;bottom:12px;width:136px;height:42px}}
+@media print{.switch,.cur{display:none!important}}
+@media (prefers-reduced-motion:reduce){
+  .skin *,.skin *::before,.skin *::after,.skin::after{animation:none!important;transition:none!important}
+  .rv{opacity:1;translate:none}
+}
+</style>
+</head>
+<body>
+<!-- ════════ ポップ ════════ -->
+<div class="skin skin-pop">
+<div class="wrap">
+  <header class="top">
+    <a class="brand" data-up href="../"><span class="mk" id="p-mk"></span>ひまかじり</a>
+    <a class="pill" data-up href="../">← ゲーム一覧へ</a>
+  </header>
+  <section class="hero">
+    <h1 class="logo" aria-label="ショートゲーム"></h1>
+    <p class="lead">思いついたら、すぐ1回。<br><mark>ワンアイデアの短いゲーム、<span id="p-count">0</span>本。</mark></p>
+    <a class="cta" href="#p-games">ゲームをえらぶ<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
+    <div class="sticker" aria-hidden="true"><div>あと1回<br>だけ<small>SHORT GAMES</small></div></div>
+
+    <!-- うごかせるシール（data-d：マウスについてくる強さ／data-r：かたむき） -->
+    <div class="stk s1" data-d="1.4" data-r="-6" aria-hidden="true"><svg viewBox="0 0 110 112"><g stroke="#1d1a17" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M8 16C8 4 102 4 102 16c0 10-9 15-15 22 5 9-5 15-10 21 3 9-6 13-9 19 1 9-5 15-11 26-8-7-11-15-10-24-7-5-12-11-9-20-8-5-14-13-11-22C18 32 8 26 8 16z" fill="#ff9a4d"/>
+      <path d="M24 38c18 6 46 5 62 0M37 59c12 5 30 4 40 0M46 79c8 3 16 3 22 0" fill="none"/><ellipse cx="55" cy="16" rx="32" ry="6" fill="#1d1a17" stroke="none"/></g></svg></div>
+    <div class="stk s2" data-d="2" data-r="7" aria-hidden="true"><svg viewBox="0 0 130 104"><g stroke="#1d1a17" stroke-width="4.5" stroke-linejoin="round">
+      <path d="M52 34V14h22v20" fill="#ffd23f"/><path d="M34 54V34h56v20" fill="#fff"/>
+      <circle cx="49" cy="44" r="4.5" fill="#1d1a17" stroke="none"/><circle cx="64" cy="44" r="4.5" fill="#1d1a17" stroke="none"/><circle cx="79" cy="44" r="4.5" fill="#1d1a17" stroke="none"/>
+      <path d="M10 54h112L100 84H28z" fill="#ff5b3a"/>
+      <path d="M4 96l16-20 14 10 14-14 16 14 14-12 14 14 18-10 16 18z" fill="#cfefff"/></g></svg></div>
+    <div class="stk s3" data-d="1" data-r="10" aria-hidden="true"><svg viewBox="0 0 130 90"><g stroke="#1d1a17" stroke-width="4.5" stroke-linejoin="round">
+      <ellipse cx="65" cy="46" rx="58" ry="15" fill="none" stroke-width="14" transform="rotate(-16 65 46)"/><ellipse cx="65" cy="46" rx="58" ry="15" fill="none" stroke="#ffd23f" stroke-width="6" transform="rotate(-16 65 46)"/>
+      <circle cx="65" cy="45" r="30" fill="#9b7bff"/><path d="M10 62c30 12 80 2 110-30" fill="none" stroke-width="14"/><path d="M9 62.500c30 12 81 2 112-31" fill="none" stroke="#ffd23f" stroke-width="6"/>
+      <circle cx="55" cy="38" r="3.600" fill="#1d1a17" stroke="none"/><circle cx="73" cy="35" r="3.600" fill="#1d1a17" stroke="none"/></g></svg></div>
+    <div class="stk s4" data-d="1.8" data-r="-8" aria-hidden="true"><svg viewBox="0 0 108 76"><g stroke="#1d1a17" stroke-width="4.500" stroke-linejoin="round">
+      <rect x="38" y="6" width="32" height="32" rx="5" fill="#2fc6a0"/><rect x="6" y="38" width="32" height="32" rx="5" fill="#2fc6a0"/><rect x="38" y="38" width="32" height="32" rx="5" fill="#ffd23f"/><rect x="70" y="38" width="32" height="32" rx="5" fill="#2fc6a0"/>
+      <path d="M54 46v16M46 54h16" stroke-width="5" stroke-linecap="round"/></g></svg></div>
+    <span class="hint" id="p-hint">↖ シールは動かせます</span>
+  </section>
+</div>
+
+<div class="bands" aria-hidden="true">
+  <div class="band b2"><div id="p-band2"></div></div>
+  <div class="band b1"><div id="p-band"></div></div>
+</div>
+
+<main class="wrap">
+  <section class="sec" id="p-games">
+    <h2 class="h2 rv"><span class="u">どれから、かじる？</span><em id="p-count2"></em></h2>
+    <div class="grid" id="p-grid"></div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="fl"><span class="mk" id="p-fm"></span><div><b>ひまかじり</b><p>ゲームに出てくる場所・人物・会社は、すべて架空のものです。</p></div></div>
+    <a class="back" data-up href="../">← ほかのゲームも見る</a>
+  </div>
+</footer>
+</div>
+
+<!-- ════════ クール ════════ -->
+<div class="skin skin-cool">
+<header class="top">
+  <a class="logo" data-up href="../"><span class="mk" id="c-mk"></span><span data-scr>HIMAKAJIRI</span></a>
+  <span class="cap mid" data-scr>Short Games</span>
+  <div class="r cap"><a data-up href="../">← <span data-scr>All games</span></a><span class="hide" id="c-clock">--:--</span></div>
+</header>
+
+<section class="hero">
+  <canvas class="dots" id="c-dots" aria-hidden="true"></canvas>
+  <div class="cap" id="c-eye" data-scr>Index</div>
+  <h1><span style="--i:0"><i>ショートゲーム</i></span></h1>
+  <div class="row">
+    <p>思いついたら、すぐ1回。ワンアイデアの短いゲームを集めました。インストールも会員登録もいりません。スマホでも、パソコンでも。</p>
+    <a class="scroll cap" href="#c-list"><i></i><span data-scr>Scroll</span></a>
+  </div>
+  <a class="badge" href="#c-list" aria-label="ゲームの一覧へ"><svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="c-circ" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0"/></defs><text><textPath href="#c-circ" textLength="486">Short games · One more try · </textPath></text></svg>
+    <span class="ctr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v16M6 14l6 6 6-6"/></svg></span></a>
+</section>
+
+<div class="head cap" id="c-list"><span>No.</span><span>Title</span><span>Genre</span><span>Control</span><span></span></div>
+<div class="list" id="c-games"></div>
+
+<div class="mq" aria-hidden="true"><div class="mqi" id="c-mqi"></div></div>
+
+
+<footer>
+  <div class="big" aria-hidden="true">HIMAKAJIRI</div>
+  <div class="foot cap"><a data-up href="../">← <span data-scr>All games</span></a><a href="#"><span data-scr>Back to top</span> ↑</a></div>
+</footer>
+
+<div class="peek" id="c-peek" aria-hidden="true"><b>PLAY →</b></div>
+</div>
+
+<button class="switch" id="switch" type="button" aria-label="見た目を切りかえる"><i class="thumb"></i><span class="opt" data-v="pop">POP</span><span class="opt" data-v="cool">COOL</span></button>
+<div class="wipe" id="wipe" aria-hidden="true"><b></b></div>
+<div class="leave" id="leave" aria-hidden="true"><b></b><small>NOW LOADING</small></div>
+<div class="cur r out" id="cur-r" aria-hidden="true"></div>
+<div class="cur d out" id="cur-d" aria-hidden="true"></div>
+<canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+
+<script>
+// ───────── ゲームを足すときは、ここに1つ足す（no は並べる順の番号） ─────────
+const GAMES=[
+  {no:1,url:'tornado-ef12/',title:'暴走トルネード！EF12',sub:'90秒で、街を飲みこむ竜巻',
+   catch:'まわして、育てて、ぜんぶ飲む。',text:'小さなつむじ風をぐるぐる回して大きくし、家もビルも巻きこんで、64の地区を暴れまわる。',
+   genre:'竜巻アクション',control:'マウス・キーボード・タッチ',note:'1回90秒',
+   color:'#d06a12',accent:'#ff9a4d',shot:'img/tornado-ef12.jpg'},
+  {no:2,url:'icebreaker-ram/',title:'砕氷船・極海かち割り突撃',sub:'60秒の氷海まっしぐら',
+   catch:'とまるな。割って、進め。',text:'操作は左右だけ。氷を砕くほど船は速くなり、速ければ巨大な氷山もまっぷたつに割れる。',
+   genre:'突進アクション',control:'マウス・キーボード・タッチ',note:'1回60秒',
+   color:'#1c7fb8',accent:'#5cc8ff',shot:'img/icebreaker-ram.jpg'},
+  {no:3,url:'gareki-sling/',title:'ガレキ・スリング!!',sub:'せまる壁を、打ちくずす',
+   catch:'つけ根を打てば、丸ごと崩壊。',text:'上からおりてくる壁を球で打ちくずすブロックくずし。落ちてくる瓦礫は、受け止めて打ち返せる。',
+   genre:'ブロックくずし',control:'マウス・キーボード・タッチ',note:'全300層',
+   color:'#c93f2e',accent:'#f5b942',shot:'img/gareki-sling.jpg'},
+  {no:4,url:'cosmic-genesis/',title:'COSMIC GENESIS',sub:'星を合わせて、宇宙をつくる',
+   catch:'同じ星が、くっついて育つ。',text:'星を落として、同じ星どうしを合体。育ちきった星はブラックホールや超新星になり、まわりを巻きこむ。',
+   genre:'落として合体パズル',control:'マウス・キーボード・タッチ',note:'あふれるまで',
+   color:'#6b4bd8',accent:'#a78bfa',shot:'img/cosmic-genesis.jpg'},
+  {no:5,url:'reactor-drop/',title:'REACTOR DROP',sub:'爆発するコアの落ちものパズル',
+   catch:'そろえて、消して、起爆する。',text:'列をそろえると、中のコアが爆発してまわりも消える。連鎖で押し返して、ボスの装甲をはがす。',
+   genre:'落ちものパズル',control:'キーボード・タッチ',note:'ボス戦あり',
+   color:'#0d8c8a',accent:'#22e0d8',shot:'img/reactor-drop.jpg'},
+  {no:6,url:'inverted-breaker/',title:'INVERTED BREAKER',sub:'ブロックくずしの、くずされる側',
+   catch:'球をよけて、穴を降りる。',text:'上で勝手に進むブロックくずし。くずれた所から下へ降り、飛びかう球をよけて、500mの底をめざす。',
+   genre:'降下アクション',control:'キーボードとマウス・タッチ',note:'全500m',
+   color:'#4a7d12',accent:'#6dff3a',shot:'img/inverted-breaker.jpg'},
+  {no:7,url:'line-slice/',title:'LINE SLICE // 斬界',sub:'線で囲んで、まとめて斬る',
+   catch:'囲んだ中身が、ぜんぶ斬れる。',text:'ねらうと時間がゆっくりになり、離すと一直線に斬りぬける。通った線で敵を囲めば、中の敵がまとめて斬れる。',
+   genre:'斬撃アクション',control:'マウス・タッチ',note:'最長5分',
+   color:'#b3246b',accent:'#ffd447',shot:'img/line-slice.jpg'},
+  {no:8,url:'magnet-snap/',title:'MAGNET SNAP Ω',sub:'敵を吸って、撃ちかえす磁石',isNew:true,
+   catch:'吸って、ためて、放つ。',text:'自分と反対の極の敵だけが、くっついてくる。集めた敵を弾にして撃ちだし、7つの場の先にいるボスをくだく。',
+   genre:'磁石アクション',control:'マウス・タッチ',note:'全7場',
+   color:'#c02a63',accent:'#ff5a92',shot:'img/magnet-snap.jpg'},
+  {no:9,url:'skip-break/',title:'SKIP BREAK',sub:'水切りで、土星まで100km',isNew:true,
+   catch:'水にふれる、その瞬間。',text:'川辺で投げた石が、海も氷も雷もこえていく。水にふれる瞬間に押すほど速くなり、100km先の土星をめざす。',
+   genre:'水切りアクション',control:'マウス・キーボード・タッチ',note:'全100km',
+   color:'#1f6fb5',accent:'#6fc3ff',shot:'img/skip-break.jpg'},
+  {no:10,url:'umbrella-storm/',title:'ビニール傘タイフーン',sub:'傘1本で、コンビニまで',isNew:true,
+   catch:'傘は、風のくるほうへ。',text:'飛んでくる看板や自転車を傘ではじき、裏返ったらすぐ直す。強まる風の中を、5km先のコンビニまで歩く。',
+   genre:'暴風アクション',control:'キーボードとマウス・タッチ',note:'全5,000m',
+   color:'#0e7f96',accent:'#4fe3ff',shot:'img/umbrella-storm.jpg'},
+  {no:11,url:'rail-sketch-express/',title:'RAIL SKETCH EXPRESS',sub:'線路は、走りながら描く',isNew:true,
+   catch:'描くのがおそいと、落ちる。',text:'止まらない特急の行く先に、線を描いて線路をつなぐ。輪を描けば一回転して加速、速ければ壁も突き破れる。',
+   genre:'線路描きアクション',control:'マウス・タッチ',note:'全16,000m',
+   color:'#a8327f',accent:'#ff6fa3',shot:'img/rail-sketch-express.jpg'},
+  {no:12,url:'peel-max/',title:'PEEL MAX',sub:'保護フィルムを、破らずにはがす',isNew:true,
+   catch:'新品の、あの気持ちよさ。',text:'フィルムのはしをつかんで、矢印の向きに引く。引きすぎると破れるので、ぎりぎりの力で一気にはがす。',
+   genre:'はがすアクション',control:'マウス・タッチ',note:'約5分',
+   color:'#8a5a12',accent:'#ffc24d',shot:'img/peel-max.jpg'},
+];
+// url：このページから見たフォルダ名のおしまいに / を付けて書く（release/build_short.js の名前とそろえる）
+// color：ポップ版のボタンの色／accent：クール版の線の色／shot：画面の画像（16:10、1152×720）
+// ─────────────────────────────────────────────────────────────
+// パソコンの中のファイルを直接開いたときは、フォルダではなく index.html を指す
+const IX=location.protocol==='file:'?'index.html':'';
+document.querySelectorAll('[data-up]').forEach(a=>{a.href='../'+IX;});
+const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0');
+const root=document.documentElement, skin=()=>root.dataset.skin;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fine=root.classList.contains('fine');
+const loops=[];
+const plain=e=>!(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button);
+
+// かじった跡のあるタイル（このサイトの印）
+let uid=0;
+function bite({fill,ink='#1d1a17',stroke=4.5,shadow=6,shadowC=ink}){
+  const id='bt'+(uid++),s=stroke,C=[[80,-4,14],[98,4,14],[104,24,12]];
+  const circ=k=>C.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r+k}" fill="#000"/>`).join('');
+  const m=`<mask id="${id}o" maskUnits="userSpaceOnUse" x="-10" y="-10" width="130" height="130"><rect x="${-s/2}" y="${-s/2}" width="${100+s}" height="${100+s}" rx="${22+s/2}" fill="#fff"/>${circ(0)}</mask>`+
+          `<mask id="${id}i" maskUnits="userSpaceOnUse" x="-10" y="-10" width="130" height="130"><rect x="${s/2}" y="${s/2}" width="${100-s}" height="${100-s}" rx="${22-s/2}" fill="#fff"/>${circ(s)}</mask>`;
+  const full=`<rect x="-10" y="-10" width="130" height="130"`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 112 112" aria-hidden="true"><defs>${m}</defs>`+
+    (shadow?`<g transform="translate(${shadow} ${shadow})"><g mask="url(#${id}o)">${full} fill="${shadowC}"/></g></g>`:'')+
+    (s?`<g mask="url(#${id}o)">${full} fill="${ink}"/></g>`:'')+
+    `<g mask="url(#${id}${s?'i':'o'})">${full} fill="${fill}"/></g></svg>`;
+}
+
+// スクロールで出てくる
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');}),{rootMargin:'0px 0px -8% 0px'});
+const watch=()=>document.querySelectorAll('.rv,.rv-x').forEach(el=>{if(reduce)el.classList.add('in');else io.observe(el);});
+
+// ════════ ポップ ════════
+(function(){
+  const P=document.querySelector('.skin-pop');
+  const list=[...GAMES].sort((a,b)=>a.no-b.no);
+  $('p-mk').innerHTML=bite({fill:'#ff5b3a',shadow:7});
+  $('p-fm').innerHTML=bite({fill:'#ffd23f',shadowC:'#ff5b3a',shadow:9});
+  const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  const burst='<svg viewBox="0 0 100 100"><path d="'+Array.from({length:24},(_,k)=>{const a=k/24*Math.PI*2,r=k%2?40:49;return(k?'L':'M')+(50+Math.cos(a)*r).toFixed(1)+' '+(50+Math.sin(a)*r).toFixed(1);}).join('')+'Z" fill="#ff5b3a" stroke="#1d1a17" stroke-width="4" stroke-linejoin="round"/></svg>';
+  const tiles=[['シ','#2fc6a0'],['ョ','#ffd23f'],['ー','#ff8db0'],['ト','#3b78ff','#fff'],['ゲ','#ffd23f'],['ー','#2fc6a0'],['ム','#ff5b3a','#fff']],rot=[-5,4,-3,5,-4,3,-4];
+  P.querySelector('.logo').innerHTML=tiles.map(([ch,c,t],i)=>{const last=i===tiles.length-1;
+    return `<span aria-hidden="true" class="${last?'bite':''}" style="--c:${c};${t?`--t:${t};`:''}--r:${rot[i]}deg;--i:${i}">${last?bite({fill:c,stroke:4.4,shadow:6.2}):''}${ch}</span>${i===3?'<i class="br"></i>':''}`;}).join('');
+  // 並べ方：1段に3本。あまりが2本なら最初の2本を、1本なら最初の1本を大きくする
+  const rest=list.length%3,cls=i=>rest===2&&i<2?' half':rest===1&&i===0?' wide':'';
+  $('p-grid').innerHTML=list.map((g,i)=>`
+   <div class="cw rv${cls(i)}" style="--d:${(i<rest?i:(i-rest)%3)*.1}s">
+    <a class="card" href="${g.url+IX}" style="--c:${g.color};--r:${cls(i)===' wide'?-.6:(i%2?.9:-.9)}deg">
+      <div class="shot"><img src="${g.shot}" alt="${g.title}の画面" width="1152" height="720" loading="lazy">${g.isNew?`<span class="new">${burst}<span>NEW</span></span>`:''}</div>
+      <div class="body">
+        <div class="no">No.${pad(g.no)}</div>
+        <h3>${g.title}</h3>
+        <p class="sub">${g.sub}</p>
+        <p class="catch">${g.catch}</p>
+        <p class="txt">${g.text}</p>
+        <div class="foot"><ul class="tags">${[g.genre,g.control,g.note].filter(Boolean).map(t=>`<li>${t}</li>`).join('')}</ul><span class="go">あそぶ${arrow}</span></div>
+      </div>
+    </a>
+   </div>`).join('');
+  $('p-count').textContent=GAMES.length;$('p-count2').textContent=GAMES.length+'本';
+  const x4=a=>{const o=a.map(w=>`<b>${w}</b>`).join('');return o+o+o+o;};
+  $('p-band').innerHTML=x4([...list.map(g=>g.title),'すぐ1回','あと1回だけ']);
+  $('p-band2').innerHTML=x4(['ショートゲーム',...[...new Set(GAMES.map(g=>g.genre))],'スマホでも','PCでも','ひまを、ひとかじり']);
+
+  // カードを指の向きにかたむける
+  P.querySelectorAll('.card').forEach(c=>{
+    c.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||reduce)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+      c.style.setProperty('--ry',((x-.5)*9).toFixed(2)+'deg');c.style.setProperty('--rx',((.5-y)*7).toFixed(2)+'deg');
+      c.style.setProperty('--mx',(x*100).toFixed(1)+'%');c.style.setProperty('--my',(y*160).toFixed(1)+'%');});
+    c.addEventListener('pointerleave',()=>{c.style.removeProperty('--rx');c.style.removeProperty('--ry');});
+  });
+
+  // 押したら紙ふぶき → ゲームへ
+  const cf=$('confetti'),cx=cf.getContext('2d');
+  function confetti(x,y){
+    const d=Math.min(2,devicePixelRatio||1);cf.width=innerWidth*d;cf.height=innerHeight*d;cx.setTransform(d,0,0,d,0,0);
+    const cols=['#ffd23f','#ff5b3a','#2fc6a0','#3b78ff','#ff8db0'];
+    const ps=Array.from({length:52},()=>{const a=Math.random()*Math.PI*2,s=5+Math.random()*10;
+      return{x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-6,r:7+Math.random()*7,rot:Math.random()*6,vr:(Math.random()-.5)*.5,k:Math.random()*3|0,c:cols[Math.random()*5|0]};});
+    const t0=performance.now();
+    (function f(now){cx.clearRect(0,0,innerWidth,innerHeight);
+      for(const p of ps){p.vy+=.5;p.vx*=.97;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;
+        cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.fillStyle=p.c;cx.strokeStyle='#1d1a17';cx.lineWidth=2.5;cx.lineJoin='round';cx.beginPath();
+        if(p.k===0)cx.arc(0,0,p.r*.55,0,Math.PI*2);else if(p.k===1)cx.rect(-p.r/2,-p.r/2,p.r,p.r*.7);else{cx.moveTo(0,-p.r*.6);cx.lineTo(p.r*.6,p.r*.45);cx.lineTo(-p.r*.6,p.r*.45);cx.closePath();}
+        cx.fill();cx.stroke();cx.restore();}
+      if(now-t0<1000)requestAnimationFrame(f);else cx.clearRect(0,0,innerWidth,innerHeight);})(t0);
+  }
+  $('p-grid').addEventListener('click',e=>{
+    const a=e.target.closest('a.card');
+    if(!a||reduce||!plain(e))return;
+    e.preventDefault();a.classList.add('boing');confetti(e.clientX,e.clientY);setTimeout(()=>{location.href=a.href;},430);
+  });
+  addEventListener('pageshow',()=>P.querySelectorAll('.boing').forEach(a=>a.classList.remove('boing')));
+
+  // シール：マウスに少しついてくる／ドラッグで動かせる
+  const stks=[...P.querySelectorAll('.stk')];let tx=0,ty=0;
+  stks.forEach(s=>{s._dx=0;s._dy=0;s._px=0;s._py=0;s._r=+s.dataset.r||0;s._s=1;
+    s.addEventListener('pointerdown',e=>{e.preventDefault();s.setPointerCapture(e.pointerId);s._ox=e.clientX-s._dx;s._oy=e.clientY-s._dy;s.classList.add('drag');$('p-hint').classList.add('gone');});
+    s.addEventListener('pointermove',e=>{if(!s.classList.contains('drag'))return;s._dx=e.clientX-s._ox;s._dy=e.clientY-s._oy;});
+    const up=()=>{s.classList.remove('drag');s._r+=(Math.random()-.5)*16;};
+    s.addEventListener('pointerup',up);s.addEventListener('pointercancel',up);
+  });
+  addEventListener('pointermove',e=>{tx=e.clientX/innerWidth*2-1;ty=e.clientY/innerHeight*2-1;});
+  loops.push(()=>{if(skin()!=='pop')return;
+    for(const s of stks){const k=reduce?0:+s.dataset.d*14;s._px+=(tx*k-s._px)*.08;s._py+=(ty*k-s._py)*.08;
+      s._s+=((s.classList.contains('drag')?1.12:1)-s._s)*.25;
+      s.style.transform=`translate(${(s._dx+s._px).toFixed(1)}px,${(s._dy+s._py).toFixed(1)}px) rotate(${s._r.toFixed(1)}deg) scale(${s._s.toFixed(3)})`;}
+  });
+})();
+
+// ════════ クール ════════
+const scramble=(function(){
+  const CH='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#+';
+  return function(el){if(reduce||!el)return;const fin=el.dataset.t||(el.dataset.t=el.textContent);cancelAnimationFrame(el._raf);let f=0;
+    const step=()=>{f++;const n=f/2-2;let o='';for(let i=0;i<fin.length;i++){const c=fin[i];o+=(c===' '||c==='—'||i<n)?c:CH[Math.random()*CH.length|0];}
+      el.textContent=o;if(n<fin.length)el._raf=requestAnimationFrame(step);else el.textContent=fin;};step();};
+})();
+(function(){
+  const C=document.querySelector('.skin-cool');
+  const list=[...GAMES].sort((a,b)=>a.no-b.no);
+  $('c-mk').innerHTML=bite({fill:'#ecebe6',stroke:0,shadow:0});
+  const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 12h16M14 6l6 6-6 6"/></svg>';
+  const rows=list.map((g,i)=>`
+    <a class="item" href="${g.url+IX}" data-i="${i}" data-title="${g.title}" style="--ac:${g.accent};--i:${i}">
+      <div class="inl"><img src="${g.shot}" alt="${g.title}の画面" loading="lazy" width="1152" height="720"></div>
+      <span class="n">${pad(g.no)}</span>
+      <div><h2>${g.title}</h2><span class="sub">${g.sub}</span></div>
+      <div class="g"><b>GENRE</b>${g.genre}</div>
+      <div class="c"><b>CONTROL</b>${g.control}</div>
+      <span class="arr">${arrow}</span>
+    </a>`);
+  $('c-games').innerHTML=rows.join('');
+
+  $('c-eye').textContent='Short games — '+pad(GAMES.length)+' Titles';
+  const tick=()=>{const d=new Date();$('c-clock').textContent=pad(d.getHours())+':'+pad(d.getMinutes());};tick();setInterval(tick,10000);
+
+  // 流れる大きな文字
+  const words=[['Short games',1],['No install',0],['One more try',1],['Free to play',0]];
+  const one=words.map(([w,f])=>`<span class="${f?'f':''}">${w}</span><i></i>`).join('');
+  const mqi=$('c-mqi');mqi.innerHTML=one+one+one;
+  let mqx=0,lastY=scrollY,vel=0;
+
+  // ホバーで文字がまざる
+  C.querySelectorAll('a,.mid').forEach(a=>a.addEventListener('pointerenter',()=>(a.matches('[data-scr]')?[a]:[...a.querySelectorAll('[data-scr]')]).forEach(scramble)));
+
+  // 点の背景（カーソルを避ける）
+  const cv=$('c-dots'),dc=cv.getContext('2d'),hero=cv.parentElement;
+  let W=0,H=0,dpr=1,heroVis=true;const hm={x:-999,y:-999},hs={x:-999,y:-999};
+  const size=()=>{dpr=Math.min(2,devicePixelRatio||1);W=hero.clientWidth;H=hero.clientHeight;cv.width=Math.max(1,W*dpr);cv.height=Math.max(1,H*dpr);};
+  size();addEventListener('resize',size);
+  new IntersectionObserver(e=>{heroVis=e[0].isIntersecting;}).observe(hero);
+  hero.addEventListener('pointermove',e=>{const r=hero.getBoundingClientRect();hm.x=e.clientX-r.left;hm.y=e.clientY-r.top;if(hs.x<-900){hs.x=hm.x;hs.y=hm.y;}});
+  hero.addEventListener('pointerleave',()=>{hm.x=hm.y=hs.x=hs.y=-999;});
+  function dots(t){
+    if(!W)size();
+    dc.setTransform(dpr,0,0,dpr,0,0);dc.clearRect(0,0,W,H);dc.fillStyle='#ecebe6';
+    if(hm.x>-900){hs.x+=(hm.x-hs.x)*.12;hs.y+=(hm.y-hs.y)*.12;}
+    const G=26,R=160;
+    for(let y=G/2;y<H;y+=G)for(let x=G/2;x<W;x+=G){
+      let a=.1+(reduce?0:(Math.sin(t*.0009+x*.011+y*.008)*.5+.5)*.08),px=x,py=y;
+      const dx=x-hs.x,dy=y-hs.y,d=Math.hypot(dx,dy);
+      if(d<R){const f=1-d/R,k=f*f*24;px+=dx/(d||1)*k;py+=dy/(d||1)*k;a+=f*.7;}
+      dc.globalAlpha=a;dc.fillRect(px-1,py-1,2,2);
+    }
+    dc.globalAlpha=1;
+  }
+
+  // カーソルについてくる画面
+  const peek=$('c-peek'),imgs=list.map(g=>{const im=new Image();im.src=g.shot;im.alt='';peek.prepend(im);return im;});
+  let mx=-200,my=-200,px=innerWidth/2,py=innerHeight/2,rx=mx,ry=my,moved=false;
+  addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;if(!moved){moved=true;rx=mx;ry=my;px=mx;py=my;}$('cur-d').classList.remove('out');$('cur-r').classList.remove('out');});
+  document.addEventListener('pointerleave',()=>{$('cur-d').classList.add('out');$('cur-r').classList.add('out');});
+  if(fine){
+    C.querySelectorAll('.item[data-i]').forEach(el=>{
+      el.addEventListener('pointerenter',()=>{const i=+el.dataset.i;imgs.forEach((im,k)=>im.classList.toggle('on',k===i));peek.classList.add('on');});
+      el.addEventListener('pointerleave',()=>peek.classList.remove('on'));
+    });
+    document.addEventListener('pointerover',e=>{const t=e.target,row=t.closest&&t.closest('.skin-cool a.item'),lk=t.closest&&t.closest('a,button');
+      $('cur-r').classList.toggle('hide',!!row);$('cur-r').classList.toggle('link',!row&&!!lk);});
+  }
+
+  // ゲームへ移るときの幕
+  const leave=$('leave');
+  C.addEventListener('click',e=>{const a=e.target.closest('a.item');if(!a||reduce||!plain(e))return;
+    e.preventDefault();leave.style.setProperty('--lc',getComputedStyle(a).getPropertyValue('--ac').trim()||'#ecebe6');
+    leave.querySelector('b').textContent=a.dataset.title||'';leave.classList.add('on');setTimeout(()=>{location.href=a.href;},720);});
+  addEventListener('pageshow',()=>leave.classList.remove('on'));
+
+  loops.push(t=>{if(skin()!=='cool')return;
+    if(heroVis)dots(t);
+    const sy=scrollY;vel=vel*.88+(sy-lastY)*.12;lastY=sy;
+    if(!reduce){mqx-=.7+Math.min(9,Math.abs(vel)*.35);const half=mqi.scrollWidth/3;if(half&&-mqx>half)mqx+=half;
+      mqi.style.transform=`translate3d(${mqx.toFixed(1)}px,0,0) skewX(${Math.max(-12,Math.min(12,-vel*.4)).toFixed(2)}deg)`;}
+    if(fine){
+      const k=reduce?1:.14,nx=px+(mx-px)*k,vx=nx-px;px=nx;py+=(my-py)*k;
+      const w=peek.offsetWidth,h=peek.offsetHeight,x=Math.min(px+36,innerWidth-w-16),y=Math.max(16,Math.min(py-h/2,innerHeight-h-16));
+      peek.style.transform=`translate(${x}px,${y}px) rotate(${Math.max(-6,Math.min(6,vx*.25))}deg)`;
+      rx+=(mx-rx)*(reduce?1:.2);ry+=(my-ry)*(reduce?1:.2);
+      $('cur-d').style.transform=`translate(${mx}px,${my}px)`;$('cur-r').style.transform=`translate(${rx.toFixed(1)}px,${ry.toFixed(1)}px)`;
+    }
+  });
+  window.__coolEnter=()=>{size();['c-eye'].forEach(id=>scramble($(id)));C.querySelectorAll('.top [data-scr]').forEach(scramble);};
+})();
+
+// ════════ 切りかえ ════════
+(function(){
+  const sw=$('switch'),wipe=$('wipe'),meta=$('themeColor');
+  const theme={pop:'#2fc6a0',cool:'#0e0f11'},word={pop:'ガブッ！',cool:'HIMAKAJIRI'};
+  const apply=s=>{
+    document.querySelectorAll(`.skin-${s} .rv,.skin-${s} .rv-x`).forEach(el=>{if(!reduce)el.classList.remove('in');});
+    root.dataset.skin=s;meta.content=theme[s];sw.setAttribute('aria-pressed',s==='cool');$('c-peek').classList.remove('on');
+    if(s==='cool')requestAnimationFrame(()=>window.__coolEnter());
+  };
+  apply(skin());watch();
+  if(!SHOW_SWITCH){sw.remove();return;}
+  let busy=false;
+  sw.addEventListener('click',()=>{
+    if(busy)return;
+    const next=skin()==='pop'?'cool':'pop';
+    try{localStorage.setItem('himakajiri_skin',next);}catch(e){}
+    if(reduce){apply(next);scrollTo(0,0);return;}
+    busy=true;
+    const r=sw.getBoundingClientRect();
+    wipe.style.setProperty('--x',(r.left+r.width/2)+'px');wipe.style.setProperty('--y',(r.top+r.height/2)+'px');
+    wipe.className='wipe to-'+next;wipe.querySelector('b').textContent=word[next];
+    void wipe.offsetWidth;wipe.classList.add('in');
+    setTimeout(()=>{
+      root.style.scrollBehavior='auto';scrollTo(0,0);root.style.scrollBehavior='';
+      apply(next);
+      wipe.classList.remove('in');wipe.classList.add('out');
+      setTimeout(()=>{wipe.className='wipe';busy=false;},420);
+    },650);
+  });
+})();
+
+(function frame(t){for(const f of loops)f(t||0);requestAnimationFrame(frame);})();
+</script>
+<!-- goatcounter --><script>(function (code, name, host) { if (location.hostname !== host) return; var w = window, d = document, s = d.createElement('script'); w.goatcounter = { path: function () { return location.pathname.replace(/index\.html$/, ''); } }; s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.setAttribute('data-goatcounter', 'https://' + code + '.goatcounter.com/count'); d.head.appendChild(s); if (!name) return; var sec = 0, tm = 0, ev = ['pointerdown', 'keydown', 'touchstart']; var go = function () { if (tm) return; ev.forEach(function (e) { w.removeEventListener(e, go, true); }); tm = setInterval(function () { if (d.visibilityState !== 'visible' || ++sec < 15) return; clearInterval(tm); try { if (w.goatcounter.count) w.goatcounter.count({ path: 'play/' + name, title: 'プレイ：' + d.title, event: true }); } catch (e) { } }, 1000); }; ev.forEach(function (e) { w.addEventListener(e, go, { capture: true, passive: true }); }); })("usami-ayano",null,"usami-ayano.github.io")</script><!-- /goatcounter -->
+</body>
+</html>
